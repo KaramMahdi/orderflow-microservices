@@ -40,7 +40,8 @@ Option chosen: **A, the executer abstraction.**
 
 - The Application project never references EF Core. An architecture test checks it.
 - Every list query is paged (ADR-0006) and names the index that serves it (golden rule 15).
-- Tests: architecture test on project references; integration tests for the repositories.
+- Tests: architecture tests on project references and on who receives the `DbContext` (the repositories
+  and `UnitOfWork` only); integration tests for the repositories.
 
 ## Revisit when
 
