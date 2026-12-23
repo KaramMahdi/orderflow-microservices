@@ -4,4 +4,14 @@
     <ProjectReference Include="..\..\src\OrderFlow.EntityFrameworkCore\OrderFlow.EntityFrameworkCore.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Testcontainers.MsSql" />
+  </ItemGroup>
+
+  <!-- Files the tests read, so the index catalog and the SQL Server image are written once. -->
+  <ItemGroup>
+    <None Include="..\..\docs\indexes.md" Link="RepositoryFiles\indexes.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\.env.example" Link="RepositoryFiles\.env.example" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

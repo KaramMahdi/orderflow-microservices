@@ -119,3 +119,7 @@ dotnet_naming_rule.locals_and_parameters_should_be_camel_case.severity = warning
 
 # Note: the Async rule matches methods declared with the async modifier. Interface methods and
 # methods that return a Task without async must follow the same suffix by review.
+
+# EF Core migrations are written by "dotnet ef migrations add", so the analyzers skip them.
+[**/Migrations/*.cs]
+generated_code = true

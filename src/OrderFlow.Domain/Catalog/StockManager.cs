@@ -11,7 +11,7 @@ namespace OrderFlow.Domain.Catalog;
 /// not save; the Application Service saves everything in one transaction, so a failure saves nothing.
 /// </summary>
 /// <param name="stockItemRepository">The stock item repository.</param>
-/// <param name="queryableExecuter">Executes the queries.</param>
+/// <param name="queryableExecuter">Executes the uniqueness query.</param>
 public sealed class StockManager(IStockItemRepository stockItemRepository, IAsyncQueryableExecuter queryableExecuter)
 {
     /// <summary>Creates the stock of a product after checking it has none.</summary>
@@ -43,9 +43,7 @@ public sealed class StockManager(IStockItemRepository stockItemRepository, IAsyn
         ArgumentNullException.ThrowIfNull(quantitiesByProduct);
 
         var productIds = quantitiesByProduct.Keys.Order().ToList();
-        var query = stockItemRepository.GetQueryable()
-            .Where(new StockItemsOfProductsSpecification(productIds).ToExpression());
-        var stockItems = await queryableExecuter.ToListAsync(query, cancellationToken).ConfigureAwait(false);
+        var stockItems = await stockItemRepository.ListByProductsAsync(productIds, orderId, cancellationToken).ConfigureAwait(false);
         var reserved = new List<StockItem>(productIds.Count);
 
         foreach (var productId in productIds)
@@ -65,7 +63,7 @@ public sealed class StockManager(IStockItemRepository stockItemRepository, IAsyn
     /// <param name="cancellationToken">The cancellation token.</param>
     public async Task<IReadOnlyList<StockItem>> CompleteForOrderAsync(Guid orderId, CancellationToken cancellationToken = default)
     {
-        var stockItems = await GetForOrderAsync(orderId, cancellationToken).ConfigureAwait(false);
+        var stockItems = await stockItemRepository.ListByOrderAsync(orderId, cancellationToken).ConfigureAwait(false);
 
         foreach (var stockItem in stockItems)
         {
@@ -80,7 +78,7 @@ public sealed class StockManager(IStockItemRepository stockItemRepository, IAsyn
     /// <param name="cancellationToken">The cancellation token.</param>
     public async Task<IReadOnlyList<StockItem>> ReleaseForOrderAsync(Guid orderId, CancellationToken cancellationToken = default)
     {
-        var stockItems = await GetForOrderAsync(orderId, cancellationToken).ConfigureAwait(false);
+        var stockItems = await stockItemRepository.ListByOrderAsync(orderId, cancellationToken).ConfigureAwait(false);
 
         foreach (var stockItem in stockItems)
         {
@@ -88,14 +86,5 @@ public sealed class StockManager(IStockItemRepository stockItemRepository, IAsyn
         }
 
         return stockItems;
-    }
-
-    private async Task<List<StockItem>> GetForOrderAsync(Guid orderId, CancellationToken cancellationToken)
-    {
-        var query = stockItemRepository.GetQueryable()
-            .Where(new StockItemsOfOrderSpecification(orderId).ToExpression())
-            .OrderBy(stockItem => stockItem.ProductId);
-
-        return await queryableExecuter.ToListAsync(query, cancellationToken).ConfigureAwait(false);
     }
 }

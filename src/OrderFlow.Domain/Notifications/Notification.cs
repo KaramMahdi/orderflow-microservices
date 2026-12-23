@@ -12,7 +12,7 @@ namespace OrderFlow.Domain.Notifications;
 /// </summary>
 public sealed class Notification : AggregateRoot
 {
-    private Notification(Guid id, Guid recipientId, NotificationChannel channel, string recipientAddress, string? subject, string body, DateTime nextAttemptAt)
+    private Notification(Guid id, Guid recipientId, NotificationChannel channel, string recipientAddress, string? subject, string body, DateTime? nextAttemptAt)
         : base(id)
     {
         RecipientId = recipientId;

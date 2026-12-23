@@ -1,6 +1,8 @@
+using Domain.Shared.Layer.DomainModel;
 using Domain.Shared.Layer.Errors;
 using Domain.Shared.Layer.Localization;
 using Domain.Shared.Layer.Repositories;
+using OrderFlow.Domain.Catalog;
 
 namespace OrderFlow.Domain.Tests.TestSupport;
 
@@ -26,6 +28,37 @@ internal sealed class InMemoryQueryableExecuter : IAsyncQueryableExecuter
 
     public Task<T?> FirstOrDefaultAsync<T>(IQueryable<T> query, CancellationToken cancellationToken = default) =>
         Task.FromResult(query.FirstOrDefault());
+}
+
+/// <summary>A repository over a list, standing in for the EF Core one.</summary>
+/// <param name="items">The stored aggregates.</param>
+internal class InMemoryRepository<TEntity>(List<TEntity> items) : IRepository<TEntity>
+    where TEntity : AggregateRoot
+{
+    protected List<TEntity> Items { get; } = items;
+
+    public IQueryable<TEntity> GetQueryable() => Items.AsQueryable();
+
+    public Task<TEntity?> FindAsync(Guid id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Items.Find(item => item.Id == id));
+
+    public Task InsertAsync(TEntity entity, CancellationToken cancellationToken = default)
+    {
+        Items.Add(entity);
+
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>A stock item repository over a list.</summary>
+/// <param name="stockItems">The stored stock items.</param>
+internal sealed class InMemoryStockItemRepository(List<StockItem> stockItems) : InMemoryRepository<StockItem>(stockItems), IStockItemRepository
+{
+    public Task<List<StockItem>> ListByProductsAsync(IReadOnlyCollection<Guid> productIds, Guid orderId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Items.Where(item => productIds.Contains(item.ProductId)).OrderBy(item => item.ProductId).ToList());
+
+    public Task<List<StockItem>> ListByOrderAsync(Guid orderId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Items.Where(item => item.Movements.Any(movement => movement.OrderId == orderId)).OrderBy(item => item.ProductId).ToList());
 }
 
 /// <summary>Assertions for <see cref="ErrorException"/>.</summary>

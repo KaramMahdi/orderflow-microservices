@@ -9,18 +9,21 @@ namespace OrderFlow.Domain.Catalog;
 /// Something that can be sold: the aggregate root for names and prices (glossary).
 /// Invariants: one price per currency; a price is never negative (<see cref="Money"/>);
 /// <see cref="NormalizedName"/> always follows <see cref="Name"/> (ADR-0014).
-/// SKU uniqueness spans products and is checked by <see cref="ProductManager"/>.
+/// a product always has a category. SKU uniqueness and the existence of the category span aggregates
+/// and are checked by <see cref="ProductManager"/>.
 /// </summary>
 public sealed class Product : AggregateRoot
 {
     private readonly List<ProductPrice> _prices = [];
 
-    private Product(Guid id, Sku sku, string name)
+    private Product(Guid id, Sku sku, string name, Guid categoryId)
         : base(id)
     {
         Sku = sku;
         Name = name;
         NormalizedName = ProductNameNormalizer.Normalize(name);
+        CategoryId = categoryId;
+        IsActive = true;
     }
 
     /// <summary>The unique business code.</summary>
@@ -32,18 +35,41 @@ public sealed class Product : AggregateRoot
     /// <summary>The name normalized for prefix search (ADR-0014).</summary>
     public string NormalizedName { get; private set; }
 
+    /// <summary>The category (a Category id).</summary>
+    public Guid CategoryId { get; private set; }
+
+    /// <summary>True while the product is listed; a new product is active.</summary>
+    public bool IsActive { get; private set; }
+
+    /// <summary>The image (a FileRecord id of the Files context), null until one is set.</summary>
+    public Guid? ImageFileId { get; private set; }
+
     /// <summary>The prices, one per currency.</summary>
     public IReadOnlyList<ProductPrice> Prices => _prices.AsReadOnly();
 
-    /// <summary>Creates a product. Prefer <see cref="ProductManager.CreateAsync"/>, which checks the SKU.</summary>
+    /// <summary>Creates a product. Prefer <see cref="ProductManager.CreateAsync"/>, which checks the SKU and the category.</summary>
     /// <param name="sku">The SKU.</param>
     /// <param name="name">The name.</param>
-    public static Product Create(Sku sku, string? name)
+    /// <param name="categoryId">The category.</param>
+    public static Product Create(Sku sku, string? name, Guid categoryId)
     {
         ArgumentNullException.ThrowIfNull(sku);
+        var validName = ValidName(name);
+        Check.NotEmpty(categoryId, nameof(CategoryId), CatalogMessageKeys.FieldRequired);
 
-        return new Product(Guid.CreateVersion7(), sku, ValidName(name));
+        return new Product(Guid.CreateVersion7(), sku, validName, categoryId);
     }
+
+    /// <summary>Lists the product again. Does nothing when it is already active.</summary>
+    public void Activate() => IsActive = true;
+
+    /// <summary>Takes the product out of the listing. Does nothing when it is already inactive.</summary>
+    public void Deactivate() => IsActive = false;
+
+    /// <summary>Sets or replaces the image.</summary>
+    /// <param name="imageFileId">The file record of the image.</param>
+    public void SetImage(Guid imageFileId) =>
+        ImageFileId = Check.NotEmpty(imageFileId, nameof(ImageFileId), CatalogMessageKeys.FieldRequired);
 
     /// <summary>Changes the name and its normalized form.</summary>
     /// <param name="name">The new name.</param>
@@ -72,7 +98,7 @@ public sealed class Product : AggregateRoot
 
         if (existing is null)
         {
-            _prices.Add(new ProductPrice(Guid.CreateVersion7(), price));
+            _prices.Add(new ProductPrice(Guid.CreateVersion7(), price.Amount, price.Currency));
         }
         else
         {

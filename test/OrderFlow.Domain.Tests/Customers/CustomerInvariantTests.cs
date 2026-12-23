@@ -63,8 +63,5 @@ public sealed class CustomerInvariantTests
         await ErrorAssert.ThrowsAsync(ErrorCode.ValidationFailed, CustomersMessageKeys.EmailInvalid, () => manager.RegisterAsync(Guid.CreateVersion7(), "bad", HomeAddress, TestContext.Current.CancellationToken));
     }
 
-    private sealed class CustomerRepository(List<Customer> customers) : ICustomerRepository
-    {
-        public IQueryable<Customer> GetQueryable() => customers.AsQueryable();
-    }
+    private sealed class CustomerRepository(List<Customer> customers) : InMemoryRepository<Customer>(customers), ICustomerRepository;
 }

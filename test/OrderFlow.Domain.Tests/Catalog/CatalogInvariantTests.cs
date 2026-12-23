@@ -11,6 +11,7 @@ namespace OrderFlow.Domain.Tests.Catalog;
 /// <summary>The remaining Catalog invariants: Sku, Product name, prices and stock.</summary>
 public sealed class CatalogInvariantTests
 {
+    private static readonly Guid CategoryId = Guid.CreateVersion7();
     private static readonly Guid ProductId = Guid.CreateVersion7();
 
     [Theory]
@@ -36,19 +37,19 @@ public sealed class CatalogInvariantTests
     [Fact]
     public void ProductNameIsRequired()
     {
-        ErrorAssert.Throws(ErrorCode.ValidationFailed, CatalogMessageKeys.FieldRequired, () => Product.Create(Sku.Create("P-1"), " "));
+        ErrorAssert.Throws(ErrorCode.ValidationFailed, CatalogMessageKeys.FieldRequired, () => Product.Create(Sku.Create("P-1"), " ", CategoryId));
     }
 
     [Fact]
     public void ProductNameHasAMaximumLength()
     {
-        ErrorAssert.Throws(ErrorCode.ValidationFailed, CatalogMessageKeys.FieldTooLong, () => Product.Create(Sku.Create("P-1"), new string('n', CatalogConstants.ProductNameMaxLength + 1)));
+        ErrorAssert.Throws(ErrorCode.ValidationFailed, CatalogMessageKeys.FieldTooLong, () => Product.Create(Sku.Create("P-1"), new string('n', CatalogConstants.ProductNameMaxLength + 1), CategoryId));
     }
 
     [Fact]
     public void AnInvalidRenameKeepsTheOldName()
     {
-        var product = Product.Create(Sku.Create("P-1"), "أحمد");
+        var product = Product.Create(Sku.Create("P-1"), "أحمد", CategoryId);
 
         ErrorAssert.Throws(ErrorCode.ValidationFailed, CatalogMessageKeys.FieldRequired, () => product.Rename(null));
 
@@ -59,7 +60,7 @@ public sealed class CatalogInvariantTests
     [Fact]
     public void ANewProductHasANormalizedNameAndNoPrices()
     {
-        var product = Product.Create(Sku.Create("P-1"), " مدرسة ");
+        var product = Product.Create(Sku.Create("P-1"), " مدرسة ", CategoryId);
 
         Assert.Equal("مدرسة", product.Name);
         Assert.Equal("مدرسه", product.NormalizedName);
@@ -70,13 +71,13 @@ public sealed class CatalogInvariantTests
     [Fact]
     public void APriceIsNeverNegative()
     {
-        ErrorAssert.Throws(ErrorCode.ValidationFailed, CommonMessageKeys.MoneyAmountNegative, () => Product.Create(Sku.Create("P-1"), "Tea").SetPrice(Money.Create(-1m, "USD")));
+        ErrorAssert.Throws(ErrorCode.ValidationFailed, CommonMessageKeys.MoneyAmountNegative, () => Product.Create(Sku.Create("P-1"), "Tea", CategoryId).SetPrice(Money.Create(-1m, "USD")));
     }
 
     [Fact]
     public void GetPriceRejectsAnInvalidCurrency()
     {
-        ErrorAssert.Throws(ErrorCode.ValidationFailed, CommonMessageKeys.CurrencyCodeInvalid, () => Product.Create(Sku.Create("P-1"), "Tea").GetPrice("X"));
+        ErrorAssert.Throws(ErrorCode.ValidationFailed, CommonMessageKeys.CurrencyCodeInvalid, () => Product.Create(Sku.Create("P-1"), "Tea", CategoryId).GetPrice("X"));
     }
 
     [Fact]
@@ -166,7 +167,7 @@ public sealed class CatalogInvariantTests
     [Fact]
     public async Task ManagerRejectsAProductWithoutStock()
     {
-        var manager = new StockManager(new StockRepository([]), new InMemoryQueryableExecuter());
+        var manager = new StockManager(new InMemoryStockItemRepository([]), new InMemoryQueryableExecuter());
         var quantities = new Dictionary<Guid, int> { [ProductId] = 1 };
 
         await ErrorAssert.ThrowsAsync(ErrorCode.NotFound, CatalogMessageKeys.StockItemNotFound, () => manager.ReserveForOrderAsync(Guid.CreateVersion7(), quantities, TestContext.Current.CancellationToken));
@@ -177,7 +178,7 @@ public sealed class CatalogInvariantTests
     {
         var first = StockItem.Create(Guid.CreateVersion7(), 5);
         var second = StockItem.Create(Guid.CreateVersion7(), 5);
-        var manager = new StockManager(new StockRepository([second, first]), new InMemoryQueryableExecuter());
+        var manager = new StockManager(new InMemoryStockItemRepository([second, first]), new InMemoryQueryableExecuter());
         var quantities = new Dictionary<Guid, int> { [second.ProductId] = 1, [first.ProductId] = 1 };
 
         var reserved = await manager.ReserveForOrderAsync(Guid.CreateVersion7(), quantities, TestContext.Current.CancellationToken);
@@ -190,7 +191,7 @@ public sealed class CatalogInvariantTests
     {
         var first = StockItem.Create(Guid.CreateVersion7(), 5);
         var second = StockItem.Create(Guid.CreateVersion7(), 5);
-        var manager = new StockManager(new StockRepository([first, second]), new InMemoryQueryableExecuter());
+        var manager = new StockManager(new InMemoryStockItemRepository([first, second]), new InMemoryQueryableExecuter());
         var orderId = Guid.CreateVersion7();
         var cancellationToken = TestContext.Current.CancellationToken;
         await manager.ReserveForOrderAsync(orderId, new Dictionary<Guid, int> { [first.ProductId] = 2, [second.ProductId] = 3 }, cancellationToken);
@@ -205,16 +206,11 @@ public sealed class CatalogInvariantTests
     [Fact]
     public async Task ManagerCreatesStockForANewProduct()
     {
-        var manager = new StockManager(new StockRepository([]), new InMemoryQueryableExecuter());
+        var manager = new StockManager(new InMemoryStockItemRepository([]), new InMemoryQueryableExecuter());
 
         var stock = await manager.CreateAsync(ProductId, 4, TestContext.Current.CancellationToken);
 
         Assert.Equal(ProductId, stock.ProductId);
         Assert.Equal(4, stock.OnHand);
-    }
-
-    private sealed class StockRepository(List<StockItem> stockItems) : IStockItemRepository
-    {
-        public IQueryable<StockItem> GetQueryable() => stockItems.AsQueryable();
     }
 }

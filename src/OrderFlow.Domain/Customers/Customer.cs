@@ -12,6 +12,13 @@ namespace OrderFlow.Domain.Customers;
 /// </summary>
 public sealed class Customer : AggregateRoot
 {
+    /// <summary>For the persistence layer only (materialization).</summary>
+    private Customer()
+    {
+        Email = null!;
+        Address = null!;
+    }
+
     private Customer(Guid id, Guid userId, Email email, Address address)
         : base(id)
     {

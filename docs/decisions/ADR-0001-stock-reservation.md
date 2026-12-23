@@ -103,6 +103,9 @@ Why: no read-then-write gap, no retries, little memory, and the model matches re
   an hour early or late (accepted in ADR-0004).
 - Race to watch: a payment can arrive just as the job marks the movement Failed. It is handled by
   the late payment compensation above.
+- **Rowversion (decided by Karam, 2026-12-23): on `Orders` and `Payments` only,** so two concurrent changes
+  of one order or payment (for example paid and cancelled) cannot both be saved; the second gets
+  409 Conflict. `StockItems` has none: the Reserved counter protects it.
 - Payments gets a refund operation (decided by Karam on 2026-11-24). In Phase 1 it is simulated,
   through the provider adapter in Payments.Infrastructure.
 - Cancelled is a final status for an order: no transition leaves it. The order stays Cancelled after

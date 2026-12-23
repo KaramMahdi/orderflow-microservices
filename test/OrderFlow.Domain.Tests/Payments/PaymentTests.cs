@@ -125,10 +125,7 @@ public sealed class PaymentTests
     private static PaymentManager Manager(List<Payment> payments, Dictionary<Guid, Money> totals) =>
         new(new PaymentRepository(payments), new InMemoryQueryableExecuter(), new OrderTotalReader(totals));
 
-    private sealed class PaymentRepository(List<Payment> payments) : IPaymentRepository
-    {
-        public IQueryable<Payment> GetQueryable() => payments.AsQueryable();
-    }
+    private sealed class PaymentRepository(List<Payment> payments) : InMemoryRepository<Payment>(payments), IPaymentRepository;
 
     private sealed class OrderTotalReader(Dictionary<Guid, Money> totals) : IOrderTotalReader
     {

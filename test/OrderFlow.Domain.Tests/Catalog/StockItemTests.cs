@@ -140,7 +140,7 @@ public sealed class StockItemTests
     {
         var enough = StockItem.Create(Guid.CreateVersion7(), 5);
         var tooLittle = StockItem.Create(Guid.CreateVersion7(), 1);
-        var manager = new StockManager(new StockRepository([enough, tooLittle]), new InMemoryQueryableExecuter());
+        var manager = new StockManager(new InMemoryStockItemRepository([enough, tooLittle]), new InMemoryQueryableExecuter());
         var quantities = new Dictionary<Guid, int> { [enough.ProductId] = 2, [tooLittle.ProductId] = 2 };
 
         await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CatalogMessageKeys.InsufficientStock, () => manager.ReserveForOrderAsync(Guid.CreateVersion7(), quantities, TestContext.Current.CancellationToken));
@@ -151,7 +151,7 @@ public sealed class StockItemTests
     {
         var first = StockItem.Create(Guid.CreateVersion7(), 5);
         var second = StockItem.Create(Guid.CreateVersion7(), 5);
-        var manager = new StockManager(new StockRepository([first, second]), new InMemoryQueryableExecuter());
+        var manager = new StockManager(new InMemoryStockItemRepository([first, second]), new InMemoryQueryableExecuter());
         var orderId = Guid.CreateVersion7();
         var quantities = new Dictionary<Guid, int> { [first.ProductId] = 1, [second.ProductId] = 2 };
 
@@ -166,13 +166,8 @@ public sealed class StockItemTests
     public async Task ManagerRejectsASecondStockItemForAProduct()
     {
         var existing = StockItem.Create(ProductId, 1);
-        var manager = new StockManager(new StockRepository([existing]), new InMemoryQueryableExecuter());
+        var manager = new StockManager(new InMemoryStockItemRepository([existing]), new InMemoryQueryableExecuter());
 
         await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CatalogMessageKeys.StockItemAlreadyExists, () => manager.CreateAsync(ProductId, 1, TestContext.Current.CancellationToken));
-    }
-
-    private sealed class StockRepository(List<StockItem> stockItems) : IStockItemRepository
-    {
-        public IQueryable<StockItem> GetQueryable() => stockItems.AsQueryable();
     }
 }

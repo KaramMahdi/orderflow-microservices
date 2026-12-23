@@ -25,6 +25,14 @@ public sealed class Order : AggregateRoot
 
     private readonly List<OrderItem> _items = [];
 
+    /// <summary>For the persistence layer only (materialization).</summary>
+    private Order()
+    {
+        OrderNumber = null!;
+        Currency = null!;
+        DeliveryAddress = null!;
+    }
+
     private Order(Guid id, string orderNumber, Guid customerId, string currency, Address deliveryAddress, RequestSource source)
         : base(id)
     {
@@ -34,7 +42,6 @@ public sealed class Order : AggregateRoot
         DeliveryAddress = deliveryAddress;
         Source = source;
         Status = OrderStatus.Placed;
-        Total = Money.Zero(currency);
     }
 
     /// <summary>The unique business number. Different from <see cref="Entity.Id"/>.</summary>
@@ -55,8 +62,11 @@ public sealed class Order : AggregateRoot
     /// <summary>Where the request came from (ADR-0013).</summary>
     public RequestSource Source { get; private set; }
 
-    /// <summary>The sum of the items, in <see cref="Currency"/>.</summary>
-    public Money Total { get; private set; }
+    /// <summary>The stored amount of <see cref="Total"/>.</summary>
+    public decimal TotalAmount { get; private set; }
+
+    /// <summary>The sum of the items, in <see cref="Currency"/>. Built from the stored columns; queries use <see cref="TotalAmount"/> (ADR-0003).</summary>
+    public Money Total => Money.Create(TotalAmount, Currency);
 
     /// <summary>The product lines.</summary>
     public IReadOnlyList<OrderItem> Items => _items.AsReadOnly();
@@ -159,8 +169,8 @@ public sealed class Order : AggregateRoot
             throw new ErrorException(ErrorCode.ValidationFailed, OrdersMessageKeys.DuplicateProduct, line.ProductId);
         }
 
-        var item = new OrderItem(Guid.CreateVersion7(), line.ProductId, line.Quantity, line.UnitPrice);
+        var item = new OrderItem(Guid.CreateVersion7(), line.ProductId, line.Quantity, line.UnitPrice.Amount, line.UnitPrice.Currency);
         _items.Add(item);
-        Total = Total.Add(item.LineTotal);
+        TotalAmount = Total.Add(item.LineTotal).Amount;
     }
 }

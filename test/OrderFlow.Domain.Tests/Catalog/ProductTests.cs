@@ -11,6 +11,7 @@ namespace OrderFlow.Domain.Tests.Catalog;
 /// <summary>Product, Sku, prices and the ADR-0014 normalization.</summary>
 public sealed class ProductTests
 {
+    private static readonly Guid CategoryId = Guid.CreateVersion7();
     private const string Usd = "USD";
 
     [Theory]
@@ -30,7 +31,7 @@ public sealed class ProductTests
     [Fact]
     public void ASearchForTheBareFormFindsTheHamzaForm()
     {
-        var product = Product.Create(Sku.Create("P-1"), "أحمد شاي");
+        var product = Product.Create(Sku.Create("P-1"), "أحمد شاي", CategoryId);
 
         Assert.True(new ProductNameStartsWithSpecification("احمد").IsSatisfiedBy(product));
         Assert.False(new ProductNameStartsWithSpecification("شاي").IsSatisfiedBy(product));
@@ -53,7 +54,7 @@ public sealed class ProductTests
     [Fact]
     public void RenameKeepsTheNormalizedNameInStep()
     {
-        var product = Product.Create(Sku.Create("P-1"), "شاي");
+        var product = Product.Create(Sku.Create("P-1"), "شاي", CategoryId);
 
         product.Rename("قهوة");
 
@@ -64,7 +65,7 @@ public sealed class ProductTests
     [Fact]
     public void OnePricePerCurrency()
     {
-        var product = Product.Create(Sku.Create("P-1"), "Tea");
+        var product = Product.Create(Sku.Create("P-1"), "Tea", CategoryId);
 
         product.SetPrice(Money.Create(1m, Usd));
         product.SetPrice(Money.Create(2m, Usd));
@@ -78,7 +79,7 @@ public sealed class ProductTests
     [Fact]
     public void PriceChangedIsRaisedOnlyForARealChange()
     {
-        var product = Product.Create(Sku.Create("P-1"), "Tea");
+        var product = Product.Create(Sku.Create("P-1"), "Tea", CategoryId);
 
         product.SetPrice(Money.Create(1m, Usd));
         product.SetPrice(Money.Create(1m, Usd));
@@ -93,17 +94,64 @@ public sealed class ProductTests
     [Fact]
     public async Task ManagerRejectsAnExistingSku()
     {
-        var existing = Product.Create(Sku.Create("P-1"), "Tea");
-        var manager = new ProductManager(new ProductRepository([existing]), new InMemoryQueryableExecuter());
+        var category = Category.Create("Drinks");
+        var existing = Product.Create(Sku.Create("P-1"), "Tea", category.Id);
+        var manager = Manager([existing], [category]);
 
-        await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CatalogMessageKeys.SkuAlreadyExists, () => manager.CreateAsync("p-1", "Other", TestContext.Current.CancellationToken));
+        await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CatalogMessageKeys.SkuAlreadyExists, () => manager.CreateAsync("p-1", "Other", category.Id, TestContext.Current.CancellationToken));
 
-        var created = await manager.CreateAsync("P-2", "Coffee", TestContext.Current.CancellationToken);
+        var created = await manager.CreateAsync("P-2", "Coffee", category.Id, TestContext.Current.CancellationToken);
         Assert.Equal("P-2", created.Sku.Value);
+        Assert.Equal(category.Id, created.CategoryId);
     }
 
-    private sealed class ProductRepository(List<Product> products) : IProductRepository
+    [Fact]
+    public async Task ManagerRejectsAnUnknownCategory()
     {
-        public IQueryable<Product> GetQueryable() => products.AsQueryable();
+        var manager = Manager([], []);
+
+        await ErrorAssert.ThrowsAsync(ErrorCode.NotFound, CatalogMessageKeys.CategoryNotFound, () => manager.CreateAsync("P-1", "Tea", CategoryId, TestContext.Current.CancellationToken));
     }
+
+    [Fact]
+    public void AProductNeedsACategory()
+    {
+        ErrorAssert.Throws(ErrorCode.ValidationFailed, CatalogMessageKeys.FieldRequired, () => Product.Create(Sku.Create("P-1"), "Tea", Guid.Empty));
+    }
+
+    [Fact]
+    public void ANewProductIsActiveAndCanBeTakenOutOfTheListing()
+    {
+        var product = Product.Create(Sku.Create("P-1"), "Tea", CategoryId);
+        var listing = new ActiveProductsOfCategorySpecification(CategoryId);
+
+        Assert.True(listing.IsSatisfiedBy(product));
+
+        product.Deactivate();
+        Assert.False(listing.IsSatisfiedBy(product));
+
+        product.Activate();
+        Assert.True(listing.IsSatisfiedBy(product));
+        Assert.False(new ActiveProductsOfCategorySpecification(Guid.CreateVersion7()).IsSatisfiedBy(product));
+    }
+
+    [Fact]
+    public void TheImageIsOptionalAndNeverAnEmptyId()
+    {
+        var product = Product.Create(Sku.Create("P-1"), "Tea", CategoryId);
+        var imageFileId = Guid.CreateVersion7();
+        Assert.Null(product.ImageFileId);
+
+        product.SetImage(imageFileId);
+
+        Assert.Equal(imageFileId, product.ImageFileId);
+        ErrorAssert.Throws(ErrorCode.ValidationFailed, CatalogMessageKeys.FieldRequired, () => product.SetImage(Guid.Empty));
+    }
+
+    private static ProductManager Manager(List<Product> products, List<Category> categories) =>
+        new(new ProductRepository(products), new CategoryRepository(categories), new InMemoryQueryableExecuter());
+
+    private sealed class ProductRepository(List<Product> products) : InMemoryRepository<Product>(products), IProductRepository;
+
+    private sealed class CategoryRepository(List<Category> categories) : InMemoryRepository<Category>(categories), ICategoryRepository;
 }
