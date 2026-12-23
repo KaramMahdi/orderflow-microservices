@@ -8,4 +8,7 @@ public static class CatalogConstants
 
     /// <summary>The maximum length of a product name (and of its normalized form).</summary>
     public const int ProductNameMaxLength = 200;
+
+    /// <summary>The maximum length of a category name.</summary>
+    public const int CategoryNameMaxLength = 100;
 }

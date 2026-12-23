@@ -29,6 +29,22 @@ public sealed class ProductNameStartsWithSpecification(string prefix) : Specific
     }
 }
 
+/// <summary>The active products of a category (the category listing).</summary>
+/// <param name="categoryId">The category.</param>
+public sealed class ActiveProductsOfCategorySpecification(Guid categoryId) : Specification<Product>
+{
+    /// <inheritdoc />
+    public override Expression<Func<Product, bool>> ToExpression() => product => product.CategoryId == categoryId && product.IsActive;
+}
+
+/// <summary>The category with a name.</summary>
+/// <param name="name">The name.</param>
+public sealed class CategoryByNameSpecification(string name) : Specification<Category>
+{
+    /// <inheritdoc />
+    public override Expression<Func<Category, bool>> ToExpression() => category => category.Name == name;
+}
+
 /// <summary>The stock items of a set of products.</summary>
 /// <param name="productIds">The products.</param>
 public sealed class StockItemsOfProductsSpecification(IReadOnlyCollection<Guid> productIds) : Specification<StockItem>

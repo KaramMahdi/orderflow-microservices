@@ -48,8 +48,5 @@ public sealed class CustomerTests
         await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CustomersMessageKeys.UserAlreadyRegistered, () => manager.RegisterAsync(existing.UserId, "b@example.com", HomeAddress, cancellationToken));
     }
 
-    private sealed class CustomerRepository(List<Customer> customers) : ICustomerRepository
-    {
-        public IQueryable<Customer> GetQueryable() => customers.AsQueryable();
-    }
+    private sealed class CustomerRepository(List<Customer> customers) : InMemoryRepository<Customer>(customers), ICustomerRepository;
 }

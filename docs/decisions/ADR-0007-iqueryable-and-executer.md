@@ -31,6 +31,9 @@ Option chosen: **A, the executer abstraction.**
   EntityFrameworkCore.
 - Reusable query rules can live in the Domain as expression-based specifications, applied with
   `Where` on the `IQueryable`, with no EF dependency.
+- `GetQueryable()` is not tracked. Aggregates that will be changed are loaded with a repository method
+  (`FindAsync`, or a method of the specific repository). A new aggregate is added with `InsertAsync`
+  (decided by Karam, 2026-12-23). Only the unit of work saves.
 - `DbContext` is injected nowhere except repositories (and the EF implementations next to them).
 
 ## Consequences

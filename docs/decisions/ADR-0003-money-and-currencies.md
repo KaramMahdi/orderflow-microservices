@@ -50,6 +50,10 @@ Why: exact arithmetic, and no exchange-rate data to maintain.
 - **Currency code (decided by Karam, 2026-11-27): format only.** The domain accepts three letters
   (ISO 4217) and stores them in upper case. A list of allowed currencies, if one is needed, is checked
   in the Application layer from Options, not in the domain.
+- **Storage (decided by Karam, 2026-12-23): plain columns in the entity.** The entity stores the amount
+  and the currency as simple properties (`TotalAmount` and `Currency` on an Order) and builds the `Money`
+  property from them. EF Core 10 cannot put a member of a value object in an index, and four indexes
+  need the amount or the currency. Queries filter and project on the stored properties.
 - Tests: domain unit tests for `Money` (equality, arithmetic, currency mismatch) and for the Order
   currency invariant.
 

@@ -12,7 +12,8 @@ Legend: **Command** (an intent, blue sticky), **Event** (a fact in the past tens
 | Context | Aggregate root | Inside | Key invariants | Domain events |
 |---------|----------------|--------|----------------|---------------|
 | Orders | Order | OrderItem; Address and Money (value objects) | Items given only when the order is placed (so none after payment); at least one item, one per product; total equals the sum of items; all items in the order's one currency; quantity above zero; only allowed status transitions | OrderPlaced, OrderConfirmed, OrderPaid, OrderCancelled |
-| Catalog | Product | Sku; one ProductPrice (Money) per currency | SKU unique; one price per currency; price not negative; NormalizedName follows Name | ProductPriceChanged |
+| Catalog | Category | Name | Name unique | - |
+| Catalog | Product | Sku; one ProductPrice (Money) per currency | SKU unique; one price per currency; price not negative; NormalizedName follows Name; always in an existing category | ProductPriceChanged |
 | Catalog | StockItem | OnHand, Reserved counter, StockMovements (Reserved, Completed, Failed); only the needed movements are loaded (decided 2026-11-28) | Quantity never negative; Reserved never above on hand; Reserved equals the sum of Reserved movements; one reservation per order; a released reservation is never completed | StockReserved, StockCompleted, StockReleased |
 | Customers | Customer | UserId; Email and Address (value objects) | Email valid and unique; one customer per user | CustomerRegistered |
 | Payments | Payment | Money, PaymentAttempts | Amount equals the order total (read through IOrderTotalReader by PaymentManager, decided 2026-11-28) and is above zero; the collected amount equals it; one successful payment per order; no attempt after Completed or Refunded; only a completed payment is refunded, once | PaymentCompleted, PaymentFailed, PaymentRefunded |

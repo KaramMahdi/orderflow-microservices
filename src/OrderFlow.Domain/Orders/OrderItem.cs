@@ -9,12 +9,13 @@ namespace OrderFlow.Domain.Orders;
 /// </summary>
 public sealed class OrderItem : Entity
 {
-    internal OrderItem(Guid id, Guid productId, int quantity, Money unitPrice)
+    internal OrderItem(Guid id, Guid productId, int quantity, decimal unitPriceAmount, string currency)
         : base(id)
     {
         ProductId = productId;
         Quantity = quantity;
-        UnitPrice = unitPrice;
+        UnitPriceAmount = unitPriceAmount;
+        Currency = currency;
     }
 
     /// <summary>The product (a Catalog product id).</summary>
@@ -23,8 +24,14 @@ public sealed class OrderItem : Entity
     /// <summary>The quantity, above zero.</summary>
     public int Quantity { get; private set; }
 
-    /// <summary>The price of one unit at order time, in the order currency.</summary>
-    public Money UnitPrice { get; private set; }
+    /// <summary>The stored amount of <see cref="UnitPrice"/>.</summary>
+    public decimal UnitPriceAmount { get; private set; }
+
+    /// <summary>The stored currency of <see cref="UnitPrice"/>: the order currency.</summary>
+    public string Currency { get; private set; }
+
+    /// <summary>The price of one unit at order time. Built from the stored columns; queries use <see cref="UnitPriceAmount"/> (ADR-0003).</summary>
+    public Money UnitPrice => Money.Create(UnitPriceAmount, Currency);
 
     /// <summary>The unit price times the quantity.</summary>
     public Money LineTotal => UnitPrice.Multiply(Quantity);

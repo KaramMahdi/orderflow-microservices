@@ -1,7 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <!-- Only for "dotnet ef migrations"; never flows to the projects that reference this one. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\OrderFlow.Domain\OrderFlow.Domain.csproj" />
+  </ItemGroup>
+
+  <!-- SqlException has no public constructor, so the mapper tests check the error numbers directly. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="OrderFlow.EntityFrameworkCore.Tests" />
   </ItemGroup>
 
 </Project>

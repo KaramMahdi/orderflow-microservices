@@ -117,10 +117,7 @@ public sealed class PaymentInvariantTests
         Assert.True(new PaymentByProviderReferenceSpecification("PSP-1").IsSatisfiedBy(payment));
     }
 
-    private sealed class PaymentRepository(List<Payment> payments) : IPaymentRepository
-    {
-        public IQueryable<Payment> GetQueryable() => payments.AsQueryable();
-    }
+    private sealed class PaymentRepository(List<Payment> payments) : InMemoryRepository<Payment>(payments), IPaymentRepository;
 
     private sealed class OrderTotalReader(Guid orderId, Money total) : IOrderTotalReader
     {

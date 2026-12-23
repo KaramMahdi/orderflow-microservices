@@ -3,11 +3,14 @@ using Domain.Shared.Layer.Constants;
 namespace Domain.Shared.Layer.Localization;
 
 /// <summary>
-/// Message keys of the shared value objects (<see cref="ValueObjects.Money"/>, <see cref="ValueObjects.Address"/>),
-/// in the <see cref="Modules.Common"/> module of the Translations table (ADR-0021).
+/// Generic message keys and those of the shared value objects (<see cref="ValueObjects.Money"/>,
+/// <see cref="ValueObjects.Address"/>), in the <see cref="Modules.Common"/> module of the Translations table (ADR-0021).
 /// </summary>
 public static class CommonMessageKeys
 {
+    /// <summary>The change conflicts with the current data: a concurrent change, a duplicate value or a failed constraint.</summary>
+    public static readonly MessageKey Conflict = new(Modules.Common, nameof(Conflict));
+
     /// <summary>A required field is empty. Arguments: the field name.</summary>
     public static readonly MessageKey FieldRequired = new(Modules.Common, nameof(FieldRequired));
 

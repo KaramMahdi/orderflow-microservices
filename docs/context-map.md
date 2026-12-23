@@ -7,7 +7,7 @@ Source: section 2.21 of `docker-learning-project-plan.pdf`. Refined after the ev
 | Context | Subdomain | Why | Owns |
 |---------|-----------|-----|------|
 | Orders | Core | The heart of the business, where most modeling effort goes | Order and its lifecycle |
-| Catalog | Supporting | Needed, but not the differentiator | Product, StockItem |
+| Catalog | Supporting | Needed, but not the differentiator | Product, Category, StockItem |
 | Customers | Supporting | Needed by orders | Customer |
 | Payments | Supporting | Simulated here, a provider in real life | Payment |
 | Notifications | Generic | A commodity | Notification |

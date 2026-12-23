@@ -17,19 +17,26 @@ public sealed class Payment : AggregateRoot
 {
     private readonly List<PaymentAttempt> _attempts = [];
 
-    private Payment(Guid id, Guid orderId, Money amount)
+    private Payment(Guid id, Guid orderId, decimal amountValue, string currency)
         : base(id)
     {
         OrderId = orderId;
-        Amount = amount;
+        AmountValue = amountValue;
+        Currency = currency;
         Status = PaymentStatus.Pending;
     }
 
     /// <summary>The order.</summary>
     public Guid OrderId { get; private set; }
 
-    /// <summary>The amount to collect: the order total.</summary>
-    public Money Amount { get; private set; }
+    /// <summary>The stored amount of <see cref="Amount"/>.</summary>
+    public decimal AmountValue { get; private set; }
+
+    /// <summary>The stored currency of <see cref="Amount"/>.</summary>
+    public string Currency { get; private set; }
+
+    /// <summary>The amount to collect: the order total. Built from the stored columns; queries use <see cref="AmountValue"/> (ADR-0003).</summary>
+    public Money Amount => Money.Create(AmountValue, Currency);
 
     /// <summary>The state.</summary>
     public PaymentStatus Status { get; private set; }
@@ -53,7 +60,7 @@ public sealed class Payment : AggregateRoot
             throw new ErrorException(ErrorCode.ValidationFailed, PaymentsMessageKeys.AmountNotPositive, amount.Amount);
         }
 
-        return new Payment(Guid.CreateVersion7(), orderId, amount);
+        return new Payment(Guid.CreateVersion7(), orderId, amount.Amount, amount.Currency);
     }
 
     /// <summary>The provider collected the money. Raises <see cref="PaymentCompleted"/>. Prefer <see cref="PaymentManager.CompleteAsync"/>.</summary>

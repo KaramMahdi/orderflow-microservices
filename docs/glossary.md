@@ -67,7 +67,9 @@ Rules:
 | Reservation | A Reserved stock movement. Lives 15 to 20 minutes unless paid. |
 | Completed (movement) | The order was paid: the stock really leaves (on hand and Reserved both go down). |
 | Failed (movement) | The reservation was released (not paid in time). Reserved goes down. |
-| Category | *(to confirm: the index plan mentions CategoryId on Products, but no Category is in the domain model yet)* |
+| Category | A group of products with a unique name; a flat list, no parent. An aggregate root. Every product has exactly one (decided by Karam, 2026-12-24). |
+| Active | A product shown in the category listing (`IsActive`). A new product is active; `Deactivate` hides it. |
+| Product image | The file record of the product's image (`ImageFileId`), optional. |
 
 ## Customers (supporting)
 

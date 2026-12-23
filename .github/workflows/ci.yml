@@ -48,8 +48,8 @@ jobs:
       - name: Build
         run: dotnet build "$SOLUTION" --configuration "$CONFIGURATION" --no-restore
 
-      # Exit code 8 means "zero tests ran" in a test project. Application.Tests and
-      # EntityFrameworkCore.Tests have no tests yet (milestones 4 and 6); a failing test still fails the run.
+      # Exit code 8 means "zero tests ran" in a test project. Application.Tests has
+      # no tests yet (milestone 6); a failing test still fails the run.
       # TODO: remove --ignore-exit-code 8 once every test project has tests.
       - name: Test
         run: dotnet test --solution "$SOLUTION" --configuration "$CONFIGURATION" --no-build --ignore-exit-code 8
