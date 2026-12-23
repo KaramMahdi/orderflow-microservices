@@ -61,6 +61,7 @@ clone), **Merge** (Pull Request, squash), **Tag**. See [AGENTS.md](AGENTS.md) fo
 
 | Path | What it holds |
 |------|---------------|
+| [docs/project-state.md](docs/project-state.md) | Where the work stands now: branches, milestones, next step, open questions |
 | [docs/risks.md](docs/risks.md) | The risk register: every risk, its status (Decided or Open), and the decision or the options |
 | [docs/decisions/](docs/decisions/) | Architecture Decision Records, one per decision group (ADR-0001 onward) |
 | [docs/glossary.md](docs/glossary.md) | The ubiquitous language of each bounded context |
