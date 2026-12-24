@@ -108,6 +108,9 @@ public static class IndexNames
 
         /// <summary>Provider callbacks and duplicate protection.</summary>
         public const string UniqueProviderReference = "UX_Payments_ProviderReference";
+
+        /// <summary>One payment per order, unless the earlier one was refunded.</summary>
+        public const string UniqueOrder = "UX_Payments_OrderId";
     }
 
     /// <summary>Indexes of the PaymentAttempts table.</summary>

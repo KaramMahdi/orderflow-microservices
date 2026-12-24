@@ -71,6 +71,7 @@ Every row is **Proposed** until Phase 1 confirms it against the real queries. Th
 | 33 | Categories | Name | Unique, filtered: not deleted | - | Name lookup and uniqueness (`CategoryManager`) | `IndexNames.Categories.UniqueName` | Proposed, see note A |
 | 34 | Orders | CreationTime DESC | Nonclustered | - | The administration list of all orders, newest first | `IndexNames.Orders.ByCreated` | Proposed, see note G |
 | 35 | OrderNumberCounters | Year | Unique | - | The next order number of a year (ADR-0024) | `IndexNames.OrderNumberCounters.UniqueYear` | Proposed, see note G |
+| 36 | Payments | OrderId | Unique, filtered: not refunded and not deleted | - | One payment per order (`PaymentManager`) | `IndexNames.Payments.UniqueOrder` | Proposed, see note H |
 
 The "Name" column is the constant that holds the `IX_` or `UX_` name. A row that still says a phase has
 no index yet: its table does not exist (Identity, OutboxMessages), or it is conditional.
@@ -98,4 +99,6 @@ uniqueness, filter and INCLUDE. Change the row and the configuration class toget
   includes `DeletedAt`, for the reason in note B. It costs up to 8 bytes per index row.
 - **G. Rows 34 and 35** came with Milestone 6. Row 34 was decided by Karam (2026-12-24): no other index serves the
   list of all orders sorted by time; it costs one more write per order. Row 35 backs ADR-0024.
+- **H. Row 36** backs the rule that an order has one payment (decided by Karam, 2026-12-25, ADR-0001). The manager
+  checks first; the index stops two concurrent requests.
 - Every row: confirm against the real query and its execution plan, then set the status to Confirmed.

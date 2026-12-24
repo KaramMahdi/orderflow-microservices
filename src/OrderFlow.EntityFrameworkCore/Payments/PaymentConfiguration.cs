@@ -38,6 +38,12 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>, IE
             .IsUnique()
             .HasFilter(IndexFilters.HasValue(nameof(Payment.ProviderReference)))
             .HasDatabaseName(IndexNames.Payments.UniqueProviderReference);
+
+        // Two concurrent requests both pass the check of PaymentManager; only one row can be saved.
+        builder.HasIndex(payment => payment.OrderId)
+            .IsUnique()
+            .HasFilter(IndexFilters.OneOfAndNotDeleted(nameof(Payment.Status), PaymentStatus.Pending, PaymentStatus.Completed, PaymentStatus.Failed))
+            .HasDatabaseName(IndexNames.Payments.UniqueOrder);
     }
 
     /// <inheritdoc />

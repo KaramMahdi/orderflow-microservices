@@ -38,7 +38,7 @@ Rules:
 | Term | Meaning |
 |------|---------|
 | Order | A customer's request to buy products, in one currency. The aggregate root of this context. |
-| Order item | One product line of an order: product, quantity, unit price. Lives only inside an Order. Given when the order is placed, never added or removed afterwards; one item per product. |
+| Order item | One product line of an order: product, quantity, unit price. Lives only inside an Order. Given when the order is placed, never added or removed afterwards; one item per product. An order has no maximum number of items (decided by Karam, 2026-12-25). |
 | Order item line | The input of one item when an order is placed (`OrderItemLine`): product, quantity, unit price. |
 | Order number | The business number of an order. Unique. Different from the Guid Id. Produced by `IOrderNumberGenerator`; the format is `ORD-2026-000123`: the year and a six-digit number that starts again every year (ADR-0024). |
 | Order number counter | The last number given in a year (`OrderNumberCounter`, one row per year). A technical record of the database layer, not a domain concept: Orders only knows `IOrderNumberGenerator`. |
@@ -88,7 +88,7 @@ Rules:
 
 | Term | Meaning |
 |------|---------|
-| Payment | An attempt to collect the total of one order. The aggregate root. |
+| Payment | The collection of the total of one order. The aggregate root. An order has one payment; a failed one is tried again, not replaced (decided by Karam, 2026-12-25). |
 | Payment provider | The external system that moves the money. Simulated in Phase 1. |
 | Provider reference | The provider's id for a payment. Unique when present. |
 | Provider adapter | The anti-corruption layer in Payments.Infrastructure that translates the provider's model. |

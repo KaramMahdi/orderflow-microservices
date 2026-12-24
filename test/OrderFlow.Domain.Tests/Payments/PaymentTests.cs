@@ -111,6 +111,24 @@ public sealed class PaymentTests
         Assert.Equal(PaymentStatus.Pending, second.Status);
     }
 
+    /// <summary>A failed payment is still open: the next attempt belongs to it.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ManagerRejectsASecondPaymentWhileTheFirstIsOpen(bool hasFailed)
+    {
+        var orderId = Guid.CreateVersion7();
+        var open = Payment.Start(orderId, Amount);
+        if (hasFailed)
+        {
+            open.RecordFailedAttempt(null, null);
+        }
+
+        var manager = Manager([open], new() { [orderId] = Amount });
+
+        await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, PaymentsMessageKeys.PaymentAlreadyStarted, () => manager.StartAsync(orderId, TestContext.Current.CancellationToken));
+    }
+
     [Fact]
     public async Task ManagerCompletesTheOnlyPaymentOfAnOrder()
     {

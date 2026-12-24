@@ -16,6 +16,8 @@ namespace OrderFlow.Application.Tests.Integration;
 [Collection(SqlServerGroup.Name)]
 public sealed class PaymentServiceTests(SqlServerFixture sqlServer) : IAsyncDisposable
 {
+    private const int ConcurrentStarts = 8;
+
     private readonly ApplicationHost _host = new(sqlServer, Guid.CreateVersion7());
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
@@ -39,6 +41,29 @@ public sealed class PaymentServiceTests(SqlServerFixture sqlServer) : IAsyncDisp
         Assert.Equal((started.Id, 5m, _host.UserId), (forAdmin.Id, forAdmin.Amount, forAdmin.CreatorId));
         Assert.Empty(forAdmin.Attempts);
         Assert.Equal(started.Id, Assert.Single(list.Items).Id);
+    }
+
+    [Fact]
+    public async Task AnOrderHasOnePayment()
+    {
+        await _host.RegisterCustomerAsync();
+        var order = await _host.PlaceOrderAsync((await _host.CreateProductForSaleAsync(onHand: 1), 1));
+        await StartAsync(order.Id);
+
+        await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, PaymentsMessageKeys.PaymentAlreadyStarted, () => StartAsync(order.Id));
+    }
+
+    /// <summary>All of them may pass the check of the manager; the unique index keeps one.</summary>
+    [Fact]
+    public async Task ConcurrentStartsSaveOnePayment()
+    {
+        await _host.RegisterCustomerAsync();
+        var order = await _host.PlaceOrderAsync((await _host.CreateProductForSaleAsync(onHand: 1), 1));
+
+        await Task.WhenAll(Enumerable.Range(0, ConcurrentStarts).Select(async _ => await Record.ExceptionAsync(() => StartAsync(order.Id))));
+
+        var payments = await Payments(service => service.GetMyListAsync(new GetOrderPaymentsDto { OrderId = order.Id }, CancellationToken));
+        Assert.Single(payments.Items);
     }
 
     [Fact]

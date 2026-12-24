@@ -735,6 +735,11 @@ namespace OrderFlow.EntityFrameworkCore.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OrderId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Payments_OrderId")
+                        .HasFilter("[Status] IN (1, 2, 3) AND [DeletedAt] IS NULL");
+
                     b.HasIndex("ProviderReference")
                         .IsUnique()
                         .HasDatabaseName("UX_Payments_ProviderReference")

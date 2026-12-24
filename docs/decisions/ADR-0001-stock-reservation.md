@@ -81,6 +81,13 @@ Order status when the order is not paid (decided by Karam on 2026-11-24):
 - An expired reservation (the job marks the movement Failed) **cancels the order automatically**
   (OrderCancelled).
 
+One payment per order (decided by Karam on 2026-12-25): **an order never has a second payment while it has one.**
+
+- Starting another payment is rejected with 409 (`Payments.PaymentAlreadyStarted`), also when the first one is
+  Failed: the next attempt belongs to the same payment. Only a refunded payment does not count.
+- `PaymentManager` checks it, and a unique filtered index on `Payments` (row 36 of
+  [docs/indexes.md](../indexes.md)) stops two concurrent requests.
+
 Late payment compensation (decided by Karam on 2026-11-24): **always refund.**
 
 - A late payment is a payment that arrives after its reservation expired: completing the movement
