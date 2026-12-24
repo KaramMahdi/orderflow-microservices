@@ -23,4 +23,7 @@ public static class FilesMessageKeys
 
     /// <summary>The file record is no longer pending. Arguments: the file id, its status.</summary>
     public static readonly MessageKey FileNotPending = new(Modules.Files, nameof(FileNotPending));
+
+    /// <summary>A file record does not exist. Arguments: the file record id.</summary>
+    public static readonly MessageKey FileNotFound = new(Modules.Files, nameof(FileNotFound));
 }

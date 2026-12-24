@@ -16,10 +16,11 @@ public sealed class CustomerManager(ICustomerRepository customerRepository, IAsy
 {
     /// <summary>Registers a customer after the uniqueness checks.</summary>
     /// <param name="userId">The Identity user.</param>
+    /// <param name="name">The name.</param>
     /// <param name="email">The email address.</param>
     /// <param name="address">The address.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public async Task<Customer> RegisterAsync(Guid userId, string? email, Address address, CancellationToken cancellationToken = default)
+    public async Task<Customer> RegisterAsync(Guid userId, string? name, string? email, Address address, CancellationToken cancellationToken = default)
     {
         var validEmail = Email.Create(email);
 
@@ -37,6 +38,6 @@ public sealed class CustomerManager(ICustomerRepository customerRepository, IAsy
             throw new ErrorException(ErrorCode.Conflict, CustomersMessageKeys.UserAlreadyRegistered, userId);
         }
 
-        return Customer.Register(userId, validEmail, address);
+        return Customer.Register(userId, name, validEmail, address);
     }
 }

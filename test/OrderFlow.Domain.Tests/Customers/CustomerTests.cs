@@ -32,7 +32,7 @@ public sealed class CustomerTests
     {
         var userId = Guid.CreateVersion7();
 
-        var customer = Customer.Register(userId, Email.Create("a@example.com"), HomeAddress);
+        var customer = Customer.Register(userId, "Karam", Email.Create("a@example.com"), HomeAddress);
 
         Assert.Equal(new CustomerRegistered(customer.Id, userId, "a@example.com"), Assert.Single(customer.DomainEvents));
     }
@@ -40,12 +40,12 @@ public sealed class CustomerTests
     [Fact]
     public async Task ManagerRejectsATakenEmailOrUser()
     {
-        var existing = Customer.Register(Guid.CreateVersion7(), Email.Create("a@example.com"), HomeAddress);
+        var existing = Customer.Register(Guid.CreateVersion7(), "Karam", Email.Create("a@example.com"), HomeAddress);
         var manager = new CustomerManager(new CustomerRepository([existing]), new InMemoryQueryableExecuter());
         var cancellationToken = TestContext.Current.CancellationToken;
 
-        await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CustomersMessageKeys.EmailAlreadyRegistered, () => manager.RegisterAsync(Guid.CreateVersion7(), "A@example.com", HomeAddress, cancellationToken));
-        await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CustomersMessageKeys.UserAlreadyRegistered, () => manager.RegisterAsync(existing.UserId, "b@example.com", HomeAddress, cancellationToken));
+        await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CustomersMessageKeys.EmailAlreadyRegistered, () => manager.RegisterAsync(Guid.CreateVersion7(), "Karam", "A@example.com", HomeAddress, cancellationToken));
+        await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CustomersMessageKeys.UserAlreadyRegistered, () => manager.RegisterAsync(existing.UserId, "Karam", "b@example.com", HomeAddress, cancellationToken));
     }
 
     private sealed class CustomerRepository(List<Customer> customers) : InMemoryRepository<Customer>(customers), ICustomerRepository;

@@ -6,5 +6,8 @@
   "PaymentNotCompleted": "The payment {0} cannot be refunded, because it is not completed. Its status is {1}.",
   "OrderNotFound": "The order {0} was not found.",
   "CollectedAmountMismatch": "The amount collected for the payment {0} does not match. Expected: {1}, collected: {2}.",
-  "OrderAlreadyPaid": "The order {0} is already paid."
+  "OrderAlreadyPaid": "The order {0} is already paid.",
+  "PaymentAlreadyStarted": "The order {0} already has a payment. Continue with that payment.",
+  "PaymentNotFound": "The payment {0} was not found.",
+  "OrderNotAwaitingPayment": "The order {0} is not waiting for payment. Its status is {1}."
 }

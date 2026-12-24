@@ -3,5 +3,7 @@
   "FieldTooLong": "يجب ألا يزيد طول الحقل {0} عن {1} حرفًا.",
   "EmailInvalid": "البريد الإلكتروني '{0}' غير صالح.",
   "EmailAlreadyRegistered": "البريد الإلكتروني '{0}' مسجل مسبقًا.",
-  "UserAlreadyRegistered": "المستخدم {0} مسجل كعميل مسبقًا."
+  "UserAlreadyRegistered": "المستخدم {0} مسجل كعميل مسبقًا.",
+  "CustomerNotFound": "العميل {0} غير موجود.",
+  "UserNotRegistered": "لم يتم تسجيلك كعميل بعد."
 }

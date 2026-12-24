@@ -2,5 +2,6 @@
   "FieldRequired": "The field {0} is required.",
   "FieldTooLong": "The field {0} must not be longer than {1} characters.",
   "ChannelInvalid": "The notification channel '{0}' is not known.",
-  "NotificationNotPending": "The notification {0} was already processed. Its status is {1}."
+  "NotificationNotPending": "The notification {0} was already processed. Its status is {1}.",
+  "NotificationNotFound": "The notification {0} was not found."
 }

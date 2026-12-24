@@ -313,6 +313,11 @@ namespace OrderFlow.EntityFrameworkCore.Migrations
                     b.Property<Guid?>("LastModifierId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
 
@@ -598,6 +603,10 @@ namespace OrderFlow.EntityFrameworkCore.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CreationTime")
+                        .IsDescending()
+                        .HasDatabaseName("IX_Orders_CreationTime");
+
                     b.HasIndex("OrderNumber")
                         .IsUnique()
                         .HasDatabaseName("UX_Orders_OrderNumber");
@@ -726,6 +735,11 @@ namespace OrderFlow.EntityFrameworkCore.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OrderId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Payments_OrderId")
+                        .HasFilter("[Status] IN (1, 2, 3) AND [DeletedAt] IS NULL");
+
                     b.HasIndex("ProviderReference")
                         .IsUnique()
                         .HasDatabaseName("UX_Payments_ProviderReference")
@@ -847,6 +861,44 @@ namespace OrderFlow.EntityFrameworkCore.Migrations
                         .HasFilter("[DeletedAt] IS NULL");
 
                     b.ToTable("Translations", (string)null);
+                });
+
+            modelBuilder.Entity("OrderFlow.EntityFrameworkCore.Orders.OrderNumberCounter", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CreationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("LastModifierId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("LastNumber")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Year")
+                        .IsUnique()
+                        .HasDatabaseName("UX_OrderNumberCounters_Year");
+
+                    b.ToTable("OrderNumberCounters", (string)null);
                 });
 
             modelBuilder.Entity("OrderFlow.Domain.Catalog.ProductPrice", b =>

@@ -13,5 +13,6 @@
   "ReservationNotFound": "The product {0} has no reservation for the order {1}.",
   "ReservationReleased": "The reservation of the product {0} for the order {1} was already released.",
   "StockItemNotFound": "The product {0} has no stock record.",
-  "StockItemAlreadyExists": "The product {0} already has a stock record."
+  "StockItemAlreadyExists": "The product {0} already has a stock record.",
+  "ProductNotFound": "The product {0} was not found."
 }

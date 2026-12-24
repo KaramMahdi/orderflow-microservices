@@ -15,6 +15,8 @@ public sealed class ProductTests
     private const string Usd = "USD";
 
     [Theory]
+    [InlineData("Green tea", "GREEN TEA")]
+    [InlineData("Café شاي", "CAFÉ شاي")]
     [InlineData("أحمد", "احمد")]
     [InlineData("إسلام", "اسلام")]
     [InlineData("آمن", "امن")]
@@ -22,10 +24,20 @@ public sealed class ProductTests
     [InlineData("مستشفى", "مستشفي")]
     [InlineData("مُحَمَّد", "محمد")]
     [InlineData("كتـــاب", "كتاب")]
-    [InlineData("Phone X", "Phone X")]
+    [InlineData("Phone X", "PHONE X")]
     public void NormalizerAppliesTheAdrRules(string text, string expected)
     {
         Assert.Equal(expected, ProductNameNormalizer.Normalize(text));
+    }
+
+    [Theory]
+    [InlineData("green")]
+    [InlineData("GREEN T")]
+    public void TheSearchIgnoresTheCaseOfLatinLetters(string text)
+    {
+        var product = Product.Create(Sku.Create("P-1"), "Green tea", CategoryId);
+
+        Assert.True(new ProductNameStartsWithSpecification(text).IsSatisfiedBy(product));
     }
 
     [Fact]

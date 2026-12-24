@@ -6,5 +6,8 @@
   "PaymentNotCompleted": "لا يمكن رد مبلغ الدفعة {0} لأنها غير مكتملة. حالتها: {1}.",
   "OrderNotFound": "الطلب {0} غير موجود.",
   "CollectedAmountMismatch": "المبلغ المحصّل للدفعة {0} غير مطابق. المتوقع: {1}، المحصّل: {2}.",
-  "OrderAlreadyPaid": "الطلب {0} مدفوع مسبقًا."
+  "OrderAlreadyPaid": "الطلب {0} مدفوع مسبقًا.",
+  "PaymentAlreadyStarted": "للطلب {0} دفعة قائمة مسبقًا. تابع الدفع من خلالها.",
+  "PaymentNotFound": "الدفعة {0} غير موجودة.",
+  "OrderNotAwaitingPayment": "الطلب {0} لا ينتظر الدفع. حالته: {1}."
 }

@@ -136,6 +136,7 @@ All Accepted, decided by Karam. Full register: [docs/risks.md](docs/risks.md).
 - [ADR-0021](docs/decisions/ADR-0021-errors-translations-and-errordto.md): Translations table per service; ErrorDto code + message; memory or empty fallback (R-056, R-057, R-058).
 - [ADR-0022](docs/decisions/ADR-0022-naming-and-solution-layout.md): Domain.Shared.Layer and the DealerOperations-style split; no Hangfire project.
 - [ADR-0023](docs/decisions/ADR-0023-phase-order.md): security (6) and performance (7) tests before the Vue.js frontend (8).
+- [ADR-0024](docs/decisions/ADR-0024-order-number-format.md): order number `ORD-2026-000123`: the year and a six-digit number that starts again every year.
 
 Open points inside decided ADRs are listed at the end of [docs/risks.md](docs/risks.md).
 

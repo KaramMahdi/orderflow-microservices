@@ -32,6 +32,7 @@ index on that column.** D was added by Karam on 2026-11-25.
   - `ة` becomes `ه`.
   - `ى` becomes `ي`.
   - Diacritics (tashkeel) and tatweel (`ـ`) are removed.
+  - The case of Latin letters is ignored (decided by Karam, 2026-12-24): they are stored in upper case.
 - The search query runs `LIKE 'abc%'` on `NormalizedName`, never on `Name`.
 
 Why: the result does not depend on the database collation, and the normalization is covered by

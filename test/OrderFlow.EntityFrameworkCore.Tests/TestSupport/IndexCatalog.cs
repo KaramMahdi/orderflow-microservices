@@ -32,6 +32,7 @@ internal static partial class IndexCatalog
         ["ProcessedAt is null"] = "[ProcessedAt] IS NULL",
         ["Status = Reserved"] = "[Status] = 1",
         ["Status = Pending"] = "[Status] = 1",
+        ["not refunded and not deleted"] = "[Status] IN (1, 2, 3) AND [DeletedAt] IS NULL",
         ["`Status IN (1, 2)` (Placed, Confirmed)"] = "[Status] IN (1, 2)",
     };
 

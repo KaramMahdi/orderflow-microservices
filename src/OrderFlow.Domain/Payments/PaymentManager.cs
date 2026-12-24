@@ -8,8 +8,8 @@ namespace OrderFlow.Domain.Payments;
 
 /// <summary>
 /// The only way to start a payment. Keeps the rules that span payments and orders: the amount is the
-/// order total (read through <see cref="IOrderTotalReader"/>, never given by the caller), and one
-/// successful payment per order. It does not save.
+/// order total (read through <see cref="IOrderTotalReader"/>, never given by the caller), and an order has
+/// one payment, unless the earlier one was refunded. It does not save.
 /// </summary>
 /// <param name="paymentRepository">The payment repository.</param>
 /// <param name="queryableExecuter">Executes the queries.</param>
@@ -19,7 +19,10 @@ public sealed class PaymentManager(
     IAsyncQueryableExecuter queryableExecuter,
     IOrderTotalReader orderTotalReader)
 {
-    /// <summary>Starts a payment of the order total for an order that has no completed payment.</summary>
+    /// <summary>
+    /// Starts a payment of the order total for an order that has no payment yet. A failed payment also blocks a new one:
+    /// the next attempt belongs to the same payment.
+    /// </summary>
     /// <param name="orderId">The order.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     public async Task<Payment> StartAsync(Guid orderId, CancellationToken cancellationToken = default)
@@ -28,6 +31,7 @@ public sealed class PaymentManager(
             ?? throw new ErrorException(ErrorCode.NotFound, PaymentsMessageKeys.OrderNotFound, orderId);
 
         await EnsureNoOtherCompletedPaymentAsync(orderId, exceptPaymentId: null, cancellationToken).ConfigureAwait(false);
+        await EnsureNoOpenPaymentAsync(orderId, cancellationToken).ConfigureAwait(false);
 
         return Payment.Start(orderId, total);
     }
@@ -44,6 +48,17 @@ public sealed class PaymentManager(
         await EnsureNoOtherCompletedPaymentAsync(payment.OrderId, payment.Id, cancellationToken).ConfigureAwait(false);
 
         payment.RecordSuccessfulAttempt(providerReference, collectedAmount);
+    }
+
+    private async Task EnsureNoOpenPaymentAsync(Guid orderId, CancellationToken cancellationToken)
+    {
+        var query = paymentRepository.GetQueryable()
+            .Where(new PaymentsOfOrderSpecification(orderId).And(new OpenPaymentsSpecification()).ToExpression());
+
+        if (await queryableExecuter.CountAsync(query, cancellationToken).ConfigureAwait(false) > 0)
+        {
+            throw new ErrorException(ErrorCode.Conflict, PaymentsMessageKeys.PaymentAlreadyStarted, orderId);
+        }
     }
 
     private async Task EnsureNoOtherCompletedPaymentAsync(Guid orderId, Guid? exceptPaymentId, CancellationToken cancellationToken)

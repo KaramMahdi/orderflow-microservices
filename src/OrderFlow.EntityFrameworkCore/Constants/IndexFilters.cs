@@ -30,4 +30,11 @@ internal static class IndexFilters
             ? $"[{column}] = {numbers.Single()}"
             : $"[{column}] IN ({string.Join(", ", numbers)})";
     }
+
+    /// <summary>The column has one of the values and the row is not soft deleted.</summary>
+    /// <typeparam name="TEnum">The enum of the column.</typeparam>
+    /// <param name="column">The column.</param>
+    /// <param name="values">The values.</param>
+    public static string OneOfAndNotDeleted<TEnum>(string column, params TEnum[] values)
+        where TEnum : struct, Enum => $"{OneOf(column, values)} AND {NotDeleted}";
 }

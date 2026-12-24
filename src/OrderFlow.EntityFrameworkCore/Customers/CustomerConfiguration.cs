@@ -18,6 +18,7 @@ public sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
 
         builder.ConfigureAggregateRoot(TableNames.Customers);
 
+        builder.Property(customer => customer.Name).HasMaxLength(CustomerConstants.NameMaxLength);
         builder.Property(customer => customer.Email)
             .HasConversion(email => email.Value, value => Email.Create(value))
             .HasMaxLength(CustomerConstants.EmailMaxLength);

@@ -11,6 +11,7 @@ internal static class ForbiddenDependencies
     public const string RedisCachePackage = "Microsoft.Extensions.Caching.StackExchangeRedis";
     public const string RabbitMqPackage = "RabbitMQ.Client";
     public const string AspNetCorePackage = "Microsoft.AspNetCore";
+    public const string MapsterPackage = "Mapster";
 
     public const string AspNetCoreFramework = "Microsoft.AspNetCore.App";
 

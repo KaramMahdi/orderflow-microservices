@@ -1,0 +1,117 @@
+using Domain.Shared.Layer.Context;
+using Domain.Shared.Layer.Errors;
+using Domain.Shared.Layer.Localization;
+using Domain.Shared.Layer.Repositories;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using OrderFlow.Domain.Catalog;
+using OrderFlow.Domain.Customers;
+using OrderFlow.Domain.Files;
+using OrderFlow.Domain.Notifications;
+using OrderFlow.Domain.Orders;
+using OrderFlow.Domain.Payments;
+using OrderFlow.EntityFrameworkCore.Catalog;
+using OrderFlow.EntityFrameworkCore.Customers;
+using OrderFlow.EntityFrameworkCore.Files;
+using OrderFlow.EntityFrameworkCore.Notifications;
+using OrderFlow.EntityFrameworkCore.Orders;
+using OrderFlow.EntityFrameworkCore.Payments;
+using OrderFlow.EntityFrameworkCore.Repositories;
+using OrderFlow.EntityFrameworkCore.Tests.TestSupport;
+using OrderFlow.Application.Tests.Integration;
+
+namespace OrderFlow.Application.Tests.TestSupport;
+
+/// <summary>
+/// The Application layer on the test database, for one signed-in user. Every call runs in a scope of its own, as
+/// a request does, so nothing is read from the change tracker of an earlier call.
+/// </summary>
+internal sealed class ApplicationHost : IAsyncDisposable
+{
+    private readonly ServiceProvider _services;
+
+    public ApplicationHost(SqlServerFixture sqlServer, Guid? userId, params (string Key, string Value)[] settings)
+    {
+        UserId = userId;
+        var configuration = new ConfigurationBuilder()
+            .AddJsonFile(Path.Combine(AppContext.BaseDirectory, nameof(RepositoryFiles), "host.appsettings.json"))
+            .AddInMemoryCollection(settings.ToDictionary(setting => setting.Key, setting => (string?)setting.Value))
+            .Build();
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddOrderFlowApplicationOptions(configuration);
+        services.AddOrderFlowApplicationServices();
+
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IRequestContext>(new UserRequestContext(userId));
+        services.AddScoped(provider => sqlServer.CreateContext(provider.GetRequiredService<IRequestContext>(), provider.GetRequiredService<TimeProvider>()));
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddSingleton<IAsyncQueryableExecuter, EfAsyncQueryableExecuter>();
+        services.AddScoped<ICategoryRepository, CategoryRepository>();
+        services.AddScoped<IProductRepository, ProductRepository>();
+        services.AddScoped<IStockItemRepository, StockItemRepository>();
+        services.AddScoped<ICustomerRepository, CustomerRepository>();
+        services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IPaymentRepository, PaymentRepository>();
+        services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<IFileRecordRepository, FileRecordRepository>();
+        services.AddScoped<IOrderNumberCounterRepository, OrderNumberCounterRepository>();
+        services.AddScoped<IOrderNumberGenerator, OrderNumberGenerator>();
+        services.AddScoped<KeysetExport>();
+
+        // Also proves that the registration of the layer is complete.
+        _services = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+    }
+
+    public Guid? UserId { get; }
+
+    public async Task<TResult> CallAsync<TService, TResult>(Func<TService, Task<TResult>> call)
+        where TService : notnull
+    {
+        await using var scope = _services.CreateAsyncScope();
+
+        return await call(scope.ServiceProvider.GetRequiredService<TService>());
+    }
+
+    /// <summary>Stores aggregates that no application service can create yet.</summary>
+    public async Task InsertAsync<TEntity>(params TEntity[] entities)
+        where TEntity : class
+    {
+        await using var scope = _services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<EntityFrameworkCore.OrderFlowDbContext>();
+        context.AddRange(entities.Cast<object>());
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    public ValueTask DisposeAsync() => _services.DisposeAsync();
+
+    private sealed class UserRequestContext(Guid? userId) : IRequestContext
+    {
+        public string CorrelationId => "test";
+
+        public Guid? UserId => userId;
+
+        public RequestSource Source => RequestSource.Mobile;
+
+        public string? ClientVersion => null;
+
+        public string Language => Languages.Default;
+    }
+}
+
+/// <summary>Assertions for <see cref="ErrorException"/>.</summary>
+internal static class ErrorAssert
+{
+    public static void Throws(ErrorCode code, MessageKey key, Action action)
+    {
+        var exception = Assert.Throws<ErrorException>(action);
+        Assert.Equal((code, key), (exception.Code, exception.Key));
+    }
+
+    public static async Task ThrowsAsync(ErrorCode code, MessageKey key, Func<Task> action)
+    {
+        var exception = await Assert.ThrowsAsync<ErrorException>(action);
+        Assert.Equal((code, key), (exception.Code, exception.Key));
+    }
+}

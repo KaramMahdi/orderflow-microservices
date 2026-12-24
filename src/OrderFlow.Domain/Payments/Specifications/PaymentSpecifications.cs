@@ -19,6 +19,14 @@ public sealed class CompletedPaymentsSpecification : Specification<Payment>
     public override Expression<Func<Payment, bool>> ToExpression() => payment => payment.Status == PaymentStatus.Completed;
 }
 
+/// <summary>The payments that still accept attempts: Pending, or Failed.</summary>
+public sealed class OpenPaymentsSpecification : Specification<Payment>
+{
+    /// <inheritdoc />
+    public override Expression<Func<Payment, bool>> ToExpression() =>
+        payment => payment.Status == PaymentStatus.Pending || payment.Status == PaymentStatus.Failed;
+}
+
 /// <summary>The payment with a provider reference (provider callbacks).</summary>
 /// <param name="providerReference">The provider reference.</param>
 public sealed class PaymentByProviderReferenceSpecification(string providerReference) : Specification<Payment>

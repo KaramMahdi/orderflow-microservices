@@ -2,5 +2,6 @@
   "FieldRequired": "الحقل {0} مطلوب.",
   "FieldTooLong": "يجب ألا يزيد طول الحقل {0} عن {1} حرفًا.",
   "ChannelInvalid": "قناة الإشعار '{0}' غير معروفة.",
-  "NotificationNotPending": "تمت معالجة الإشعار {0} مسبقًا. حالته: {1}."
+  "NotificationNotPending": "تمت معالجة الإشعار {0} مسبقًا. حالته: {1}.",
+  "NotificationNotFound": "الإشعار {0} غير موجود."
 }

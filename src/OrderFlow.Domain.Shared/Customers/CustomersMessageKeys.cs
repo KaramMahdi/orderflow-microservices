@@ -20,4 +20,10 @@ public static class CustomersMessageKeys
 
     /// <summary>The user is already registered as a customer. Arguments: the user id.</summary>
     public static readonly MessageKey UserAlreadyRegistered = new(Modules.Customers, nameof(UserAlreadyRegistered));
+
+    /// <summary>A customer does not exist. Arguments: the customer id.</summary>
+    public static readonly MessageKey CustomerNotFound = new(Modules.Customers, nameof(CustomerNotFound));
+
+    /// <summary>The signed-in user has no customer yet.</summary>
+    public static readonly MessageKey UserNotRegistered = new(Modules.Customers, nameof(UserNotRegistered));
 }

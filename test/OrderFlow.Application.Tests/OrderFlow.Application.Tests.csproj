@@ -1,7 +1,23 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Testcontainers.MsSql" />
+  </ItemGroup>
+
+  <!-- The queries run on SQL Server through the real repositories: a query that LINQ to Objects accepts may not translate. -->
+  <ItemGroup>
     <ProjectReference Include="..\..\src\OrderFlow.Application\OrderFlow.Application.csproj" />
+    <ProjectReference Include="..\..\src\OrderFlow.EntityFrameworkCore\OrderFlow.EntityFrameworkCore.csproj" />
+  </ItemGroup>
+
+  <!-- The SQL Server container of the EF Core tests, written once. -->
+  <ItemGroup>
+    <Compile Include="..\OrderFlow.EntityFrameworkCore.Tests\TestSupport\RepositoryFiles.cs" Link="TestSupport\RepositoryFiles.cs" />
+    <Compile Include="..\OrderFlow.EntityFrameworkCore.Tests\TestSupport\SqlServerFixture.cs" Link="TestSupport\SqlServerFixture.cs" />
+    <Compile Include="..\OrderFlow.EntityFrameworkCore.Tests\TestSupport\TestDbContext.cs" Link="TestSupport\TestDbContext.cs" />
+    <None Include="..\..\.env.example" Link="RepositoryFiles\.env.example" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OrderFlow.HttpApi.Host\appsettings.json" Link="RepositoryFiles\host.appsettings.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

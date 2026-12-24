@@ -1,9 +1,13 @@
 using Domain.Shared.Layer.Errors;
 using Domain.Shared.Layer.Localization;
+using Domain.Shared.Layer.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using OrderFlow.Domain.Catalog;
+using OrderFlow.Domain.Orders;
+using OrderFlow.Domain.Payments;
 using OrderFlow.EntityFrameworkCore.Errors;
 using OrderFlow.EntityFrameworkCore.Orders;
+using OrderFlow.EntityFrameworkCore.Payments;
 using OrderFlow.EntityFrameworkCore.Repositories;
 using OrderFlow.EntityFrameworkCore.Tests.TestSupport;
 
@@ -24,6 +28,27 @@ public sealed class ConflictTests(SqlServerFixture sqlServer)
         var exception = await Assert.ThrowsAsync<DbUpdateException>(() => SaveAsync(context => context.Add(TestData.Order(orderNumber))));
 
         AssertConflict(exception);
+    }
+
+    /// <summary>Only a refunded payment leaves room for another one.</summary>
+    [Fact]
+    public async Task ASecondPaymentOfAnOrderIsAConflictUntilTheFirstIsRefunded()
+    {
+        var order = TestData.Order(TestData.Unique());
+        // Both pass the check of the manager, as two concurrent requests do.
+        var (first, second) = (await StartPaymentAsync(order), await StartPaymentAsync(order));
+        await SaveAsync(context => context.Add(first));
+        AssertConflict(await Assert.ThrowsAsync<DbUpdateException>(() => SaveAsync(context => context.Add(second))));
+
+        await using (var context = sqlServer.CreateContext())
+        {
+            var stored = await new PaymentRepository(context).FindAsync(first.Id, CancellationToken);
+            stored!.RecordSuccessfulAttempt(TestData.Unique(), order.Total);
+            stored.Refund();
+            await new UnitOfWork(context).SaveChangesAsync(CancellationToken);
+        }
+
+        await SaveAsync(context => context.Add(second));
     }
 
     [Fact]
@@ -84,6 +109,14 @@ public sealed class ConflictTests(SqlServerFixture sqlServer)
         Assert.Null(new EfExceptionMapper().Map(exception));
     }
 
+    private async Task<Payment> StartPaymentAsync(Order order)
+    {
+        await using var context = sqlServer.CreateContext();
+        var manager = new PaymentManager(new PaymentRepository(context), new EfAsyncQueryableExecuter(), new TotalOf(order));
+
+        return await manager.StartAsync(order.Id, CancellationToken);
+    }
+
     private async Task SaveAsync(Action<OrderFlowDbContext> change)
     {
         await using var context = sqlServer.CreateContext();
@@ -98,5 +131,10 @@ public sealed class ConflictTests(SqlServerFixture sqlServer)
         Assert.NotNull(error);
         Assert.Equal(ErrorCode.Conflict, error.Code);
         Assert.Equal(CommonMessageKeys.Conflict, error.Key);
+    }
+
+    private sealed class TotalOf(Order order) : IOrderTotalReader
+    {
+        public Task<Money?> GetTotalAsync(Guid orderId, CancellationToken cancellationToken = default) => Task.FromResult<Money?>(order.Total);
     }
 }
