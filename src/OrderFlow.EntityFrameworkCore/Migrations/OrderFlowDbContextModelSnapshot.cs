@@ -784,6 +784,71 @@ namespace OrderFlow.EntityFrameworkCore.Migrations
                     b.ToTable("PaymentAttempts", (string)null);
                 });
 
+            modelBuilder.Entity("OrderFlow.EntityFrameworkCore.Localization.Translation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CreationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CreatorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .IsUnicode(false)
+                        .HasColumnType("char(2)")
+                        .IsFixedLength();
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("LastModifierId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ListName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ModuleName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ModuleName", "Language")
+                        .HasDatabaseName("IX_Translations_ModuleName_Language")
+                        .HasFilter("[DeletedAt] IS NULL");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("ModuleName", "Language"), new[] { "ListName", "Name", "Value", "DeletedAt" });
+
+                    b.HasIndex("ModuleName", "ListName", "Name", "Language")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Translations_ModuleName_ListName_Name_Language")
+                        .HasFilter("[DeletedAt] IS NULL");
+
+                    b.ToTable("Translations", (string)null);
+                });
+
             modelBuilder.Entity("OrderFlow.Domain.Catalog.ProductPrice", b =>
                 {
                     b.HasOne("OrderFlow.Domain.Catalog.Product", null)

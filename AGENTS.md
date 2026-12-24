@@ -3,6 +3,27 @@
 Instructions for AI tools working in this repository. Read this file first, every session. Detail lives
 in `docs/`; this file links to it instead of copying it.
 
+## Project state
+
+[docs/project-state.md](docs/project-state.md) is the open book of the project: the working branch, the base
+branch, the last finished milestone, the next step and the questions waiting for Karam. Its content is
+imported here:
+
+@docs/project-state.md
+
+- **Start of a session:** if the content is not shown above, read the file before anything else. Compare its
+  branches with `git status` and `git log`. If they differ, Git is right: correct the file and tell Karam.
+- **When Karam asks where we are** (for example "وين كنا؟", "أين كنت؟", "ما آخر ما وصلنا إليه؟", "ما المرحلة؟"):
+  read the file again, check it with `git status` and `git log`, then answer at once in Arabic, without asking
+  back. Say, in this order: the phase and the current milestone, the last thing finished, what is in progress
+  or not committed, the working branch and its base branch, the next step, and what waits for Karam.
+- **During the work:** update the file in the same turn as the change, not at the end of the session. Update it
+  when a branch, commit, push or pull request changes, when a step or milestone starts or finishes, when Karam
+  decides something, when a question or a gap appears or closes, and after a full build and test run.
+- Write only what is verified. Keep it short: replace old text, and keep 15 lines in the log.
+- Never put secrets in it. A decision still needs its ADR; this file only points to it.
+- It is committed with the work it describes, not in commits of its own.
+
 ## Project summary and current phase
 
 OrderFlow is an order-management reference system built with full DDD on .NET 10, SQL Server and
@@ -173,7 +194,7 @@ These rules apply to every working session. "Me" and "my" mean Karam.
 - Finish with the real output of dotnet build, dotnet test, and docker compose up --build when it applies. No summaries of output.
 - Every prompt ends with a report in Arabic: what you built, what you did not do, every deviation from the plan, every assumption, and what you need from me. Then stop.
 - A prompts (Build) stop for my review and do not commit. B prompts (Prove) end with a commit.
-- Branch: phase-1-modular-monolith. Plan: docs/orderflow-phases-plan.pdf. Reference: docs/docker-learning-project-plan.pdf (read only the section you need).
+- Phase branch: phase-1-modular-monolith (the working branch is in docs/project-state.md). Plan: docs/orderflow-phases-plan.pdf. Reference: docs/docker-learning-project-plan.pdf (read only the section you need).
 
 ## Commands
 

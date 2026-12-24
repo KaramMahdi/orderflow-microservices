@@ -19,9 +19,11 @@ public sealed class ModelTests
     private static readonly IModel Model = TestDbContext.Create().Model;
 
     [Fact]
-    public void EveryEntityOfTheDomainIsMapped()
+    public void EveryEntityIsMapped()
     {
+        // Translation is not a domain concept: it lives in EntityFrameworkCore (ADR-0021).
         var entities = typeof(Order).Assembly.GetTypes()
+            .Concat(typeof(OrderFlowDbContext).Assembly.GetTypes())
             .Where(type => type is { IsClass: true, IsAbstract: false } && typeof(Entity).IsAssignableFrom(type));
 
         Assert.Equal(entities.Select(type => type.Name).Order(), Model.GetEntityTypes().Select(type => type.ClrType.Name).Order());

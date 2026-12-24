@@ -1,0 +1,9 @@
+{
+  "FieldRequired": "The field {0} is required.",
+  "FieldTooLong": "The field {0} must not be longer than {1} characters.",
+  "OrderHasNoItems": "An order must have at least one item.",
+  "QuantityNotPositive": "The quantity of the product {0} must be greater than zero, but it is {1}.",
+  "ItemCurrencyMismatch": "The price of the product {0} is in {1}, but the order is in {2}.",
+  "DuplicateProduct": "The product {0} appears more than once in the order.",
+  "InvalidStatusTransition": "The order status cannot change from {0} to {1}."
+}

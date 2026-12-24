@@ -48,6 +48,9 @@ R-058 (fallback when a message cannot be loaded): embedded minimal messages in t
 - The Translations table: Id, ModuleName, ListName (optional), Name, Language (ar or en), Value
   (nvarchar with a maximum length, never max), and the six audit columns. Seeded by the DbMigrator
   from one JSON file per module and language.
+- **The seed only adds missing texts (decided by Karam, 2026-12-24):** it never changes a row that exists. A text
+  that differs from its file is logged as a Warning. So a text corrected in a file does not reach a database
+  that already has the old one. How texts are edited, and the cache refreshed, stays open (R-059).
 - **Language codes are string constants (decided by Karam, 2026-11-26):** the `Languages` class in
   Domain.Shared.Layer holds `ar`, `en`, the default (`en`) and the supported list. The Language column
   stores the two-letter code and `IRequestContext.Language` is a string; no enum.

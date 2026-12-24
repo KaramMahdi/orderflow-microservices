@@ -35,13 +35,16 @@ Option chosen: **A, the executer abstraction.**
   (`FindAsync`, or a method of the specific repository). A new aggregate is added with `InsertAsync`
   (decided by Karam, 2026-12-23). Only the unit of work saves.
 - `DbContext` is injected nowhere except repositories (and the EF implementations next to them).
+- One class applies the migrations and receives the `DbContext` for that only. It lives in
+  EntityFrameworkCore; the `DbMigrator` project calls it. Seeding goes through the repositories and the
+  unit of work (decided by Karam, 2026-12-24).
 
 ## Consequences
 
 - The Application project never references EF Core. An architecture test checks it.
 - Every list query is paged (ADR-0006) and names the index that serves it (golden rule 15).
-- Tests: architecture tests on project references and on who receives the `DbContext` (the repositories
-  and `UnitOfWork` only); integration tests for the repositories.
+- Tests: architecture tests on project references and on who receives the `DbContext` (the repositories,
+  `UnitOfWork` and `DatabaseMigrator` only); integration tests for the repositories.
 
 ## Revisit when
 

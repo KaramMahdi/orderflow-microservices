@@ -5,7 +5,7 @@
 --   AppPassword  login password (SQL_APP_PASSWORD in .env); must not contain a single quote
 --
 -- Permissions: dbcreator, so the login can create the OrderFlow database and then owns it
--- (the DbMigrator creates it in Milestone 5). No sysadmin.
+-- (the DbMigrator creates it). No sysadmin.
 
 SET NOCOUNT ON;
 SET XACT_ABORT ON;

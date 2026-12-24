@@ -1,0 +1,8 @@
+{
+  "FieldRequired": "The field {0} is required.",
+  "FieldTooLong": "The field {0} must not be longer than {1} characters.",
+  "ExtensionInvalid": "The file extension '{0}' is not valid.",
+  "SizeNotPositive": "The file is empty (size: {0} bytes).",
+  "Sha256Invalid": "The file checksum is not valid.",
+  "FileNotPending": "The file {0} was already processed. Its status is {1}."
+}

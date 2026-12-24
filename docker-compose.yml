@@ -1,5 +1,8 @@
-# OrderFlow Phase 1: the host and SQL Server.
+# OrderFlow Phase 1: the host, the database migrator and SQL Server.
 # Every value comes from .env (copy .env.example to .env and fill it in).
+
+# The migrator and the host use the same database and login.
+x-orderflow-connection: &orderflow-connection Server=sqlserver,${SQL_PORT};Database=${SQL_DATABASE};User Id=${SQL_APP_LOGIN};Password=${SQL_APP_PASSWORD};Encrypt=True;TrustServerCertificate=True
 
 services:
   sqlserver:
@@ -40,6 +43,26 @@ services:
       sqlserver:
         condition: service_healthy
 
+  # One-shot: creates the database, applies the migrations, seeds the data, then exits.
+  migrator:
+    build:
+      context: .
+      dockerfile: src/OrderFlow.DbMigrator/Dockerfile
+      args:
+        DOTNET_SDK_IMAGE: ${DOTNET_SDK_IMAGE}
+        DOTNET_RUNTIME_IMAGE: ${DOTNET_RUNTIME_IMAGE}
+    image: ${MIGRATOR_IMAGE}
+    environment:
+      ConnectionStrings__Default: *orderflow-connection
+      TZ: ${SERVER_TIMEZONE}
+    mem_limit: ${MIGRATOR_MEM_LIMIT}
+    restart: "no"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      sqlserver-init:
+        condition: service_completed_successfully
+
   host:
     build:
       context: .
@@ -53,13 +76,13 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT}
       ASPNETCORE_HTTP_PORTS: ${HOST_CONTAINER_PORT}
-      ConnectionStrings__Default: Server=sqlserver,${SQL_PORT};Database=${SQL_DATABASE};User Id=${SQL_APP_LOGIN};Password=${SQL_APP_PASSWORD};Encrypt=True;TrustServerCertificate=True
+      ConnectionStrings__Default: *orderflow-connection
       TZ: ${SERVER_TIMEZONE}
     mem_limit: ${HOST_MEM_LIMIT}
     depends_on:
       sqlserver:
         condition: service_healthy
-      sqlserver-init:
+      migrator:
         condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "curl --fail --silent --show-error http://localhost:$${ASPNETCORE_HTTP_PORTS}/health || exit 1"]

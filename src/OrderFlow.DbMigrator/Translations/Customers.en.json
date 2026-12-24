@@ -1,0 +1,7 @@
+{
+  "FieldRequired": "The field {0} is required.",
+  "FieldTooLong": "The field {0} must not be longer than {1} characters.",
+  "EmailInvalid": "The email address '{0}' is not valid.",
+  "EmailAlreadyRegistered": "The email address '{0}' is already registered.",
+  "UserAlreadyRegistered": "The user {0} is already registered as a customer."
+}
