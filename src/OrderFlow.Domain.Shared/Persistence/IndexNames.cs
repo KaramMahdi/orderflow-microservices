@@ -129,4 +129,14 @@ public static class IndexNames
         /// <summary>The stale Pending records (the cleanup job).</summary>
         public const string PendingByCreationTime = "IX_FileRecords_Status_CreationTime";
     }
+
+    /// <summary>Indexes of the Translations table.</summary>
+    public static class Translations
+    {
+        /// <summary>One text per message key and language.</summary>
+        public const string UniqueKeyLanguage = "UX_Translations_ModuleName_ListName_Name_Language";
+
+        /// <summary>Every text of a module in a language.</summary>
+        public const string ByModuleLanguage = "IX_Translations_ModuleName_Language";
+    }
 }

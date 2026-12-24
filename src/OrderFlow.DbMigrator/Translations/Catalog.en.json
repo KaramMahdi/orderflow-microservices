@@ -1,0 +1,17 @@
+{
+  "FieldRequired": "The field {0} is required.",
+  "FieldTooLong": "The field {0} must not be longer than {1} characters.",
+  "SkuInvalid": "The SKU '{0}' is not valid. Use only letters, digits, '-' and '_'.",
+  "SkuAlreadyExists": "Another product already has the SKU '{0}'.",
+  "CategoryNameAlreadyExists": "Another category already has the name '{0}'.",
+  "CategoryNotFound": "The category {0} was not found.",
+  "QuantityNegative": "The quantity {0} must not be negative.",
+  "QuantityNotPositive": "The quantity {0} must be greater than zero.",
+  "OnHandBelowReserved": "The quantity on hand ({0}) must not be less than the reserved quantity ({1}).",
+  "InsufficientStock": "There is not enough stock of the product {0}. Available: {1}, requested: {2}.",
+  "ReservationAlreadyExists": "The product {0} is already reserved for the order {1}.",
+  "ReservationNotFound": "The product {0} has no reservation for the order {1}.",
+  "ReservationReleased": "The reservation of the product {0} for the order {1} was already released.",
+  "StockItemNotFound": "The product {0} has no stock record.",
+  "StockItemAlreadyExists": "The product {0} already has a stock record."
+}

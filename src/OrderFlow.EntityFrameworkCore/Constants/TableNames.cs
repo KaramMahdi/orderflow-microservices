@@ -38,4 +38,7 @@ public static class TableNames
 
     /// <summary>File records (Files).</summary>
     public const string FileRecords = nameof(FileRecords);
+
+    /// <summary>The message texts, one row per key and language (ADR-0021).</summary>
+    public const string Translations = nameof(Translations);
 }

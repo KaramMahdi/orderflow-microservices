@@ -7,21 +7,24 @@ using OrderFlow.EntityFrameworkCore.Repositories;
 namespace OrderFlow.Architecture.Tests;
 
 /// <summary>
-/// Golden rule 3 and ADR-0007: only the repositories and the unit of work receive the DbContext.
+/// Golden rule 3 and ADR-0007: only the repositories, the unit of work and
+/// the class that applies the migrations receive the DbContext.
 /// Covers constructors and public methods, because ASP.NET Core also injects into action and middleware methods.
 /// </summary>
 public sealed class DbContextInjectionTests
 {
+    private static readonly Type[] AllowedBesideRepositories = [typeof(DatabaseMigrator), typeof(UnitOfWork)];
+
     [Fact]
-    public void OnlyRepositoriesAndTheUnitOfWorkReceiveTheDbContext()
+    public void OnlyRepositoriesTheUnitOfWorkAndTheDatabaseMigratorReceiveTheDbContext()
     {
         var receivers = SolutionProjects.Instance.All
             .SelectMany(project => Assembly.Load(new AssemblyName(project.Name)).GetTypes())
             .Where(ReceivesDbContext)
             .ToList();
 
-        Assert.Contains(typeof(UnitOfWork), receivers);
-        Assert.Empty(receivers.Where(type => type != typeof(UnitOfWork) && !IsRepository(type)).Select(type => type.FullName));
+        Assert.All(AllowedBesideRepositories, type => Assert.Contains(type, receivers));
+        Assert.Empty(receivers.Where(type => !AllowedBesideRepositories.Contains(type) && !IsRepository(type)).Select(type => type.FullName));
     }
 
     /// <summary>Proves the check above sees every way to receive a context.</summary>

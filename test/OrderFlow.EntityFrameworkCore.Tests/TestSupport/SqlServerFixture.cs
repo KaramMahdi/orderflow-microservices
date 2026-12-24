@@ -20,12 +20,9 @@ public sealed class SqlServerFixture : IAsyncLifetime
         .WithPassword($"Aa1!{Guid.NewGuid():N}")
         .Build();
 
-    private string _connectionString = string.Empty;
-
     public async ValueTask InitializeAsync()
     {
         await _container.StartAsync(TestContext.Current.CancellationToken);
-        _connectionString = new SqlConnectionStringBuilder(_container.GetConnectionString()) { InitialCatalog = DatabaseName }.ConnectionString;
 
         await using var context = CreateContext(new FakeRequestContext(userId: null), TimeProvider.System);
         await context.Database.MigrateAsync(TestContext.Current.CancellationToken);
@@ -36,12 +33,20 @@ public sealed class SqlServerFixture : IAsyncLifetime
     /// <summary>A new context, as one request has: the audit interceptor is on and nothing is tracked yet.</summary>
     internal OrderFlowDbContext CreateContext(IRequestContext requestContext, TimeProvider timeProvider) =>
         new(new DbContextOptionsBuilder<OrderFlowDbContext>()
-            .UseSqlServer(_connectionString)
+            .UseSqlServer(ConnectionStringFor(DatabaseName))
             .AddInterceptors(new AuditSaveChangesInterceptor(requestContext, timeProvider))
             .Options);
 
     /// <summary>A new context for a test that does not look at the user or the time.</summary>
     internal OrderFlowDbContext CreateContext() => CreateContext(new FakeRequestContext(userId: null), TimeProvider.System);
+
+    /// <summary>The connection string of another database on the same server, for a test that needs its own.</summary>
+    internal string ConnectionStringFor(string databaseName) =>
+        new SqlConnectionStringBuilder(_container.GetConnectionString()) { InitialCatalog = databaseName }.ConnectionString;
+
+    /// <summary>A new context on another database of the same server.</summary>
+    internal OrderFlowDbContext CreateContextFor(string databaseName) =>
+        new(new DbContextOptionsBuilder<OrderFlowDbContext>().UseSqlServer(ConnectionStringFor(databaseName)).Options);
 
     private static string ReadImage() =>
         RepositoryFiles.ReadLines(".env.example").Single(line => line.StartsWith(ImageVariable, StringComparison.Ordinal))[ImageVariable.Length..];

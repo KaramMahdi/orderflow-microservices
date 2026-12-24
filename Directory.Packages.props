@@ -14,6 +14,11 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
   </ItemGroup>
 
+  <!-- Configuration, logging and dependency injection of the DbMigrator console app. -->
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
+  </ItemGroup>
+
   <!-- Transitive security pins. -->
   <ItemGroup>
     <!-- Microsoft.Data.SqlClient 6.1.x brings 9.0.11: CVE-2026-70162 and CVE-2026-84008 (fixed in 9.0.21 and 10.0.13). -->

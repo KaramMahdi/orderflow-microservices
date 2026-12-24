@@ -1,0 +1,17 @@
+{
+  "FieldRequired": "الحقل {0} مطلوب.",
+  "FieldTooLong": "يجب ألا يزيد طول الحقل {0} عن {1} حرفًا.",
+  "SkuInvalid": "رمز المنتج (SKU) '{0}' غير صالح. استخدم الأحرف والأرقام و'-' و'_' فقط.",
+  "SkuAlreadyExists": "يوجد منتج آخر برمز المنتج (SKU) '{0}'.",
+  "CategoryNameAlreadyExists": "يوجد تصنيف آخر بالاسم '{0}'.",
+  "CategoryNotFound": "التصنيف {0} غير موجود.",
+  "QuantityNegative": "يجب ألا تكون الكمية {0} سالبة.",
+  "QuantityNotPositive": "يجب أن تكون الكمية {0} أكبر من صفر.",
+  "OnHandBelowReserved": "يجب ألا تقل الكمية الموجودة في المخزون ({0}) عن الكمية المحجوزة ({1}).",
+  "InsufficientStock": "لا يوجد مخزون كافٍ من المنتج {0}. المتاح: {1}، المطلوب: {2}.",
+  "ReservationAlreadyExists": "المنتج {0} محجوز مسبقًا للطلب {1}.",
+  "ReservationNotFound": "لا يوجد حجز للمنتج {0} للطلب {1}.",
+  "ReservationReleased": "تم إلغاء حجز المنتج {0} للطلب {1} مسبقًا.",
+  "StockItemNotFound": "لا يوجد سجل مخزون للمنتج {0}.",
+  "StockItemAlreadyExists": "يوجد سجل مخزون للمنتج {0} مسبقًا."
+}
