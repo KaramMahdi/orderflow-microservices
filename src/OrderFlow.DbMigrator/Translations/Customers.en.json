@@ -3,5 +3,7 @@
   "FieldTooLong": "The field {0} must not be longer than {1} characters.",
   "EmailInvalid": "The email address '{0}' is not valid.",
   "EmailAlreadyRegistered": "The email address '{0}' is already registered.",
-  "UserAlreadyRegistered": "The user {0} is already registered as a customer."
+  "UserAlreadyRegistered": "The user {0} is already registered as a customer.",
+  "CustomerNotFound": "The customer {0} was not found.",
+  "UserNotRegistered": "You are not registered as a customer yet."
 }

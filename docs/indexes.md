@@ -20,8 +20,9 @@ Every row is **Proposed** until Phase 1 confirms it against the real queries. Th
 - Do not index low-selectivity columns alone (Status, Source, flags). Use them in a composite or
   filtered index.
 - Soft delete: unique and hot list indexes are filtered on `DeletedAt IS NULL`, so a deleted value can
-  be reused. Exception (decided by Karam, 2026-12-23): rows 9, 14, 20 and 25 stay unique across deleted
-  rows too, because an order number, a provider reference or a storage name is never used twice.
+  be reused. Exception (decided by Karam, 2026-12-23): rows 9, 14, 20, 25 and 35 stay unique across deleted
+  rows too, because an order number (and so the counter of a year), a provider reference or a storage name
+  is never used twice.
 - Text search: `LIKE 'abc%'` can use an index, `LIKE '%abc%'` cannot (ADR-0014).
 - The Guid primary key is clustered by default (ADR-0010).
 - Defined in Fluent API configuration classes in EntityFrameworkCore, so they flow into migrations
@@ -68,6 +69,8 @@ Every row is **Proposed** until Phase 1 confirms it against the real queries. Th
 | 31 | StockMovements | StockItemId, OrderId | Unique, filtered: not deleted | - | Load the movement of an order in a stock item; one per order and product | `IndexNames.StockMovements.UniqueStockItemOrder` | Proposed, see note E |
 | 32 | PaymentAttempts | PaymentId | Foreign key | - | Load the attempts of a payment | `IndexNames.PaymentAttempts.ByPayment` | Proposed, see note E |
 | 33 | Categories | Name | Unique, filtered: not deleted | - | Name lookup and uniqueness (`CategoryManager`) | `IndexNames.Categories.UniqueName` | Proposed, see note A |
+| 34 | Orders | CreationTime DESC | Nonclustered | - | The administration list of all orders, newest first | `IndexNames.Orders.ByCreated` | Proposed, see note G |
+| 35 | OrderNumberCounters | Year | Unique | - | The next order number of a year (ADR-0024) | `IndexNames.OrderNumberCounters.UniqueYear` | Proposed, see note G |
 
 The "Name" column is the constant that holds the `IX_` or `UX_` name. A row that still says a phase has
 no index yet: its table does not exist (Identity, OutboxMessages), or it is conditional.
@@ -87,9 +90,12 @@ uniqueness, filter and INCLUDE. Change the row and the configuration class toget
   aggregate `StockItem`. This catalog uses `StockItems`.
 - **D. Open statuses.** Resolved: row 15 filters on the statuses that are not final in ADR-0001, Placed (1)
   and Confirmed (2). SQL Server uses a filtered index only when the query has the filter values as
-  constants, so check the plan of the queue query: a status sent as a parameter may not use it.
+  constants, so `OrdersInStatusSpecification` puts the status in the query as a constant (Milestone 6). The plan
+  itself is still to be checked on real data.
 - **E. Rows 29 to 32** were not in the plan. They back uniqueness rules the domain already states (one email
   and one user per customer, one movement per order and product) and a child foreign key. Karam reviews them.
 - **F. DeletedAt in INCLUDE.** Resolved (decided by Karam, 2026-12-24): every index with INCLUDE columns also
   includes `DeletedAt`, for the reason in note B. It costs up to 8 bytes per index row.
+- **G. Rows 34 and 35** came with Milestone 6. Row 34 was decided by Karam (2026-12-24): no other index serves the
+  list of all orders sorted by time; it costs one more write per order. Row 35 backs ADR-0024.
 - Every row: confirm against the real query and its execution plan, then set the status to Confirmed.

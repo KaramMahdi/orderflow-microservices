@@ -45,6 +45,10 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>, IEntit
             .HasFilter(IndexFilters.OneOf(nameof(Order.Status), OrderStatus.Placed, OrderStatus.Confirmed))
             .IncludeProperties(order => new { order.CustomerId, order.DeletedAt })
             .HasDatabaseName(IndexNames.Orders.OpenByStatusCreated);
+
+        builder.HasIndex(order => order.CreationTime)
+            .IsDescending()
+            .HasDatabaseName(IndexNames.Orders.ByCreated);
     }
 
     /// <inheritdoc />

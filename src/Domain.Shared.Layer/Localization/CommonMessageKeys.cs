@@ -34,4 +34,10 @@ public static class CommonMessageKeys
 
     /// <summary>A country code is not two letters (ISO 3166-1 alpha-2). Arguments: the code.</summary>
     public static readonly MessageKey CountryCodeInvalid = new(Modules.Common, nameof(CountryCodeInvalid));
+
+    /// <summary>A field has a value that is not allowed. Arguments: the field name.</summary>
+    public static readonly MessageKey FieldInvalid = new(Modules.Common, nameof(FieldInvalid));
+
+    /// <summary>The use case needs a signed-in user and there is none.</summary>
+    public static readonly MessageKey Unauthorized = new(Modules.Common, nameof(Unauthorized));
 }

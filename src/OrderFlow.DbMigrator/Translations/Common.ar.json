@@ -7,5 +7,7 @@
   "MoneyAmountTooLarge": "المبلغ {0} أكبر من الحد الأقصى {1}.",
   "CurrencyCodeInvalid": "رمز العملة '{0}' غير صالح. استخدم ثلاثة أحرف، مثل USD.",
   "CurrencyMismatch": "لا يمكن جمع مبالغ بعملات مختلفة: {0} و{1}.",
-  "CountryCodeInvalid": "رمز الدولة '{0}' غير صالح. استخدم حرفين، مثل JO."
+  "CountryCodeInvalid": "رمز الدولة '{0}' غير صالح. استخدم حرفين، مثل JO.",
+  "FieldInvalid": "قيمة الحقل {0} غير صالحة.",
+  "Unauthorized": "سجّل الدخول للمتابعة."
 }

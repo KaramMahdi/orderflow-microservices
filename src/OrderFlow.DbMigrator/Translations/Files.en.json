@@ -4,5 +4,6 @@
   "ExtensionInvalid": "The file extension '{0}' is not valid.",
   "SizeNotPositive": "The file is empty (size: {0} bytes).",
   "Sha256Invalid": "The file checksum is not valid.",
-  "FileNotPending": "The file {0} was already processed. Its status is {1}."
+  "FileNotPending": "The file {0} was already processed. Its status is {1}.",
+  "FileNotFound": "The file {0} was not found."
 }

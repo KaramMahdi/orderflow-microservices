@@ -41,6 +41,21 @@ public sealed class PackageReferenceTests
         Assert.Equal(SdkNames.Default, Solution[project].Sdk);
     }
 
+    /// <summary>Golden rule 6: mapping only inside Application Services.</summary>
+    [Fact]
+    public void OnlyApplicationBringsMapster()
+    {
+        var projects = Solution.All
+            .Where(project => MatchingPackages(project.Name, [ForbiddenDependencies.MapsterPackage]).Length > 0)
+            .Select(project => project.Name)
+            .ToList();
+
+        Assert.Contains(ProjectNames.Application, projects);
+        Assert.All(projects, project => Assert.True(
+            project == ProjectNames.Application || Solution.ReferenceClosure(project).Contains(ProjectNames.Application),
+            $"{project} references Mapster without {ProjectNames.Application}."));
+    }
+
     private static string[] MatchingPackages(string project, IEnumerable<string> forbiddenPrefixes) =>
         Solution[project].ResolvedPackages
             .Where(package => forbiddenPrefixes.Any(prefix => IsSameOrBelow(package, prefix)))

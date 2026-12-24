@@ -48,7 +48,7 @@ public sealed class AggregateBoundaryTests
         { nameof(Product), () => Product.Create(Sku.Create("P-1"), "Tea", Guid.CreateVersion7()) },
         { nameof(Category), () => Category.Create("Drinks") },
         { nameof(StockItem), () => StockItem.Create(Guid.CreateVersion7(), 1) },
-        { nameof(Customer), () => Customer.Register(Guid.CreateVersion7(), Email.Create("a@example.com"), Address.Create("1 Main St", "Amman", null, "JO")) },
+        { nameof(Customer), () => Customer.Register(Guid.CreateVersion7(), "Karam", Email.Create("a@example.com"), Address.Create("1 Main St", "Amman", null, "JO")) },
         { nameof(Payment), () => Payment.Start(Guid.CreateVersion7(), Money.Create(1m, "USD")) },
         { nameof(Notification), () => Notification.Create(Guid.CreateVersion7(), NotificationChannel.Email, "a@example.com", null, "Hi", TimeProvider.System) },
         { nameof(FileRecord), () => FileRecord.CreatePending("a.pdf", "application/pdf", ".pdf", Modules.Orders, nameof(Order), Guid.CreateVersion7(), TimeProvider.System) },

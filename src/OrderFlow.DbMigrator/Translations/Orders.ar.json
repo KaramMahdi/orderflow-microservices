@@ -5,5 +5,8 @@
   "QuantityNotPositive": "يجب أن تكون كمية المنتج {0} أكبر من صفر، لكنها {1}.",
   "ItemCurrencyMismatch": "سعر المنتج {0} بعملة {1}، لكن عملة الطلب هي {2}.",
   "DuplicateProduct": "المنتج {0} مكرر في الطلب.",
-  "InvalidStatusTransition": "لا يمكن تغيير حالة الطلب من {0} إلى {1}."
+  "InvalidStatusTransition": "لا يمكن تغيير حالة الطلب من {0} إلى {1}.",
+  "OrderNotFound": "الطلب {0} غير موجود.",
+  "ProductNotAvailable": "المنتج {0} غير متاح.",
+  "ProductHasNoPrice": "لا يوجد سعر للمنتج {0} بعملة {1}."
 }

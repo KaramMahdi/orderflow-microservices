@@ -7,5 +7,7 @@
   "MoneyAmountTooLarge": "The amount {0} is above the maximum of {1}.",
   "CurrencyCodeInvalid": "The currency code '{0}' is not valid. Use three letters, for example USD.",
   "CurrencyMismatch": "Amounts in different currencies cannot be combined: {0} and {1}.",
-  "CountryCodeInvalid": "The country code '{0}' is not valid. Use two letters, for example JO."
+  "CountryCodeInvalid": "The country code '{0}' is not valid. Use two letters, for example JO.",
+  "FieldInvalid": "The value of the field {0} is not valid.",
+  "Unauthorized": "Sign in to continue."
 }

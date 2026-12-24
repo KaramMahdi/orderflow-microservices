@@ -78,6 +78,16 @@ public static class IndexNames
 
         /// <summary>The operations queues: the open orders of a status.</summary>
         public const string OpenByStatusCreated = "IX_Orders_Status_CreationTime";
+
+        /// <summary>All orders, newest first (the administration list).</summary>
+        public const string ByCreated = "IX_Orders_CreationTime";
+    }
+
+    /// <summary>Indexes of the OrderNumberCounters table.</summary>
+    public static class OrderNumberCounters
+    {
+        /// <summary>The counter of a year; one per year, also across deleted rows (ADR-0024).</summary>
+        public const string UniqueYear = "UX_OrderNumberCounters_Year";
     }
 
     /// <summary>Indexes of the OrderItems table.</summary>

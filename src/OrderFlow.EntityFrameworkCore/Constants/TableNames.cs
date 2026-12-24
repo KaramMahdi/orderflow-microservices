@@ -27,6 +27,9 @@ public static class TableNames
     /// <summary>The items of the orders.</summary>
     public const string OrderItems = nameof(OrderItems);
 
+    /// <summary>The last order number of each year (ADR-0024).</summary>
+    public const string OrderNumberCounters = nameof(OrderNumberCounters);
+
     /// <summary>Payments.</summary>
     public const string Payments = nameof(Payments);
 

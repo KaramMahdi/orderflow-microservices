@@ -26,4 +26,13 @@ public static class OrdersMessageKeys
 
     /// <summary>A status change that the lifecycle does not allow. Arguments: the current status, the requested status.</summary>
     public static readonly MessageKey InvalidStatusTransition = new(Modules.Orders, nameof(InvalidStatusTransition));
+
+    /// <summary>An order does not exist, or belongs to another customer. Arguments: the order id or number.</summary>
+    public static readonly MessageKey OrderNotFound = new(Modules.Orders, nameof(OrderNotFound));
+
+    /// <summary>A product is not active, so it cannot be ordered. Arguments: the product id.</summary>
+    public static readonly MessageKey ProductNotAvailable = new(Modules.Orders, nameof(ProductNotAvailable));
+
+    /// <summary>A product has no price in the order currency (ADR-0003). Arguments: the product id, the currency.</summary>
+    public static readonly MessageKey ProductHasNoPrice = new(Modules.Orders, nameof(ProductHasNoPrice));
 }

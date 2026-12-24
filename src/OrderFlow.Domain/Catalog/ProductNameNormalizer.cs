@@ -5,7 +5,8 @@ namespace OrderFlow.Domain.Catalog;
 /// <summary>
 /// The normalization of ADR-0014, run on a product name when it is saved and on the search text
 /// before the prefix query: alef forms become bare alef, teh marbuta becomes heh, alef maksura
-/// becomes yeh, and tashkeel and tatweel are removed. Nothing else changes.
+/// becomes yeh, tashkeel and tatweel are removed, and letters are in upper case, so the search ignores
+/// the case. Nothing else changes.
 /// </summary>
 public static class ProductNameNormalizer
 {
@@ -46,7 +47,7 @@ public static class ProductNameNormalizer
                 case >= FirstTashkeel and <= LastTashkeel:
                     break;
                 default:
-                    builder.Append(character);
+                    builder.Append(char.ToUpperInvariant(character));
                     break;
             }
         }

@@ -29,4 +29,10 @@ public static class PaymentsMessageKeys
 
     /// <summary>The order already has a completed payment. Arguments: the order id.</summary>
     public static readonly MessageKey OrderAlreadyPaid = new(Modules.Payments, nameof(OrderAlreadyPaid));
+
+    /// <summary>A payment does not exist. Arguments: the payment id.</summary>
+    public static readonly MessageKey PaymentNotFound = new(Modules.Payments, nameof(PaymentNotFound));
+
+    /// <summary>An order is not Confirmed, so it cannot be paid. Arguments: the order id, its status.</summary>
+    public static readonly MessageKey OrderNotAwaitingPayment = new(Modules.Payments, nameof(OrderNotAwaitingPayment));
 }

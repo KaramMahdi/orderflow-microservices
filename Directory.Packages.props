@@ -19,6 +19,19 @@
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
   </ItemGroup>
 
+  <!-- Object mapping. Used only by OrderFlow.Application (golden rule 6). -->
+  <ItemGroup>
+    <PackageVersion Include="Mapster" Version="10.0.16" />
+    <PackageVersion Include="Mapster.DependencyInjection" Version="10.0.16" />
+  </ItemGroup>
+
+  <!-- Options, logging and registration of OrderFlow.Application. -->
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Options.DataAnnotations" Version="10.0.16" />
+  </ItemGroup>
+
   <!-- Transitive security pins. -->
   <ItemGroup>
     <!-- Microsoft.Data.SqlClient 6.1.x brings 9.0.11: CVE-2026-70162 and CVE-2026-84008 (fixed in 9.0.21 and 10.0.13). -->

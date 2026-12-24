@@ -37,7 +37,24 @@ public sealed class CustomerInvariantTests
     [Fact]
     public void ACustomerNeedsAUser()
     {
-        ErrorAssert.Throws(ErrorCode.ValidationFailed, CustomersMessageKeys.FieldRequired, () => Customer.Register(Guid.Empty, Email.Create("a@example.com"), HomeAddress));
+        ErrorAssert.Throws(ErrorCode.ValidationFailed, CustomersMessageKeys.FieldRequired, () => Customer.Register(Guid.Empty, "Karam", Email.Create("a@example.com"), HomeAddress));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  ")]
+    public void ACustomerNeedsAName(string? name)
+    {
+        ErrorAssert.Throws(ErrorCode.ValidationFailed, CustomersMessageKeys.FieldRequired, () => Customer.Register(Guid.CreateVersion7(), name, Email.Create("a@example.com"), HomeAddress));
+    }
+
+    [Fact]
+    public void ANameHasAMaximumLengthAndIsTrimmed()
+    {
+        var longest = new string('a', CustomerConstants.NameMaxLength);
+
+        Assert.Equal(longest, Customer.Register(Guid.CreateVersion7(), $" {longest} ", Email.Create("a@example.com"), HomeAddress).Name);
+        ErrorAssert.Throws(ErrorCode.ValidationFailed, CustomersMessageKeys.FieldTooLong, () => Customer.Register(Guid.CreateVersion7(), longest + "a", Email.Create("a@example.com"), HomeAddress));
     }
 
     [Fact]
@@ -46,7 +63,7 @@ public sealed class CustomerInvariantTests
         var manager = new CustomerManager(new CustomerRepository([]), new InMemoryQueryableExecuter());
         var userId = Guid.CreateVersion7();
 
-        var customer = await manager.RegisterAsync(userId, "New@Example.com", HomeAddress, TestContext.Current.CancellationToken);
+        var customer = await manager.RegisterAsync(userId, "Karam", "New@Example.com", HomeAddress, TestContext.Current.CancellationToken);
 
         Assert.Equal(userId, customer.UserId);
         Assert.Equal("new@example.com", customer.Email.Value);
@@ -60,7 +77,7 @@ public sealed class CustomerInvariantTests
     {
         var manager = new CustomerManager(new CustomerRepository([]), new InMemoryQueryableExecuter());
 
-        await ErrorAssert.ThrowsAsync(ErrorCode.ValidationFailed, CustomersMessageKeys.EmailInvalid, () => manager.RegisterAsync(Guid.CreateVersion7(), "bad", HomeAddress, TestContext.Current.CancellationToken));
+        await ErrorAssert.ThrowsAsync(ErrorCode.ValidationFailed, CustomersMessageKeys.EmailInvalid, () => manager.RegisterAsync(Guid.CreateVersion7(), "Karam", "bad", HomeAddress, TestContext.Current.CancellationToken));
     }
 
     private sealed class CustomerRepository(List<Customer> customers) : InMemoryRepository<Customer>(customers), ICustomerRepository;

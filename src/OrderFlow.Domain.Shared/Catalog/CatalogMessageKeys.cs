@@ -50,4 +50,7 @@ public static class CatalogMessageKeys
 
     /// <summary>The product already has a stock item. Arguments: the product id.</summary>
     public static readonly MessageKey StockItemAlreadyExists = new(Modules.Catalog, nameof(StockItemAlreadyExists));
+
+    /// <summary>A product does not exist. Arguments: the product id.</summary>
+    public static readonly MessageKey ProductNotFound = new(Modules.Catalog, nameof(ProductNotFound));
 }

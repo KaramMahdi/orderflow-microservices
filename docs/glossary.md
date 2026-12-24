@@ -40,15 +40,18 @@ Rules:
 | Order | A customer's request to buy products, in one currency. The aggregate root of this context. |
 | Order item | One product line of an order: product, quantity, unit price. Lives only inside an Order. Given when the order is placed, never added or removed afterwards; one item per product. |
 | Order item line | The input of one item when an order is placed (`OrderItemLine`): product, quantity, unit price. |
-| Order number | The business number of an order. Unique. Different from the Guid Id. Produced by `IOrderNumberGenerator`; the format is decided with the persistence work. |
+| Order number | The business number of an order. Unique. Different from the Guid Id. Produced by `IOrderNumberGenerator`; the format is `ORD-2026-000123`: the year and a six-digit number that starts again every year (ADR-0024). |
+| Order number counter | The last number given in a year (`OrderNumberCounter`, one row per year). A technical record of the database layer, not a domain concept: Orders only knows `IOrderNumberGenerator`. |
 | Order status | The lifecycle state of an order, controlled by the Order (ADR-0001): `Placed` (1), `Confirmed` (2), `Paid` (3), `Cancelled` (4). Allowed: Placed to Confirmed or Cancelled; Confirmed to Paid or Cancelled. Paid and Cancelled are final. |
 | Confirmed | The stock of every product of the order is reserved; the order waits for payment. |
 | Place an order | The act of creating an order. Limited by the create-order rate limit. |
+| Placed at | When the order was placed (`PlacedAt`), shown to the customer. It is the creation time of the order; the customer sees no audit column (decided by Karam, 2026-12-24). |
 | Total | The sum of the order items, in the order's currency. |
 | Address | The delivery address of an order (value object). |
 | Product snapshot | Orders' own small read model of a product (name, price at order time), updated from Catalog events. Not the Catalog Product. |
 | Source | The request source stored on the order. |
-| Cancel | Ending an order before it is completed. Decided (ADR-0001): an expired reservation cancels the order; a failed payment does not. Cancelled is final: never reopened. *(who else may cancel: to confirm)* |
+| Cancel | Ending an order before it is completed. Decided (ADR-0001): an expired reservation cancels the order; a failed payment does not. Cancelled is final: never reopened. Nobody cancels by hand for now (decided by Karam, 2026-12-24). |
+| My orders | The orders of the customer of the signed-in user. The order of another customer is reported as not found. |
 
 ## Catalog (supporting)
 
@@ -56,7 +59,7 @@ Rules:
 |------|---------|
 | Product | Something that can be sold. The aggregate root for names and prices. |
 | SKU | The stock-keeping unit: the business code of a product. Unique among non-deleted products. Stored in upper case; letters, digits, '-' and '_' only. |
-| Normalized name | The product name after the ADR-0014 normalization (`NormalizedName`). Prefix search runs on it. Set by the Product whenever the name changes. |
+| Normalized name | The product name after the ADR-0014 normalization (`NormalizedName`), with Latin letters in upper case. Prefix search runs on it. Set by the Product whenever the name changes. |
 | Product price | The price of a product in one currency. One per currency. |
 | Stock item | The stock of one product: on hand and reserved. The aggregate root for stock. |
 | On hand | The quantity physically in stock. |
@@ -68,14 +71,14 @@ Rules:
 | Completed (movement) | The order was paid: the stock really leaves (on hand and Reserved both go down). |
 | Failed (movement) | The reservation was released (not paid in time). Reserved goes down. |
 | Category | A group of products with a unique name; a flat list, no parent. An aggregate root. Every product has exactly one (decided by Karam, 2026-12-24). |
-| Active | A product shown in the category listing (`IsActive`). A new product is active; `Deactivate` hides it. |
+| Active | A product shown in the category listing (`IsActive`). A new product is active; `Deactivate` hides it from the listing and the search. An inactive product cannot be ordered (decided by Karam, 2026-12-24). |
 | Product image | The file record of the product's image (`ImageFileId`), optional. |
 
 ## Customers (supporting)
 
 | Term | Meaning |
 |------|---------|
-| Customer | A person who buys. Not the same as a User in Identity. |
+| Customer | A person who buys, with a name, an email and an address. Not the same as a User in Identity. |
 | Email | A validated email address (value object), stored in lower case. Unique among customers. |
 | Address | A customer's address (the shared Address value object). |
 | Register | Becoming a customer. The Customer keeps the Identity user id (`UserId`); one customer per user (decided by Karam, 2026-11-27). |

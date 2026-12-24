@@ -16,8 +16,18 @@ public sealed class OrdersOfCustomerSpecification(Guid customerId) : Specificati
 /// <param name="status">The status.</param>
 public sealed class OrdersInStatusSpecification(OrderStatus status) : Specification<Order>
 {
-    /// <inheritdoc />
-    public override Expression<Func<Order, bool>> ToExpression() => order => order.Status == status;
+    /// <summary>
+    /// The status is a constant of the expression, not a captured variable: SQL Server uses the filtered index of
+    /// the open orders only when the query has the value itself instead of a parameter (docs/indexes.md, note D).
+    /// </summary>
+    public override Expression<Func<Order, bool>> ToExpression()
+    {
+        var order = Expression.Parameter(typeof(Order));
+
+        return Expression.Lambda<Func<Order, bool>>(
+            Expression.Equal(Expression.Property(order, nameof(Order.Status)), Expression.Constant(status)),
+            order);
+    }
 }
 
 /// <summary>The order with a business number.</summary>

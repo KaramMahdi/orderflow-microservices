@@ -17,4 +17,7 @@ public static class NotificationsMessageKeys
 
     /// <summary>The notification is no longer pending. Arguments: the notification id, its status.</summary>
     public static readonly MessageKey NotificationNotPending = new(Modules.Notifications, nameof(NotificationNotPending));
+
+    /// <summary>A notification does not exist, or belongs to another user. Arguments: the notification id.</summary>
+    public static readonly MessageKey NotificationNotFound = new(Modules.Notifications, nameof(NotificationNotFound));
 }
