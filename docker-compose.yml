@@ -87,6 +87,8 @@ services:
       KC_HEALTH_ENABLED: "true"
       # One instance: no cluster to search for.
       KC_CACHE: local
+      # The log of Keycloak has every login: a refused one by default, and with this level also a successful one.
+      KC_SPI_EVENTS_LISTENER__JBOSS_LOGGING__SUCCESS_LEVEL: info
       # Read by the placeholders of the realm file.
       WEB_CLIENT_REDIRECT_URI: ${WEB_CLIENT_REDIRECT_URI}
       MOBILE_CLIENT_REDIRECT_URI: ${MOBILE_CLIENT_REDIRECT_URI}
@@ -135,8 +137,12 @@ services:
       Swagger__TokenUrl: http://localhost:${KEYCLOAK_HTTP_PORT}/realms/orderflow/protocol/openid-connect/token
       KeycloakAdmin__BaseAddress: http://keycloak:8080/
       KeycloakAdmin__ClientSecret: ${KEYCLOAK_USER_ADMIN_SECRET}
+      # The folder that the image prepares for the app user. The date goes before the extension.
+      Serilog__WriteTo__File__Args__path: /var/log/orderflow/orderflow-.log
       TZ: ${SERVER_TIMEZONE}
     mem_limit: ${HOST_MEM_LIMIT}
+    volumes:
+      - hostlogs:/var/log/orderflow
     depends_on:
       sqlserver:
         condition: service_healthy
@@ -153,3 +159,4 @@ services:
 
 volumes:
   sqldata:
+  hostlogs:

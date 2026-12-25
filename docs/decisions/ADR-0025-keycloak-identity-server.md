@@ -78,6 +78,10 @@ Option chosen: **C, Keycloak, from Milestone 7 (Phase 1).**
   nobody locks themselves out by mistake. The Keycloak console does not have this limit.
 - Every change made through the endpoint is logged with the admin's user id, because Keycloak itself sees only the
   service account.
+- **Login events (decided by Karam, 2026-12-25):** the password is typed on the Keycloak page, so only Keycloak sees a
+  login. Its log has every refused login, and one setting in Compose adds the successful ones; a line holds the user and
+  the IP address. Our host writes every refused token, every denied permission and every change of a role or a user to
+  the log category `Audit`.
 - Users stay in Keycloak only. The endpoint keeps no copy of them in our database.
 - Keycloak manages its own tables. The rules on repositories, audit columns, soft delete and Guid keys (golden
   rules 3, 13, 15 and 19, ADR-0005) do not apply to its database, as with the Hangfire tables.

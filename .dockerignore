@@ -6,6 +6,7 @@
 **/.idea/
 **/*.user
 **/TestResults/
+**/logs/
 .git/
 .env
 .env.*

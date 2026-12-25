@@ -54,6 +54,9 @@ R-058 (fallback when a message cannot be loaded): embedded minimal messages in t
 - **Language codes are string constants (decided by Karam, 2026-11-26):** the `Languages` class in
   Domain.Shared.Layer holds `ar`, `en`, the default (`en`) and the supported list. The Language column
   stores the two-letter code and `IRequestContext.Language` is a string; no enum.
+- **Log levels (decided by Karam, 2026-12-25):** the shared handler logs every `ErrorException` below 500 as a Warning
+  without a stack trace, and every failure from 500 as an Error with its exception. A status without an exception keeps
+  the level of the plan: 401 is Information, 403 and 429 are Warnings, 404 is Debug.
 - **Enums are numbers in the JSON (decided by Karam, 2026-12-25).** The OpenAPI document publishes the numbers of every
   enum with their names, in the extension `x-enum-varnames` that client generators read.
 - The frontend and mobile clients define the same `ErrorCode` values and show their own text for a

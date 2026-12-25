@@ -24,7 +24,6 @@
   <ItemGroup>
     <Compile Include="..\Identity.Infrastructure.Tests\TestSupport\BrowserLogin.cs" Link="TestSupport\BrowserLogin.cs" />
     <Compile Include="..\Identity.Infrastructure.Tests\TestSupport\KeycloakFixture.cs" Link="TestSupport\KeycloakFixture.cs" />
-    <Compile Include="..\Identity.Infrastructure.Tests\TestSupport\LogCollector.cs" Link="TestSupport\LogCollector.cs" />
     <None Include="..\..\docker\keycloak\orderflow-realm.json" Link="RepositoryFiles\orderflow-realm.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

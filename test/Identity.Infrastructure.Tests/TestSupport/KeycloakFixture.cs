@@ -28,6 +28,7 @@ public sealed class KeycloakFixture : IAsyncLifetime
         _container = new KeycloakBuilder(Setting("KEYCLOAK_IMAGE"))
             .WithUsername(AdminUser)
             .WithPassword(_adminPassword)
+            .WithEnvironment("KC_SPI_EVENTS_LISTENER__JBOSS_LOGGING__SUCCESS_LEVEL", "info")
             .WithEnvironment("KEYCLOAK_USER_ADMIN_SECRET", _userAdminSecret)
             .WithEnvironment("TEST_ADMIN_PASSWORD", TestUsers[RoleNames.Admin].Password)
             .WithEnvironment("TEST_MANAGER_PASSWORD", TestUsers[RoleNames.Manager].Password)

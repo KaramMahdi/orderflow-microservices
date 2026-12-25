@@ -9,11 +9,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Shared.AspNetCore.Logging;
 
 namespace Shared.AspNetCore.RateLimiting;
 
 /// <summary>The rate limiting of every host, on the limiter of ASP.NET Core (ADR-0002). It counts per process.</summary>
-public static partial class RateLimitingExtensions
+public static class RateLimitingExtensions
 {
     /// <summary>
     /// Adds the policies of <see cref="RateLimitPolicies"/>. A refused request gets the status 429 and Retry-After here;
@@ -63,12 +64,8 @@ public static partial class RateLimitingExtensions
         }
 
         var policy = httpContext.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName;
-        var requestContext = httpContext.RequestServices.GetRequiredService<IRequestContext>();
-        LogRejected(httpContext.RequestServices.GetRequiredService<ILogger<RateLimitOptions>>(), policy, requestContext.UserId, requestContext.Source);
+        httpContext.RequestServices.GetRequiredService<ILogger<RateLimitOptions>>().RateLimitExceeded(policy);
 
         return ValueTask.CompletedTask;
     }
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The rate limit {Policy} refused a request of user {UserId}, source {Source}")]
-    private static partial void LogRejected(ILogger logger, string? policy, Guid? userId, RequestSource source);
 }

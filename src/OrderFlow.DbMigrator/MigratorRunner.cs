@@ -2,13 +2,14 @@ using Domain.Shared.Layer.Context;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using OrderFlow.DbMigrator.Logging;
 using OrderFlow.DbMigrator.Seeding;
 using OrderFlow.EntityFrameworkCore;
 
 namespace OrderFlow.DbMigrator;
 
 /// <summary>One run of the migrator: apply the migrations, seed the data, and return the exit code.</summary>
-internal static partial class MigratorRunner
+internal static class MigratorRunner
 {
     /// <summary>The exit code when the database is ready. Docker Compose starts the host only after it.</summary>
     public const int Success = 0;
@@ -28,7 +29,7 @@ internal static partial class MigratorRunner
         // The end of the process: an error becomes a log entry and an exit code (golden rule 20).
         try
         {
-            LogStarted(logger);
+            logger.MigratorStarted();
             var scope = host.Services.CreateAsyncScope();
             await using (scope.ConfigureAwait(false))
             {
@@ -36,13 +37,13 @@ internal static partial class MigratorRunner
                 await scope.ServiceProvider.GetRequiredService<TranslationSeeder>().SeedAsync().ConfigureAwait(false);
             }
 
-            LogFinished(logger);
+            logger.MigratorFinished();
 
             return Success;
         }
         catch (Exception exception)
         {
-            LogFailed(logger, exception);
+            logger.MigratorFailed(exception);
 
             return Failure;
         }
@@ -60,13 +61,4 @@ internal static partial class MigratorRunner
 
         return builder.Build();
     }
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "The DbMigrator started")]
-    private static partial void LogStarted(ILogger logger);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "The DbMigrator finished: the database is ready")]
-    private static partial void LogFinished(ILogger logger);
-
-    [LoggerMessage(Level = LogLevel.Critical, Message = "The DbMigrator failed")]
-    private static partial void LogFailed(ILogger logger, Exception exception);
 }

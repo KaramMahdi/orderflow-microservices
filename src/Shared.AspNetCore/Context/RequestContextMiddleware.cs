@@ -10,7 +10,7 @@ internal sealed class RequestContextMiddleware(RequestDelegate next)
     /// <summary>Runs the middleware.</summary>
     /// <param name="httpContext">The request.</param>
     /// <param name="requestContext">The context of the request.</param>
-    public Task InvokeAsync(HttpContext httpContext, RequestContext requestContext)
+    public async Task InvokeAsync(HttpContext httpContext, RequestContext requestContext)
     {
         requestContext.Fill(httpContext);
 
@@ -22,6 +22,13 @@ internal sealed class RequestContextMiddleware(RequestDelegate next)
             return Task.CompletedTask;
         });
 
-        return next(httpContext);
+        try
+        {
+            await next(httpContext).ConfigureAwait(false);
+        }
+        finally
+        {
+            requestContext.Release();
+        }
     }
 }

@@ -4,6 +4,7 @@ using Mapster;
 using MapsterMapper;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using OrderFlow.Application.Logging;
 
 namespace OrderFlow.Application.Paging;
 
@@ -15,7 +16,7 @@ namespace OrderFlow.Application.Paging;
 /// <param name="mapper">Holds the projections.</param>
 /// <param name="options">The page sizes.</param>
 /// <param name="logger">The logger.</param>
-public sealed partial class PagedQueryReader(
+public sealed class PagedQueryReader(
     IAsyncQueryableExecuter queryableExecuter,
     IMapper mapper,
     IOptions<PagingOptions> options,
@@ -42,11 +43,8 @@ public sealed partial class PagedQueryReader(
             ? []
             : await queryableExecuter.ToListAsync(query.Skip((int)skip).Take(pageSize).ProjectToType<TDto>(mapper.Config), cancellationToken).ConfigureAwait(false);
 
-        LogPageRead(logger, typeof(TDto).Name, page.PageNumber, pageSize, items.Count, totalCount);
+        logger.PageRead(typeof(TDto).Name, page.PageNumber, pageSize, items.Count, totalCount);
 
         return new PagedResultDto<TDto>(items, totalCount);
     }
-
-    [LoggerMessage(Level = LogLevel.Debug, Message = "Read {ItemType}: page {PageNumber} of size {PageSize} has {ItemCount} of {TotalCount} rows")]
-    private static partial void LogPageRead(ILogger logger, string itemType, int pageNumber, int pageSize, int itemCount, int totalCount);
 }

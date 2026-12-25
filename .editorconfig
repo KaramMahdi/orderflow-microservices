@@ -40,6 +40,11 @@ dotnet_diagnostic.CS8618.severity = warning
 # (Domain.Shared.Layer, OrderFlow.Domain.Shared, Shared.AspNetCore, Shared.Infrastructure).
 dotnet_code_quality.CA1716.analyzed_symbol_kinds = NamedType, Method, Property, Event, Parameter
 
+# Log messages: only [LoggerMessage] definitions (CA1848), with a constant template (CA2254) and PascalCase names (CA1727).
+dotnet_diagnostic.CA1848.severity = warning
+dotnet_diagnostic.CA2254.severity = warning
+dotnet_diagnostic.CA1727.severity = warning
+
 # Formatting
 csharp_new_line_before_open_brace = all
 csharp_new_line_before_else = true

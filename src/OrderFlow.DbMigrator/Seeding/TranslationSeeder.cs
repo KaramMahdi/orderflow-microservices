@@ -1,6 +1,7 @@
 using Domain.Shared.Layer.Localization;
 using Domain.Shared.Layer.Repositories;
 using Microsoft.Extensions.Logging;
+using OrderFlow.DbMigrator.Logging;
 using OrderFlow.EntityFrameworkCore.Localization;
 
 namespace OrderFlow.DbMigrator.Seeding;
@@ -13,7 +14,7 @@ namespace OrderFlow.DbMigrator.Seeding;
 /// <param name="queryableExecuter">Executes the queries.</param>
 /// <param name="unitOfWork">Saves the new rows.</param>
 /// <param name="logger">The logger.</param>
-internal sealed partial class TranslationSeeder(
+internal sealed class TranslationSeeder(
     ITranslationRepository translationRepository,
     IAsyncQueryableExecuter queryableExecuter,
     IUnitOfWork unitOfWork,
@@ -29,7 +30,7 @@ internal sealed partial class TranslationSeeder(
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        LogSaved();
+        logger.TranslationsSaved();
     }
 
     private async Task AddMissingAsync(TranslationSeedFile file, CancellationToken cancellationToken)
@@ -47,23 +48,14 @@ internal sealed partial class TranslationSeeder(
             await translationRepository.InsertAsync(Translation.Create(key, file.Language, value), cancellationToken).ConfigureAwait(false);
         }
 
-        LogFile(file.Module, file.Language, missing.Count, file.Texts.Count - missing.Count);
+        logger.SeedFileRead(file.Module, file.Language, missing.Count, file.Texts.Count - missing.Count);
 
         foreach (var (key, value) in file.Texts)
         {
             if (existing.TryGetValue(key, out var current) && current != value)
             {
-                LogDifferent(file.Module, key.Name, file.Language);
+                logger.TranslationDiffers(file.Module, key.Name, file.Language);
             }
         }
     }
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Translations of {Module} in {Language}: {Added} to add, {Existing} already there")]
-    private partial void LogFile(string module, string language, int added, int existing);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The translation {Module}.{Name} in {Language} differs from its seed file and was not changed")]
-    private partial void LogDifferent(string module, string name, string language);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "The translations are saved")]
-    private partial void LogSaved();
 }
