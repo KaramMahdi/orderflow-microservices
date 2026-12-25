@@ -8,9 +8,10 @@
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
   </ItemGroup>
 
-  <!-- The tests compare the policies with the constants. -->
+  <!-- The tests compare the policies with the constants, and check the message fallbacks directly. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Identity.Infrastructure.Tests" />
+    <InternalsVisibleTo Include="OrderFlow.HttpApi.Host.Tests" />
   </ItemGroup>
 
   <ItemGroup>

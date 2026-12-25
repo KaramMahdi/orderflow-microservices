@@ -31,6 +31,17 @@ public sealed class EfExceptionMapperTests
         Assert.Equal(expected, EfExceptionMapper.IsConflict(number, message));
     }
 
+    /// <summary>A server that is really down is tested on the host (HostTests).</summary>
+    [Theory]
+    [InlineData(SqlServerErrorNumbers.Timeout, 11, true)]
+    [InlineData(10061, 20, true)]
+    [InlineData(1205, 13, false)]
+    [InlineData(SqlServerErrorNumbers.UniqueIndexViolation, 14, false)]
+    public void ALostConnectionOrATimeoutIsUnavailable(int number, byte severity, bool expected)
+    {
+        Assert.Equal(expected, EfExceptionMapper.IsUnavailable(number, severity));
+    }
+
     [Fact]
     public void AnyOtherExceptionIsNotKnown()
     {

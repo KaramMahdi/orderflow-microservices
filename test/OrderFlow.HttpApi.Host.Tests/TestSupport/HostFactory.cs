@@ -1,0 +1,71 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace OrderFlow.HttpApi.Host.Tests.TestSupport;
+
+/// <summary>The real host: its Program.cs and its appsettings.json. Only Keycloak is replaced.</summary>
+internal sealed class HostFactory(string connectionString, params (string Key, string Value)[] settings) : WebApplicationFactory<Program>
+{
+    /// <summary>Replaces services of the host. Runs last.</summary>
+    public Action<IServiceCollection>? ConfigureServices { get; init; }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseSetting("ConnectionStrings:Default", connectionString);
+        builder.UseSetting("Identity:MetadataAddress", "https://keycloak.test/metadata");
+        // Nothing listens on port 1: a call of the Admin API fails at once.
+        builder.UseSetting("KeycloakAdmin:BaseAddress", "http://127.0.0.1:1/");
+        builder.UseSetting("KeycloakAdmin:ClientSecret", "not-a-secret");
+
+        foreach (var (key, value) in settings)
+        {
+            builder.UseSetting(key, value);
+        }
+
+        builder.ConfigureTestServices(services =>
+            services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options => options.Configuration = TestTokens.Metadata));
+
+        if (ConfigureServices is not null)
+        {
+            builder.ConfigureTestServices(ConfigureServices);
+        }
+    }
+
+    /// <summary>Sends a request. Without a token the call is anonymous.</summary>
+    public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, string? token = null, object? body = null, string? language = null)
+    {
+        using var client = CreateClient();
+        using var request = new HttpRequestMessage(method, path);
+        request.Content = body as HttpContent ?? (body is null ? null : JsonContent.Create(body));
+        request.Headers.Authorization = token is null ? null : new AuthenticationHeaderValue("Bearer", token);
+
+        if (language is not null)
+        {
+            request.Headers.Add("Accept-Language", language);
+        }
+
+        return await client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+}
+
+/// <summary>Assertions for the body of an error.</summary>
+internal static class ErrorAssert
+{
+    /// <summary>The body has a code and a message, nothing else, and the code is the HTTP status.</summary>
+    public static async Task<string> IsErrorAsync(int status, HttpResponseMessage response)
+    {
+        var body = JsonNode.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))!.AsObject();
+        Assert.Equal(["code", "message"], body.Select(property => property.Key).Order());
+
+        Assert.Equal((status, status), ((int)response.StatusCode, (int)body["code"]!));
+        Assert.True(response.Headers.Contains("X-Correlation-ID"));
+
+        return (string)body["message"]!;
+    }
+}

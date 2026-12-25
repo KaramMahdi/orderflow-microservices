@@ -1,0 +1,52 @@
+using Domain.Shared.Layer.Constants;
+using Domain.Shared.Layer.Dtos;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using OrderFlow.Application.Contracts.Payments;
+using OrderFlow.Application.Contracts.Payments.Dtos;
+using OrderFlow.HttpApi.Constants;
+
+namespace OrderFlow.HttpApi.Controllers;
+
+/// <summary>Payments. A customer sees only the own ones.</summary>
+/// <param name="paymentAppService">The payments.</param>
+[ApiController]
+[Route(ApiRoutes.Payments.Root)]
+public sealed class PaymentsController(IPaymentAppService paymentAppService) : ControllerBase
+{
+    /// <summary>Starts the payment of an order of the signed-in customer.</summary>
+    /// <param name="input">The order.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    [HttpPost]
+    [Authorize(PolicyNames.PaymentsOwn)]
+    public async Task<ActionResult<PaymentDto>> StartAsync(StartPaymentDto input, CancellationToken cancellationToken)
+    {
+        var result = await paymentAppService.StartAsync(input, cancellationToken);
+
+        return CreatedAtAction(nameof(GetMyListAsync), new { orderId = result.OrderId }, result);
+    }
+
+    /// <summary>Returns a page of the payments of an order of the signed-in customer.</summary>
+    /// <param name="input">The order and the page.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    [HttpGet(ApiRoutes.Payments.Mine)]
+    [Authorize(PolicyNames.PaymentsOwn)]
+    public async Task<ActionResult<PagedResultDto<PaymentDto>>> GetMyListAsync([FromQuery] GetOrderPaymentsDto input, CancellationToken cancellationToken) =>
+        await paymentAppService.GetMyListAsync(input, cancellationToken);
+
+    /// <summary>Returns a page of the payments of any order.</summary>
+    /// <param name="input">The order and the page.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    [HttpGet]
+    [Authorize(PolicyNames.PaymentsRead)]
+    public async Task<ActionResult<PagedResultDto<PaymentAdminDto>>> GetListAsync([FromQuery] GetOrderPaymentsDto input, CancellationToken cancellationToken) =>
+        await paymentAppService.GetListAsync(input, cancellationToken);
+
+    /// <summary>Returns any payment.</summary>
+    /// <param name="id">The payment id.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    [HttpGet(ApiRoutes.Payments.Item)]
+    [Authorize(PolicyNames.PaymentsRead)]
+    public async Task<ActionResult<PaymentAdminDto>> GetAsync(Guid id, CancellationToken cancellationToken) =>
+        await paymentAppService.GetAsync(id, cancellationToken);
+}

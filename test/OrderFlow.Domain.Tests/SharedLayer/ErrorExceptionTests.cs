@@ -72,4 +72,11 @@ public sealed class ErrorExceptionTests
     {
         Assert.IsAssignableFrom<Exception>(new ErrorException(ErrorCode.InternalServerError, Key));
     }
+
+    /// <summary>The last fallback of the shared error handler: every code has a generic message of its own name.</summary>
+    [Fact]
+    public void EveryCodeHasItsCommonMessage()
+    {
+        Assert.All(Enum.GetValues<ErrorCode>(), code => Assert.Equal(new MessageKey(Modules.Common, code.ToString()), CommonMessageKeys.ForCode(code)));
+    }
 }

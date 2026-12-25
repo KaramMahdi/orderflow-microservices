@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.MsSql" />
+  </ItemGroup>
+
+  <!-- The DbMigrator fills the test database, as its container does before the host starts. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\OrderFlow.DbMigrator\OrderFlow.DbMigrator.csproj" />
+    <ProjectReference Include="..\..\src\OrderFlow.HttpApi.Host\OrderFlow.HttpApi.Host.csproj" />
+  </ItemGroup>
+
+  <!-- The SQL Server container of the EF Core tests, written once. -->
+  <ItemGroup>
+    <Compile Include="..\OrderFlow.EntityFrameworkCore.Tests\TestSupport\RepositoryFiles.cs" Link="TestSupport\RepositoryFiles.cs" />
+    <Compile Include="..\OrderFlow.EntityFrameworkCore.Tests\TestSupport\SqlServerFixture.cs" Link="TestSupport\SqlServerFixture.cs" />
+    <Compile Include="..\OrderFlow.EntityFrameworkCore.Tests\TestSupport\TestDbContext.cs" Link="TestSupport\TestDbContext.cs" />
+    <None Include="..\..\.env.example" Link="RepositoryFiles\.env.example" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

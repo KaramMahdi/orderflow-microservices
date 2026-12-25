@@ -1,4 +1,5 @@
 using Domain.Shared.Layer.Constants;
+using Domain.Shared.Layer.Errors;
 
 namespace Domain.Shared.Layer.Localization;
 
@@ -8,6 +9,27 @@ namespace Domain.Shared.Layer.Localization;
 /// </summary>
 public static class CommonMessageKeys
 {
+    /// <summary>The request cannot be read: a wrong body, or a value of the wrong type.</summary>
+    public static readonly MessageKey BadRequest = new(Modules.Common, nameof(BadRequest));
+
+    /// <summary>The user is signed in but not allowed.</summary>
+    public static readonly MessageKey Forbidden = new(Modules.Common, nameof(Forbidden));
+
+    /// <summary>The address or the record does not exist.</summary>
+    public static readonly MessageKey NotFound = new(Modules.Common, nameof(NotFound));
+
+    /// <summary>The input breaks a rule.</summary>
+    public static readonly MessageKey ValidationFailed = new(Modules.Common, nameof(ValidationFailed));
+
+    /// <summary>The user sent too many requests (ADR-0002).</summary>
+    public static readonly MessageKey TooManyRequests = new(Modules.Common, nameof(TooManyRequests));
+
+    /// <summary>An unexpected error. The details are in the logs only.</summary>
+    public static readonly MessageKey InternalServerError = new(Modules.Common, nameof(InternalServerError));
+
+    /// <summary>The database, Keycloak or another dependency does not answer.</summary>
+    public static readonly MessageKey ServiceUnavailable = new(Modules.Common, nameof(ServiceUnavailable));
+
     /// <summary>The change conflicts with the current data: a concurrent change, a duplicate value or a failed constraint.</summary>
     public static readonly MessageKey Conflict = new(Modules.Common, nameof(Conflict));
 
@@ -40,4 +62,19 @@ public static class CommonMessageKeys
 
     /// <summary>The use case needs a signed-in user and there is none.</summary>
     public static readonly MessageKey Unauthorized = new(Modules.Common, nameof(Unauthorized));
+
+    /// <summary>Returns the generic message of a code: the last fallback of the shared error handler (ADR-0021).</summary>
+    /// <param name="code">The error code.</param>
+    public static MessageKey ForCode(ErrorCode code) => code switch
+    {
+        ErrorCode.BadRequest => BadRequest,
+        ErrorCode.Unauthorized => Unauthorized,
+        ErrorCode.Forbidden => Forbidden,
+        ErrorCode.NotFound => NotFound,
+        ErrorCode.Conflict => Conflict,
+        ErrorCode.ValidationFailed => ValidationFailed,
+        ErrorCode.TooManyRequests => TooManyRequests,
+        ErrorCode.ServiceUnavailable => ServiceUnavailable,
+        _ => InternalServerError,
+    };
 }

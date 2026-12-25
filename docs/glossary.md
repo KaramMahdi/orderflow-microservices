@@ -30,6 +30,7 @@ Rules:
 | ErrorDto | What the client receives on error: a code and a message. |
 | MessageKey | The module, name and optional list that identify a text in the Translations table. |
 | Translation | One text in one language (ar or en) for one message key. |
+| Message provider | `IMessageProvider`: reads the text of a message key. In Phase 1 from the Translations table, in Phase 2 through Redis. |
 | Integration event | A message sent between contexts (through RabbitMQ from Phase 3). Its contract lives in Domain.Shared.Layer. |
 | Domain event | Something that happened inside an aggregate, raised by the aggregate and dispatched after a successful save. |
 

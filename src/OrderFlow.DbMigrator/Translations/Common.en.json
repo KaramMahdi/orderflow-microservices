@@ -1,4 +1,11 @@
 {
+  "BadRequest": "The request could not be read. Check its format and its values.",
+  "Forbidden": "You are not allowed to do this.",
+  "NotFound": "What you are looking for was not found.",
+  "ValidationFailed": "Some of the values are not valid.",
+  "TooManyRequests": "You sent too many requests. Wait a moment and try again.",
+  "InternalServerError": "Something went wrong. Please try again later.",
+  "ServiceUnavailable": "The service is not available right now. Please try again later.",
   "Conflict": "The data was changed by someone else or already exists. Refresh and try again.",
   "FieldRequired": "The field {0} is required.",
   "FieldTooLong": "The field {0} must not be longer than {1} characters.",

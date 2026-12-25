@@ -9,7 +9,8 @@ namespace OrderFlow.EntityFrameworkCore.Errors;
 /// <summary>
 /// Turns the expected database conflicts into <see cref="ErrorCode.Conflict"/> with
 /// <see cref="CommonMessageKeys.Conflict"/>: a concurrent change (rowversion), a duplicate value in a
-/// unique index, and the stock CHECK constraint (ADR-0001). Any other database error is not known here.
+/// unique index, and the stock CHECK constraint (ADR-0001). A database that does not answer is
+/// <see cref="ErrorCode.ServiceUnavailable"/>. Any other database error is not known here.
 /// </summary>
 public sealed class EfExceptionMapper : IExceptionMapper
 {
@@ -18,7 +19,12 @@ public sealed class EfExceptionMapper : IExceptionMapper
     {
         ArgumentNullException.ThrowIfNull(exception);
 
-        return IsConflict(exception) ? new ErrorException(ErrorCode.Conflict, CommonMessageKeys.Conflict) : null;
+        if (IsConflict(exception))
+        {
+            return new ErrorException(ErrorCode.Conflict, CommonMessageKeys.Conflict);
+        }
+
+        return IsUnavailable(exception) ? new ErrorException(ErrorCode.ServiceUnavailable, CommonMessageKeys.ServiceUnavailable) : null;
     }
 
     // SaveChanges wraps the SqlException in a DbUpdateException; ExecuteUpdate throws it as it is.
@@ -42,4 +48,18 @@ public sealed class EfExceptionMapper : IExceptionMapper
         SqlServerErrorNumbers.ConstraintConflict => message.Contains(CheckConstraintNames.StockItemsReservedWithinOnHand, StringComparison.Ordinal),
         _ => false,
     };
+
+    // EF Core wraps the errors it calls transient in an InvalidOperationException, around the DbUpdateException of a save.
+    private static bool IsUnavailable(Exception? exception) => exception switch
+    {
+        null => false,
+        SqlException sqlException => IsUnavailable(sqlException.Number, sqlException.Class),
+        _ => IsUnavailable(exception.InnerException),
+    };
+
+    /// <summary>Returns true when the server cannot be reached, closed the connection, or did not answer in time.</summary>
+    /// <param name="number">The error number.</param>
+    /// <param name="severity">The severity; from <see cref="SqlServerErrorNumbers.FatalSeverity"/> on, the connection is lost.</param>
+    internal static bool IsUnavailable(int number, byte severity) =>
+        number == SqlServerErrorNumbers.Timeout || severity >= SqlServerErrorNumbers.FatalSeverity;
 }
