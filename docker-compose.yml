@@ -130,6 +130,9 @@ services:
       Identity__MetadataAddress: http://keycloak:8080/realms/orderflow/.well-known/openid-configuration
       # The network between the containers has no TLS.
       Identity__RequireHttpsMetadata: "false"
+      # The browser opens these, so they have the address of KC_HOSTNAME and not the name of the container.
+      Swagger__AuthorizationUrl: http://localhost:${KEYCLOAK_HTTP_PORT}/realms/orderflow/protocol/openid-connect/auth
+      Swagger__TokenUrl: http://localhost:${KEYCLOAK_HTTP_PORT}/realms/orderflow/protocol/openid-connect/token
       KeycloakAdmin__BaseAddress: http://keycloak:8080/
       KeycloakAdmin__ClientSecret: ${KEYCLOAK_USER_ADMIN_SECRET}
       TZ: ${SERVER_TIMEZONE}

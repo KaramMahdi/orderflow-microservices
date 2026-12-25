@@ -1,6 +1,7 @@
 using Domain.Shared.Layer.Constants;
 using Domain.Shared.Layer.Dtos;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using OrderFlow.Application.Contracts.Customers;
 using OrderFlow.Application.Contracts.Customers.Dtos;
@@ -19,6 +20,7 @@ public sealed class CustomersController(ICustomerAppService customerAppService) 
     /// <param name="cancellationToken">The cancellation token.</param>
     [HttpPost]
     [Authorize(PolicyNames.CustomersOwn)]
+    [ProducesResponseType(StatusCodes.Status201Created)]
     public async Task<ActionResult<CustomerDto>> RegisterAsync(RegisterCustomerDto input, CancellationToken cancellationToken)
     {
         var result = await customerAppService.RegisterAsync(input, cancellationToken);

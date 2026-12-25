@@ -230,7 +230,9 @@ public sealed class HostTests(SeededDatabase database) : IClassFixture<SeededDat
     [InlineData("RateLimiting:CreateOrderWindow", "00:00:00")]
     [InlineData("ErrorHandling:MessageCacheSize", "0")]
     [InlineData("ErrorHandling:MessageLoadTimeout", "00:01:00")]
-    public async Task AWrongSettingStopsTheStart(string key, string value)
+    [InlineData("Swagger:AuthorizationUrl", null)]
+    [InlineData("Swagger:TokenUrl", "not-an-address")]
+    public async Task AWrongSettingStopsTheStart(string key, string? value)
     {
         await using var host = new HostFactory(database.ConnectionString, (key, value));
 

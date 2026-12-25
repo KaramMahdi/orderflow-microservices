@@ -54,6 +54,8 @@ R-058 (fallback when a message cannot be loaded): embedded minimal messages in t
 - **Language codes are string constants (decided by Karam, 2026-11-26):** the `Languages` class in
   Domain.Shared.Layer holds `ar`, `en`, the default (`en`) and the supported list. The Language column
   stores the two-letter code and `IRequestContext.Language` is a string; no enum.
+- **Enums are numbers in the JSON (decided by Karam, 2026-12-25).** The OpenAPI document publishes the numbers of every
+  enum with their names, in the extension `x-enum-varnames` that client generators read.
 - The frontend and mobile clients define the same `ErrorCode` values and show their own text for a
   code with an empty message.
 - Tests: each exception type gives the expected code and status; an unknown exception returns the

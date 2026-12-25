@@ -1,6 +1,7 @@
 using Domain.Shared.Layer.Constants;
 using Domain.Shared.Layer.Dtos;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using OrderFlow.Application.Contracts.Payments;
 using OrderFlow.Application.Contracts.Payments.Dtos;
@@ -19,6 +20,7 @@ public sealed class PaymentsController(IPaymentAppService paymentAppService) : C
     /// <param name="cancellationToken">The cancellation token.</param>
     [HttpPost]
     [Authorize(PolicyNames.PaymentsOwn)]
+    [ProducesResponseType(StatusCodes.Status201Created)]
     public async Task<ActionResult<PaymentDto>> StartAsync(StartPaymentDto input, CancellationToken cancellationToken)
     {
         var result = await paymentAppService.StartAsync(input, cancellationToken);

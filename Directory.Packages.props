@@ -25,6 +25,12 @@
     <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.16" />
   </ItemGroup>
 
+  <!-- The OpenAPI document and Swagger UI, the page only (ADR-0015). -->
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <PackageVersion Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
+  </ItemGroup>
+
   <!-- Object mapping. Used only by OrderFlow.Application (golden rule 6). -->
   <ItemGroup>
     <PackageVersion Include="Mapster" Version="10.0.16" />
