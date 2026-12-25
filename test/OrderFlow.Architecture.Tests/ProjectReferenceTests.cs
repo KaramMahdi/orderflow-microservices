@@ -37,6 +37,16 @@ public sealed class ProjectReferenceTests
         Assert.DoesNotContain(ProjectNames.Application, Solution.ReferenceClosure(ProjectNames.EntityFrameworkCore));
     }
 
+    /// <summary>ADR-0025: the Keycloak adapter knows the Application and the Domain, and only the host knows the adapter.</summary>
+    [Fact]
+    public void TheKeycloakAdapterIsKnownOnlyByTheHost()
+    {
+        Assert.Equal([ProjectNames.Application, ProjectNames.Domain], Solution[ProjectNames.IdentityInfrastructure].ProjectReferences.Order());
+        Assert.Equal([ProjectNames.HttpApiHost], Solution.All
+            .Where(project => project.ProjectReferences.Contains(ProjectNames.IdentityInfrastructure))
+            .Select(project => project.Name));
+    }
+
     [Fact]
     public void NoProjectReferencesTheHost()
     {

@@ -1,0 +1,71 @@
+using Domain.Shared.Layer.Constants;
+using Domain.Shared.Layer.Context;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+
+namespace Shared.AspNetCore.Authentication;
+
+/// <summary>Registers the validation of the access tokens and the policies. Every host uses the same rules.</summary>
+public static partial class ServiceCollectionExtensions
+{
+    /// <summary>Adds the bearer authentication and the authorization policies (ADR-0025).</summary>
+    /// <param name="services">The services.</param>
+    /// <param name="configuration">The configuration that holds <see cref="IdentityOptions.SectionName"/>.</param>
+    public static IServiceCollection AddOrderFlowAuthentication(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        services.AddOptions<IdentityOptions>().Bind(configuration.GetSection(IdentityOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+        services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme).Configure<IOptions<IdentityOptions>>(Configure);
+
+        var authorization = services.AddAuthorizationBuilder();
+
+        foreach (var (policy, roles) in AuthorizationPolicies.Roles)
+        {
+            authorization.AddPolicy(policy, builder => builder.RequireAuthenticatedUser().RequireRole(roles));
+        }
+
+        return services;
+    }
+
+    private static void Configure(JwtBearerOptions bearer, IOptions<IdentityOptions> options)
+    {
+        var identity = options.Value;
+
+        // The issuer and the public keys come from the metadata, and a new key is picked up without a restart.
+        bearer.MetadataAddress = identity.MetadataAddress;
+        bearer.RequireHttpsMetadata = identity.RequireHttpsMetadata;
+
+        // Keeps the claim names of the token (ClaimNames) instead of the long XML names.
+        bearer.MapInboundClaims = false;
+        bearer.TokenValidationParameters.ValidAudience = identity.Audience;
+        bearer.TokenValidationParameters.ValidAlgorithms = [SecurityAlgorithms.RsaSha256];
+        bearer.TokenValidationParameters.ClockSkew = identity.ClockSkew;
+        bearer.TokenValidationParameters.NameClaimType = ClaimNames.Subject;
+        bearer.TokenValidationParameters.RoleClaimType = ClaimNames.Roles;
+        bearer.Events = new JwtBearerEvents { OnTokenValidated = RejectUnknownClient };
+    }
+
+    /// <summary>The realm can hold clients that are not apps of OrderFlow, so a valid signature is not enough.</summary>
+    private static Task RejectUnknownClient(TokenValidatedContext context)
+    {
+        var services = context.HttpContext.RequestServices;
+        var clientId = context.Principal?.FindFirst(ClaimNames.ClientId)?.Value;
+
+        if (services.GetRequiredService<IOptions<IdentityOptions>>().Value.GetSource(clientId) == RequestSource.Unknown)
+        {
+            LogUnknownClient(services.GetRequiredService<ILogger<IdentityOptions>>(), clientId);
+            context.Fail("The client of the token is not allowed.");
+        }
+
+        return Task.CompletedTask;
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Rejected a valid token of the client {ClientId}, which is not allowed")]
+    private static partial void LogUnknownClient(ILogger logger, string? clientId);
+}

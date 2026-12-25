@@ -35,10 +35,7 @@ public sealed partial class PagedQueryReader(
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(page);
 
-        var pageSize = Math.Min(page.PageSize ?? options.Value.DefaultPageSize, options.Value.MaxPageSize);
-
-        // A long, because a very high page number does not fit in an int. Below the count it always fits.
-        var skip = ((long)page.PageNumber - PagedRequestDto.FirstPageNumber) * pageSize;
+        var (skip, pageSize) = options.Value.GetRange(page);
         var totalCount = await queryableExecuter.CountAsync(query, cancellationToken).ConfigureAwait(false);
 
         List<TDto> items = skip >= totalCount

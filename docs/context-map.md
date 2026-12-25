@@ -11,7 +11,7 @@ Source: section 2.21 of `docker-learning-project-plan.pdf`. Refined after the ev
 | Customers | Supporting | Needed by orders | Customer |
 | Payments | Supporting | Simulated here, a provider in real life | Payment |
 | Notifications | Generic | A commodity | Notification |
-| Identity | Generic | ASP.NET Identity does the work | User, Role |
+| Identity | Generic | Keycloak does the work (ADR-0025) | User, Role |
 | Files | Generic | A commodity | FileRecord |
 
 Each context owns its model and (from Phase 4) its database. Nothing is shared except the small
@@ -26,6 +26,7 @@ Domain.Shared.Layer kernel.
 | Orders to Payments | Customer / Supplier | OrderCreated event. Payments answers with PaymentCompleted or PaymentFailed. |
 | Orders and Payments to Notifications | Published Language | Notifications consumes the events and conforms to them. |
 | Payments and the payment provider | Anti-Corruption Layer | An adapter in Payments.Infrastructure translates the provider's model into the Payments model. |
+| Identity and Keycloak | Anti-Corruption Layer | An adapter in Identity.Infrastructure translates the Keycloak users and roles into our model (ADR-0025). |
 | Every context to Files | Open Host Service | Other contexts call the Files API through its HttpApi.Client and keep at most a file Guid. The file record keeps ModuleName, EntityName and EntityId. |
 | All contexts and Domain.Shared.Layer | Shared Kernel | Kept very small: base types, contracts, constants. |
 

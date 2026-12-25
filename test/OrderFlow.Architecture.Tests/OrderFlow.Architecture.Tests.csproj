@@ -7,6 +7,7 @@
   <!-- References every src project so the architecture tests can inspect each assembly. -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Domain.Shared.Layer\Domain.Shared.Layer.csproj" />
+    <ProjectReference Include="..\..\src\Identity.Infrastructure\Identity.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\OrderFlow.Application\OrderFlow.Application.csproj" />
     <ProjectReference Include="..\..\src\OrderFlow.Application.Contracts\OrderFlow.Application.Contracts.csproj" />
     <ProjectReference Include="..\..\src\OrderFlow.DbMigrator\OrderFlow.DbMigrator.csproj" />

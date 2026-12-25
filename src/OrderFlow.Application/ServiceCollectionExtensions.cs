@@ -5,12 +5,14 @@ using OrderFlow.Application.Catalog;
 using OrderFlow.Application.Contracts.Catalog;
 using OrderFlow.Application.Contracts.Customers;
 using OrderFlow.Application.Contracts.Files;
+using OrderFlow.Application.Contracts.Identity;
 using OrderFlow.Application.Contracts.Notifications;
 using OrderFlow.Application.Contracts.Orders;
 using OrderFlow.Application.Contracts.Payments;
 using OrderFlow.Application.Customers;
 using OrderFlow.Application.Exports;
 using OrderFlow.Application.Files;
+using OrderFlow.Application.Identity;
 using OrderFlow.Application.Notifications;
 using OrderFlow.Application.Orders;
 using OrderFlow.Application.Paging;
@@ -41,7 +43,8 @@ public static class ServiceCollectionExtensions
 
     /// <summary>
     /// Registers the application services, the domain managers, the validators and the mappings. The caller also
-    /// registers the repositories, the unit of work, the executer, the order number generator and the request context.
+    /// registers the repositories, the unit of work, the executer, the order number generator, the
+    /// user directory and the request context.
     /// </summary>
     /// <param name="services">The services.</param>
     public static IServiceCollection AddOrderFlowApplicationServices(this IServiceCollection services)
@@ -54,6 +57,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPaymentAppService, PaymentAppService>();
         services.AddScoped<INotificationAppService, NotificationAppService>();
         services.AddScoped<IFileAppService, FileAppService>();
+        services.AddScoped<IUserAppService, UserAppService>();
 
         services.AddScoped<CategoryManager>();
         services.AddScoped<ProductManager>();

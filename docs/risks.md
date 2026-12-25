@@ -18,7 +18,7 @@ Source: section 2.11 of `docker-learning-project-plan.pdf` and `orderflow-phases
 | Before Phase 1 | R-001, R-001b, R-002 to R-006, R-027, R-029 to R-031, R-038 to R-043, R-045, R-046, R-048 to R-053, R-055 to R-058, R-060, R-062, R-063 | none |
 | Before Phase 2 | - | R-007, R-008, R-009, R-010, R-059 |
 | Before Phase 3 | - | R-011, R-012, R-013, R-014, R-015, R-028 |
-| Before Phase 4 | R-054, R-061 | R-016, R-017, R-018, R-019, R-020, R-021 |
+| Before Phase 4 | R-021, R-054, R-061 | R-016, R-017, R-018, R-019, R-020 |
 | Before Phase 5 | - | R-022, R-023, R-024, R-025, R-026, R-044, R-047 |
 | Before Phase 6 | - | R-064, R-065, R-066, R-067 |
 | Before Phase 7 | - | R-068, R-069, R-070, R-071 |
@@ -91,7 +91,7 @@ Source: section 2.11 of `docker-learning-project-plan.pdf` and `orderflow-phases
 | R-018 | Breaking change in a Domain.Shared.Layer contract | Open | Versioned events (V1, V2); additive-only changes; a versioned NuGet package. | - |
 | R-019 | One SQL Server container or one per service | Open | One container with several databases (less RAM, less isolation); one per service (more RAM, more isolation). | - |
 | R-020 | Service-to-service authentication | Open | Client-credentials JWT; mutual TLS; network isolation only. | - |
-| R-021 | JWT signing key leak or rotation | Open | A symmetric key from the environment; asymmetric keys with a key endpoint; Keycloak. | - |
+| R-021 | JWT signing key leak or rotation | Decided | Keycloak owns and rotates the keys, from Milestone 7 (Phase 1). Login with Authorization Code and PKCE, a database in the existing SQL Server, registration on the Keycloak page, users and roles managed in the Keycloak console and through an admin endpoint. | [ADR-0025](decisions/ADR-0025-keycloak-identity-server.md) |
 | R-054 | One solution per service or one for everything | Decided | One big solution, OrderFlow.sln. | [ADR-0020](decisions/ADR-0020-one-solution-and-payments-infrastructure.md) |
 | R-061 | How the Files service authorizes access to a file of another service's record | Decided | An Admin, or whoever can see the record, checked through IFileOwnerAccessChecker. | [ADR-0011](decisions/ADR-0011-file-storage-naming-and-access.md) |
 
@@ -143,4 +143,4 @@ needs them.
 
 | Point | Where | Needed by |
 |-------|-------|-----------|
-| None at the moment. (The money scale point of ADR-0003 was decided by Karam on 2026-11-27.) | - | - |
+| Does Phase 4 still build our own Identity service (its nine projects and its database), when Keycloak does the work? | ADR-0025, ADR-0022 | Phase 4 |

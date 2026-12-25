@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+    <PackageReference Include="Testcontainers.Keycloak" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Identity.Infrastructure\Identity.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Shared.AspNetCore\Shared.AspNetCore.csproj" />
+  </ItemGroup>
+
+  <!-- The realm, the image and the settings are the real ones, so the tests prove what Docker Compose runs. -->
+  <ItemGroup>
+    <Compile Include="..\OrderFlow.EntityFrameworkCore.Tests\TestSupport\RepositoryFiles.cs" Link="TestSupport\RepositoryFiles.cs" />
+    <None Include="..\..\.env.example" Link="RepositoryFiles\.env.example" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\docker\keycloak\orderflow-realm.json" Link="RepositoryFiles\orderflow-realm.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OrderFlow.HttpApi.Host\appsettings.json" Link="RepositoryFiles\host.appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

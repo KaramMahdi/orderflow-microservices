@@ -1,4 +1,4 @@
-# OrderFlow Phase 1: the host, the database migrator and SQL Server.
+# OrderFlow Phase 1: the host, the database migrator, Keycloak and SQL Server.
 # Every value comes from .env (copy .env.example to .env and fill it in).
 
 # The migrator and the host use the same database and login.
@@ -24,16 +24,19 @@ services:
       retries: ${HEALTHCHECK_RETRIES}
       start_period: ${SQL_HEALTHCHECK_START_PERIOD}
 
-  # One-shot: creates the application login (SQL_APP_LOGIN) as sa, then exits.
+  # One-shot: creates the application login (SQL_APP_LOGIN) and the database and login of Keycloak as sa, then exits.
   sqlserver-init:
     image: ${SQL_SERVER_IMAGE}
     entrypoint: ["/opt/mssql-tools18/bin/sqlcmd"]
-    command: ["-C", "-S", "sqlserver,${SQL_PORT}", "-U", "sa", "-b", "-i", "/scripts/init-app-login.sql"]
+    command: ["-C", "-S", "sqlserver,${SQL_PORT}", "-U", "sa", "-b", "-i", "/scripts/init-app-login.sql", "-i", "/scripts/init-keycloak-database.sql"]
     environment:
       # sqlcmd reads the sa password from SQLCMDPASSWORD and the scripting variables from the environment.
       SQLCMDPASSWORD: ${SQL_SA_PASSWORD:?SQL_SA_PASSWORD must be set in .env}
       AppLogin: ${SQL_APP_LOGIN:?SQL_APP_LOGIN must be set in .env}
       AppPassword: ${SQL_APP_PASSWORD:?SQL_APP_PASSWORD must be set in .env}
+      KeycloakDatabase: ${KEYCLOAK_DATABASE:?KEYCLOAK_DATABASE must be set in .env}
+      KeycloakLogin: ${KEYCLOAK_DB_LOGIN:?KEYCLOAK_DB_LOGIN must be set in .env}
+      KeycloakPassword: ${KEYCLOAK_DB_PASSWORD:?KEYCLOAK_DB_PASSWORD must be set in .env}
       TZ: ${SERVER_TIMEZONE}
     mem_limit: ${SQL_INIT_MEM_LIMIT}
     volumes:
@@ -63,6 +66,53 @@ services:
       sqlserver-init:
         condition: service_completed_successfully
 
+  # The identity server (ADR-0025). It imports the realm on the first start and skips a realm that exists.
+  keycloak:
+    image: ${KEYCLOAK_IMAGE}
+    command: ["start", "--import-realm"]
+    ports:
+      # Only from this machine: there is no TLS in Phase 1.
+      - "127.0.0.1:${KEYCLOAK_HTTP_PORT}:8080"
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:?KEYCLOAK_ADMIN_USER must be set in .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?KEYCLOAK_ADMIN_PASSWORD must be set in .env}
+      KC_DB: mssql
+      KC_DB_URL: jdbc:sqlserver://sqlserver:${SQL_PORT};databaseName=${KEYCLOAK_DATABASE};encrypt=true;trustServerCertificate=true
+      KC_DB_USERNAME: ${KEYCLOAK_DB_LOGIN}
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      # The address of the browser. It is the issuer of every token; the host may call another address.
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_HTTP_PORT}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+      # One instance: no cluster to search for.
+      KC_CACHE: local
+      # Read by the placeholders of the realm file.
+      WEB_CLIENT_REDIRECT_URI: ${WEB_CLIENT_REDIRECT_URI}
+      MOBILE_CLIENT_REDIRECT_URI: ${MOBILE_CLIENT_REDIRECT_URI}
+      API_CLIENT_REDIRECT_URI: ${API_CLIENT_REDIRECT_URI}
+      KEYCLOAK_USER_ADMIN_SECRET: ${KEYCLOAK_USER_ADMIN_SECRET:?KEYCLOAK_USER_ADMIN_SECRET must be set in .env}
+      TEST_ADMIN_PASSWORD: ${TEST_ADMIN_PASSWORD:?TEST_ADMIN_PASSWORD must be set in .env}
+      TEST_MANAGER_PASSWORD: ${TEST_MANAGER_PASSWORD:?TEST_MANAGER_PASSWORD must be set in .env}
+      TEST_CUSTOMER_PASSWORD: ${TEST_CUSTOMER_PASSWORD:?TEST_CUSTOMER_PASSWORD must be set in .env}
+      TZ: ${SERVER_TIMEZONE}
+    mem_limit: ${KEYCLOAK_MEM_LIMIT}
+    volumes:
+      - ./docker/keycloak:/opt/keycloak/data/import:ro
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      sqlserver-init:
+        condition: service_completed_successfully
+    healthcheck:
+      # The image has no curl, so the shell asks the management port itself. Only the HTTP status counts: while
+      # Keycloak starts, the answer is 503 and its body already has a check that is UP.
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
+      interval: ${HEALTHCHECK_INTERVAL}
+      timeout: ${HEALTHCHECK_TIMEOUT}
+      retries: ${HEALTHCHECK_RETRIES}
+      start_period: ${KEYCLOAK_HEALTHCHECK_START_PERIOD}
+
   host:
     build:
       context: .
@@ -77,6 +127,11 @@ services:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT}
       ASPNETCORE_HTTP_PORTS: ${HOST_CONTAINER_PORT}
       ConnectionStrings__Default: *orderflow-connection
+      Identity__MetadataAddress: http://keycloak:8080/realms/orderflow/.well-known/openid-configuration
+      # The network between the containers has no TLS.
+      Identity__RequireHttpsMetadata: "false"
+      KeycloakAdmin__BaseAddress: http://keycloak:8080/
+      KeycloakAdmin__ClientSecret: ${KEYCLOAK_USER_ADMIN_SECRET}
       TZ: ${SERVER_TIMEZONE}
     mem_limit: ${HOST_MEM_LIMIT}
     depends_on:
@@ -84,6 +139,8 @@ services:
         condition: service_healthy
       migrator:
         condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "curl --fail --silent --show-error http://localhost:$${ASPNETCORE_HTTP_PORTS}/health || exit 1"]
       interval: ${HEALTHCHECK_INTERVAL}
