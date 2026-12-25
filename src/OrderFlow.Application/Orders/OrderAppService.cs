@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using OrderFlow.Application.Contracts.Orders;
 using OrderFlow.Application.Contracts.Orders.Dtos;
 using OrderFlow.Application.Customers;
+using OrderFlow.Application.Logging;
 using OrderFlow.Application.Paging;
 using OrderFlow.Application.Validation;
 using OrderFlow.Domain.Catalog;
@@ -19,7 +20,7 @@ using OrderFlow.Domain.Shared.Orders;
 namespace OrderFlow.Application.Orders;
 
 /// <summary>The use cases of orders.</summary>
-public sealed partial class OrderAppService(
+public sealed class OrderAppService(
     OrderManager orderManager,
     StockManager stockManager,
     IOrderRepository orderRepository,
@@ -41,7 +42,7 @@ public sealed partial class OrderAppService(
         createValidator.Validate(input);
 
         var customerId = await currentCustomerReader.GetIdAsync(cancellationToken).ConfigureAwait(false);
-        LogCreating(logger, customerId, input.Items!.Count);
+        logger.CreatingOrder(customerId, input.Items!.Count);
 
         var lines = await orderLineReader.ReadAsync(input.Items, input.Currency, cancellationToken).ConfigureAwait(false);
         var address = InputCheck.ToAddress(input.DeliveryAddress, nameof(input.DeliveryAddress));
@@ -55,7 +56,7 @@ public sealed partial class OrderAppService(
 
         await orderRepository.InsertAsync(order, cancellationToken).ConfigureAwait(false);
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        LogCreated(logger, order.Id, order.OrderNumber, customerId, order.TotalAmount, order.Currency, order.Source);
+        logger.OrderCreated(order.Id, order.OrderNumber, customerId, order.TotalAmount, order.Currency);
 
         return mapper.Map<OrderDto>(order);
     }
@@ -65,7 +66,7 @@ public sealed partial class OrderAppService(
     {
         var query = (await QueryMineAsync(cancellationToken).ConfigureAwait(false)).Where(order => order.Id == id);
 
-        return await ReadAsync<OrderDto>(query, id, cancellationToken).ConfigureAwait(false);
+        return await ReadAsync<OrderDto>(query, id.ToString(), nameof(GetMineAsync), cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -76,12 +77,12 @@ public sealed partial class OrderAppService(
 
         var query = await QueryMineAsync(cancellationToken).ConfigureAwait(false);
 
-        return await pagedQueryReader.ReadAsync<Order, OrderListItemDto>(Sort(query, input), input, cancellationToken).ConfigureAwait(false);
+        return await ListAsync<OrderListItemDto>(query, input, nameof(GetMyListAsync), cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     public Task<OrderAdminDto> GetAsync(Guid id, CancellationToken cancellationToken = default) =>
-        ReadAsync<OrderAdminDto>(orderRepository.GetQueryable().Where(order => order.Id == id), id, cancellationToken);
+        ReadAsync<OrderAdminDto>(orderRepository.GetQueryable().Where(order => order.Id == id), id.ToString(), nameof(GetAsync), cancellationToken);
 
     /// <inheritdoc />
     /// <remarks>Index: <see cref="Domain.Shared.Persistence.IndexNames.Orders.UniqueOrderNumber"/>.</remarks>
@@ -90,7 +91,7 @@ public sealed partial class OrderAppService(
         var number = Check.Text(orderNumber, nameof(orderNumber), OrderConstants.OrderNumberMaxLength, OrdersMessageKeys.FieldRequired, OrdersMessageKeys.FieldTooLong);
         var query = orderRepository.GetQueryable().Where(new OrderByNumberSpecification(number).ToExpression());
 
-        return ReadAsync<OrderAdminDto>(query, number, cancellationToken);
+        return ReadAsync<OrderAdminDto>(query, number, nameof(GetByNumberAsync), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -116,7 +117,7 @@ public sealed partial class OrderAppService(
             query = query.Where(new OrdersInStatusSpecification(status).ToExpression());
         }
 
-        return pagedQueryReader.ReadAsync<Order, OrderListItemAdminDto>(Sort(query, input), input, cancellationToken);
+        return ListAsync<OrderListItemAdminDto>(query, input, nameof(GetListAsync), cancellationToken);
     }
 
     /// <summary>The id makes the order unique. It runs against the time, as the rows of a descending index do.</summary>
@@ -135,14 +136,25 @@ public sealed partial class OrderAppService(
         return orderRepository.GetQueryable().Where(new OrdersOfCustomerSpecification(customerId).ToExpression());
     }
 
-    private async Task<TDto> ReadAsync<TDto>(IQueryable<Order> query, object key, CancellationToken cancellationToken)
-        where TDto : class =>
-        await queryableExecuter.FirstOrDefaultAsync(query.ProjectToType<TDto>(mapper.Config), cancellationToken).ConfigureAwait(false)
+    private async Task<TDto> ReadAsync<TDto>(IQueryable<Order> query, string key, string useCase, CancellationToken cancellationToken)
+        where TDto : class
+    {
+        logger.ReadingOrder(useCase, key);
+
+        var order = await queryableExecuter.FirstOrDefaultAsync(query.ProjectToType<TDto>(mapper.Config), cancellationToken).ConfigureAwait(false)
             ?? throw new ErrorException(ErrorCode.NotFound, OrdersMessageKeys.OrderNotFound, key);
+        logger.OrderRead(useCase, key);
 
-    [LoggerMessage(Level = LogLevel.Debug, Message = "Creating an order of {ItemCount} items for customer {CustomerId}")]
-    private static partial void LogCreating(ILogger logger, Guid customerId, int itemCount);
+        return order;
+    }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Order {OrderId} ({OrderNumber}) created and confirmed for customer {CustomerId}: {TotalAmount} {Currency}, source {Source}")]
-    private static partial void LogCreated(ILogger logger, Guid orderId, string orderNumber, Guid customerId, decimal totalAmount, string currency, RequestSource source);
+    private async Task<PagedResultDto<TDto>> ListAsync<TDto>(IQueryable<Order> query, GetMyOrdersDto input, string useCase, CancellationToken cancellationToken)
+    {
+        logger.ListingOrders(useCase);
+
+        var page = await pagedQueryReader.ReadAsync<Order, TDto>(Sort(query, input), input, cancellationToken).ConfigureAwait(false);
+        logger.OrdersListed(useCase, page.Items.Count, page.TotalCount);
+
+        return page;
+    }
 }

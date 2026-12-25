@@ -7,6 +7,7 @@ using MapsterMapper;
 using Microsoft.Extensions.Logging;
 using OrderFlow.Application.Contracts.Customers;
 using OrderFlow.Application.Contracts.Customers.Dtos;
+using OrderFlow.Application.Logging;
 using OrderFlow.Application.Paging;
 using OrderFlow.Application.Validation;
 using OrderFlow.Domain.Customers;
@@ -15,7 +16,7 @@ using OrderFlow.Domain.Shared.Customers;
 namespace OrderFlow.Application.Customers;
 
 /// <summary>The use cases of customers.</summary>
-public sealed partial class CustomerAppService(
+public sealed class CustomerAppService(
     CustomerManager customerManager,
     ICustomerRepository customerRepository,
     IUnitOfWork unitOfWork,
@@ -33,12 +34,13 @@ public sealed partial class CustomerAppService(
     {
         var userId = requestContext.GetRequiredUserId();
         registerValidator.Validate(input);
+        logger.RegisteringCustomer();
 
         var address = InputCheck.ToAddress(input.Address, nameof(input.Address));
         var customer = await customerManager.RegisterAsync(userId, input.Name, input.Email, address, cancellationToken).ConfigureAwait(false);
         await customerRepository.InsertAsync(customer, cancellationToken).ConfigureAwait(false);
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        LogRegistered(logger, customer.Id, userId);
+        logger.CustomerRegistered(customer.Id);
 
         return mapper.Map<CustomerDto>(customer);
     }
@@ -46,31 +48,39 @@ public sealed partial class CustomerAppService(
     /// <inheritdoc />
     public async Task<CustomerDto> GetMineAsync(CancellationToken cancellationToken = default)
     {
-        var query = currentCustomerReader.Query().ProjectToType<CustomerDto>(mapper.Config);
+        logger.ReadingOwnCustomer();
 
-        return await queryableExecuter.FirstOrDefaultAsync(query, cancellationToken).ConfigureAwait(false) ?? throw CurrentCustomerReader.NotRegistered();
+        var query = currentCustomerReader.Query().ProjectToType<CustomerDto>(mapper.Config);
+        var customer = await queryableExecuter.FirstOrDefaultAsync(query, cancellationToken).ConfigureAwait(false) ?? throw CurrentCustomerReader.NotRegistered();
+        logger.CustomerRead(customer.Id);
+
+        return customer;
     }
 
     /// <inheritdoc />
     public async Task<CustomerAdminDto> GetAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var query = customerRepository.GetQueryable().Where(customer => customer.Id == id).ProjectToType<CustomerAdminDto>(mapper.Config);
+        logger.ReadingCustomer(id);
 
-        return await queryableExecuter.FirstOrDefaultAsync(query, cancellationToken).ConfigureAwait(false)
+        var query = customerRepository.GetQueryable().Where(customer => customer.Id == id).ProjectToType<CustomerAdminDto>(mapper.Config);
+        var customer = await queryableExecuter.FirstOrDefaultAsync(query, cancellationToken).ConfigureAwait(false)
             ?? throw new ErrorException(ErrorCode.NotFound, CustomersMessageKeys.CustomerNotFound, id);
+        logger.CustomerRead(id);
+
+        return customer;
     }
 
     /// <inheritdoc />
     /// <remarks>Index: <see cref="Domain.Shared.Persistence.IndexNames.Customers.UniqueEmail"/>.</remarks>
-    public Task<PagedResultDto<CustomerAdminDto>> GetListAsync(PagedRequestDto input, CancellationToken cancellationToken = default)
+    public async Task<PagedResultDto<CustomerAdminDto>> GetListAsync(PagedRequestDto input, CancellationToken cancellationToken = default)
     {
         pageValidator.Validate(input);
+        logger.ListingCustomers();
 
-        return pagedQueryReader.ReadAsync<Customer, CustomerAdminDto>(
-            customerRepository.GetQueryable().OrderBy(customer => customer.Email), input, cancellationToken);
+        var page = await pagedQueryReader.ReadAsync<Customer, CustomerAdminDto>(
+            customerRepository.GetQueryable().OrderBy(customer => customer.Email), input, cancellationToken).ConfigureAwait(false);
+        logger.CustomersListed(page.Items.Count, page.TotalCount);
+
+        return page;
     }
-
-    // Ids only: a name, an email or an address never reaches the logs.
-    [LoggerMessage(Level = LogLevel.Information, Message = "Customer {CustomerId} registered for user {UserId}")]
-    private static partial void LogRegistered(ILogger logger, Guid customerId, Guid userId);
 }

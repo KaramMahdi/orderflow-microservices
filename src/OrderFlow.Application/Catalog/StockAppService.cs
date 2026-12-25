@@ -5,6 +5,7 @@ using MapsterMapper;
 using Microsoft.Extensions.Logging;
 using OrderFlow.Application.Contracts.Catalog;
 using OrderFlow.Application.Contracts.Catalog.Dtos;
+using OrderFlow.Application.Logging;
 using OrderFlow.Application.Validation;
 using OrderFlow.Domain.Catalog;
 using OrderFlow.Domain.Shared.Catalog;
@@ -12,7 +13,7 @@ using OrderFlow.Domain.Shared.Catalog;
 namespace OrderFlow.Application.Catalog;
 
 /// <summary>The use cases of the stock of a product.</summary>
-public sealed partial class StockAppService(
+public sealed class StockAppService(
     StockManager stockManager,
     IStockItemRepository stockItemRepository,
     IProductRepository productRepository,
@@ -27,6 +28,7 @@ public sealed partial class StockAppService(
     public async Task<StockItemAdminDto> CreateAsync(CreateStockItemDto input, CancellationToken cancellationToken = default)
     {
         createValidator.Validate(input);
+        logger.CreatingStock(input.ProductId);
 
         var product = productRepository.GetQueryable().Where(product => product.Id == input.ProductId);
 
@@ -38,7 +40,7 @@ public sealed partial class StockAppService(
         var stockItem = await stockManager.CreateAsync(input.ProductId, input.OnHand, cancellationToken).ConfigureAwait(false);
         await stockItemRepository.InsertAsync(stockItem, cancellationToken).ConfigureAwait(false);
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        LogCreated(logger, stockItem.ProductId, stockItem.OnHand);
+        logger.StockCreated(stockItem.ProductId, stockItem.OnHand);
 
         return mapper.Map<StockItemAdminDto>(stockItem);
     }
@@ -47,6 +49,7 @@ public sealed partial class StockAppService(
     public async Task<StockItemAdminDto> AdjustOnHandAsync(Guid productId, AdjustStockDto input, CancellationToken cancellationToken = default)
     {
         adjustValidator.Validate(input);
+        logger.AdjustingStock(productId);
 
         var idQuery = OfProduct(productId).Select(item => (Guid?)item.Id);
         var id = await queryableExecuter.FirstOrDefaultAsync(idQuery, cancellationToken).ConfigureAwait(false) ?? throw NotFound(productId);
@@ -55,7 +58,7 @@ public sealed partial class StockAppService(
 
         stockItem.AdjustOnHand(input.OnHand);
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        LogAdjusted(logger, productId, previous, stockItem.OnHand, stockItem.Reserved);
+        logger.StockAdjusted(productId, previous, stockItem.OnHand, stockItem.Reserved);
 
         return mapper.Map<StockItemAdminDto>(stockItem);
     }
@@ -63,9 +66,13 @@ public sealed partial class StockAppService(
     /// <inheritdoc />
     public async Task<StockItemAdminDto> GetByProductAsync(Guid productId, CancellationToken cancellationToken = default)
     {
-        var query = OfProduct(productId).ProjectToType<StockItemAdminDto>(mapper.Config);
+        logger.ReadingStock(productId);
 
-        return await queryableExecuter.FirstOrDefaultAsync(query, cancellationToken).ConfigureAwait(false) ?? throw NotFound(productId);
+        var query = OfProduct(productId).ProjectToType<StockItemAdminDto>(mapper.Config);
+        var stockItem = await queryableExecuter.FirstOrDefaultAsync(query, cancellationToken).ConfigureAwait(false) ?? throw NotFound(productId);
+        logger.StockRead(productId);
+
+        return stockItem;
     }
 
     /// <summary>Index: <see cref="Domain.Shared.Persistence.IndexNames.StockItems.UniqueProduct"/>.</summary>
@@ -73,10 +80,4 @@ public sealed partial class StockAppService(
         stockItemRepository.GetQueryable().Where(stockItem => stockItem.ProductId == productId);
 
     private static ErrorException NotFound(Guid productId) => new(ErrorCode.NotFound, CatalogMessageKeys.StockItemNotFound, productId);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Stock of product {ProductId} created with {OnHand} on hand")]
-    private static partial void LogCreated(ILogger logger, Guid productId, int onHand);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Stock of product {ProductId} adjusted from {PreviousOnHand} to {OnHand} on hand, {Reserved} reserved")]
-    private static partial void LogAdjusted(ILogger logger, Guid productId, int previousOnHand, int onHand, int reserved);
 }

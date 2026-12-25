@@ -6,6 +6,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Shared.AspNetCore.Logging;
 
 namespace Shared.AspNetCore.ErrorHandling;
 
@@ -17,7 +18,7 @@ namespace Shared.AspNetCore.ErrorHandling;
 /// <param name="scopeFactory">Creates a scope of its own: the services of the failed request may be unusable.</param>
 /// <param name="options">The limits.</param>
 /// <param name="logger">The logger.</param>
-internal sealed partial class ErrorMessageReader(
+internal sealed class ErrorMessageReader(
     IServiceScopeFactory scopeFactory,
     IOptions<ErrorHandlingOptions> options,
     ILogger<ErrorMessageReader> logger) : IDisposable
@@ -60,7 +61,7 @@ internal sealed partial class ErrorMessageReader(
             }
             else if (text is null)
             {
-                LogMissing(id.Key.Module, id.Key.List, id.Key.Name, id.Language);
+                logger.TranslationMissing(id.Key.Module, id.Key.List, id.Key.Name, id.Language);
             }
 
             if (text is not null && TryFormat(id, text, args, out var message))
@@ -98,7 +99,7 @@ internal sealed partial class ErrorMessageReader(
         }
         catch (Exception exception)
         {
-            LogNotLoaded(exception, id.Key.Module, id.Key.Name, id.Language);
+            logger.TranslationNotLoaded(exception, id.Key.Module, id.Key.Name, id.Language);
 
             return (false, null);
         }
@@ -115,21 +116,12 @@ internal sealed partial class ErrorMessageReader(
         }
         catch (FormatException exception)
         {
-            LogWrongPlaceholders(exception, id.Key.Module, id.Key.Name, id.Language, args.Count);
+            logger.TranslationPlaceholdersWrong(exception, id.Key.Module, id.Key.Name, id.Language, args.Count);
             message = null;
 
             return false;
         }
     }
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The translation {Module}.{List}.{Name} is missing in {Language}")]
-    private partial void LogMissing(string module, string? list, string name, string language);
-
-    [LoggerMessage(Level = LogLevel.Error, Message = "The translation {Module}.{Name} in {Language} could not be loaded; the last text in memory is used")]
-    private partial void LogNotLoaded(Exception exception, string module, string name, string language);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The placeholders of the translation {Module}.{Name} in {Language} do not match the {ArgumentCount} values of the error")]
-    private partial void LogWrongPlaceholders(Exception exception, string module, string name, string language, int argumentCount);
 
     private sealed record TextId(MessageKey Key, string Language);
 }

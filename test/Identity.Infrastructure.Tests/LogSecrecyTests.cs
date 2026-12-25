@@ -55,7 +55,9 @@ public sealed partial class LogSecrecyTests(KeycloakFixture keycloak)
 
         var log = await keycloak.ReadLogAsync();
 
-        Assert.Contains("LOGIN_ERROR", log, StringComparison.Ordinal);
+        // Both logins are there, with the id of the user (ADR-0025).
+        Assert.Matches($"type=\"LOGIN\".*userId=\"{user.Id}\"", log);
+        Assert.Matches($"type=\"LOGIN_ERROR\".*userId=\"{user.Id}\"", log);
         AssertNothingSecret(log, user);
         Assert.DoesNotContain(wrong.Password, log, StringComparison.Ordinal);
     }

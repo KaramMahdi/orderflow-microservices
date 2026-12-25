@@ -11,17 +11,17 @@ Last updated: 2026-12-25
 | | |
 |---|---|
 | Phase | 1, modular monolith |
-| Last finished milestone | 9, Swagger (pushed, for its pull request) |
-| Current milestone | None. 10, logging, is not started |
+| Last finished milestone | 10, logging (pushed, for its pull request) |
+| Current milestone | None. 11, Hangfire, is not started |
 | In progress | Nothing |
-| Next step | Karam reviews and merges the pull request of Milestone 9, then sends the Milestone 10 prompt |
+| Next step | Karam reviews and merges the pull request of Milestone 10, then sends the Milestone 11 prompt |
 
 ## Branches
 
 | Role | Branch | State |
 |------|--------|-------|
-| Working branch | `phase-1-modular-monolith-Milestone9` | Created from `b809951`. One commit, Milestone 9. Pushed |
-| Base branch (milestone pull requests go here) | `phase-1-modular-monolith` | `b809951`, Milestone 8 |
+| Working branch | `phase-1-modular-monolith-Milestone10` | Created from `b3407b1`. One commit, Milestone 10. Pushed |
+| Base branch (milestone pull requests go here) | `phase-1-modular-monolith` | `b3407b1`, Milestone 9 |
 | Default branch (GitHub HEAD) | `main` | `6194c07`, Phase 0. Receives one pull request when Phase 1 ends (ADR-0019) |
 
 Milestone pull requests are squash-merged. Start each milestone branch from the updated base branch, never
@@ -37,8 +37,8 @@ from the previous milestone branch, or the next pull request conflicts.
 - [x] 6. Application: services, DTOs, Mapster, validators, paging (pull request 5)
 - [x] 7. Identity: Keycloak in Compose, realm file with clients, roles and test users, token validation, policies, the service and the adapter that manage users and roles, ADR-0025 (pull request 6)
 - [x] 8. Host and thin controllers (also users and roles, ADR-0025): error handler, CorrelationId, request context, rate limiting (pull request 7)
-- [x] 9. Swagger with the Authorize button, on Keycloak (pull request not merged yet)
-- [ ] 10. Logging: Serilog, `[LoggerMessage]`, request logging
+- [x] 9. Swagger with the Authorize button, on Keycloak (pull request 8)
+- [x] 10. Logging: Serilog, `[LoggerMessage]`, request logging, Audit category (pull request not merged yet)
 - [ ] 11. Hangfire: server, internal dashboard, stock expiry job, stale files job
 - [ ] 12. Stock reservation: the conditional UPDATE and the last-unit concurrency test
 - [ ] 13. Files module: upload, scan, download, ClamAV
@@ -65,6 +65,10 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 - **Milestone 9** (Karam, 2026-12-25), all built: every XML comment is written and CS1591 is not suppressed (ADR-0015);
   the Authorize button signs in through Keycloak, and the test users stay in the realm file (ADR-0025); enums stay
   numbers in the JSON, and the OpenAPI document has their names (ADR-0021).
+- **Milestone 10** (Karam, 2026-12-25), all built: every `ErrorException` below 500 is a Warning, a bare 401 is
+  Information and a bare 404 is Debug (ADR-0021); the logins are in the log of Keycloak, and our host writes refused
+  tokens and denied permissions to the category `Audit` (ADR-0025); the host keeps 31 log files of at most 100 MB.
+  R-022 stays Open for Phase 5.
 - **Orders and payments** (Karam, 2026-12-25): an order has no maximum number of items, and it has one payment
   (ADR-0001). Built after the Milestone 6 commit.
 - **The seed only adds missing texts** and never changes an existing row (Karam, 2026-12-24, ADR-0021).
@@ -82,7 +86,7 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 | Pin the SDK in `global.json`? The machine has SDK 11, CI uses 10.0.x | Not set |
 | CI runs twice for a push with an open pull request (`phase-*` also matches milestone branches). Change it? | Not set |
 | Make "Build and test" a required status check on GitHub? | Not set |
-| Delete the merged branches of Milestones 1, 3, 5, 6, 7 and 8? | Not set |
+| Delete the merged branches of Milestones 1, 3, 5, 6, 7, 8 and 9? | Not set |
 | How does a production realm leave out the test users? | Phase 5 |
 | Does Phase 4 still build our own Identity service, when Keycloak does the work? | Phase 4 |
 | Record the "minimal CI before Phase 5" exception in the phase README? | Milestone 17 |
@@ -105,10 +109,17 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
   `AuthorizationMatrixTests` fail for it.
 - Every user has the role Customer (default role of the realm), so a real administrator passes the Customer policies too:
   `GET /api/orders/mine` answers 404 (not registered as a customer), not 403.
-- The source is in the logs of failures, refused requests and new orders. "Every log line" (ADR-0013) needs Milestone 10.
+- The migrator logs with the default console logger, not with Serilog: the prompt of Milestone 10 speaks of the host.
+- The logs that Docker itself keeps of every container have no size limit yet (Milestone 15).
+- A line that ASP.NET Core or EF Core writes before the first middleware or after the last one has no correlation id
+  ("Request starting", "Request finished", the end of a connection at Debug). The levels of the host leave them out.
+- At the level Information, the category `Microsoft.AspNetCore.Hosting` logs the query string, which can hold what a user
+  typed. Keep it at Warning.
+- The logins are only in the log of the Keycloak container, with user name and IP address. They are not in our log file.
 - Notifications and file records have services but no controller: the plan gives them one in Phase 3 and Milestone 13.
 - Anyone can read an inactive product by its id: `IProductAppService.GetAsync` returns it on purpose.
-- When two requests write the same unique value at once, the logged SQL error holds that value, for example an email (R-023).
+- A duplicate value is no longer logged. Another database error is logged as a 500 with its exception, whose text can
+  hold a value (R-023).
 - No service collects or refunds a payment (Milestone 14), uploads a file or sets a product image (Milestone 13),
   or sends a notification.
 - The realm file also brings the test users, one of them an Admin, to any environment that imports it (ADR-0025).
@@ -119,16 +130,19 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 
 ## Last verified
 
-2026-12-25, Milestone 9: Release build with 0 warnings; 875 tests passed, 282 of them on the real host. Seven faults put
-into the Swagger code on purpose were each caught by a test, and a removed XML comment broke the Release build (CS1591).
-Compose in a separate project, from an empty volume: the migrator exited with 0, Keycloak and the host were healthy. In a
-real browser, Swagger signed in through Keycloak: `GET /api/orders` answered 401 without a token, 200 for `test-admin` and
-403 for `test-customer`. No container log, no document and no page of Swagger held a password, a secret or a token. Memory:
-Keycloak 659 MB of 1 GB, SQL Server 764 MB of 2 GB, host 156 MB of 512 MB. **Not proven:** the image of the host as its
-Dockerfile builds it. The restore from nuget.org hung again, so that image was built from a copy of the Dockerfile that
-restores the same packages from a local folder. The image of the migrator was built as it is. Karam's local environment
-still has the Milestone 7 images.
-Earlier: a customer ordered and paid in Compose, and a second order got 429 (Milestone 8). A second run of the migrator
+2026-12-25, Milestone 10: Release build with 0 warnings; 903 tests passed, 303 of them on the real host. Six faults put
+into a copy of the code on purpose (a stack trace below 500, a wrong level, two events outside `Audit`, a token in the log,
+error lines without the correlation id) were each caught by a test. Compose
+in a separate project, from an empty volume, with images built by their own Dockerfiles: the migrator exited with 0,
+Keycloak and the host were healthy. The host wrote the same lines to the console and to the file on the volume, as a user
+that is not root, and the file was still there after the container was created again. Real requests (a wrong password, two
+logins, a refused token, 403, 404, 409, 429, a new customer, a new order) had their correlation id, user and source on
+every line. No container log held a password, a secret, a token, an email, a street or a search text. Memory: Keycloak
+668 MB of 1 GB, SQL Server 812 MB of 2 GB, host 117 MB of 512 MB. **Not proven:** the change to a new file at midnight or at
+100 MB, and the deletion after 31 files; that is the work of Serilog. The tags `orderflow-host:local` and
+`orderflow-migrator:local` now hold Milestone 10, but Karam's own containers are still the ones of Milestone 7.
+Earlier: in a real browser, Swagger signed in through Keycloak (Milestone 9).
+A customer ordered and paid in Compose, and a second order got 429 (Milestone 8). A second run of the migrator
 added nothing (Milestone 6). With a wrong connection string the migrator exited with 1 and the host did not start
 (Milestone 5).
 
@@ -157,6 +171,13 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
+- 2026-12-25: Milestone 10 branch pushed, to open its pull request to `phase-1-modular-monolith`.
+- 2026-12-25: Milestone 10 part B: tests for the correlation id, logins, 500 and Audit, the review of every log call, and the commit.
+- 2026-12-25: Karam approved Milestone 10 part A.
+- 2026-12-25: Milestone 10 part A built: Serilog to console and file, `[LoggerMessage]` classes, Audit category.
+- 2026-12-25: Karam decided the error levels, where the logins are logged and the retention of the log files.
+- 2026-12-25: branch `phase-1-modular-monolith-Milestone10` created from `b3407b1`.
+- 2026-12-25: pull request 8 (Milestone 9) merged into `phase-1-modular-monolith`, both CI checks green.
 - 2026-12-25: Milestone 9 branch pushed, to open its pull request to `phase-1-modular-monolith`.
 - 2026-12-25: Milestone 9 part B: tests for the document, the login, the source Api and secrets, the README section, and the commit.
 - 2026-12-25: Milestone 9 part A built: OpenAPI document, Swagger UI, sign-in through Keycloak, errors, enum names.
@@ -165,10 +186,3 @@ Newest first, one line per event. Keep the last 15; older history is in Git.
 - 2026-12-25: pull request 7 (Milestone 8) merged into `phase-1-modular-monolith`, both CI checks green.
 - 2026-12-25: Milestone 8 branch pushed and pull request 7 opened to `phase-1-modular-monolith`.
 - 2026-12-25: Milestone 8 part B: 500 without details, languages, authorization matrix, controllers without logic, and the commit.
-- 2026-12-25: Milestone 8 part A built: error handler, message fallbacks, request context, rate limiting, five controllers.
-- 2026-12-25: branch `phase-1-modular-monolith-Milestone8` created from `306df6a`.
-- 2026-12-25: pull request 6 (Milestone 7) merged into `phase-1-modular-monolith`, both CI checks green.
-- 2026-12-25: Milestone 7 branch pushed, to open its pull request to `phase-1-modular-monolith`.
-- 2026-12-25: Karam's local environment runs Milestone 7: Keycloak added to the existing volume.
-- 2026-12-25: Milestone 7 part B: test users per role, tests for login, tampered, expired and foreign tokens, hashes and logs, and the commit.
-- 2026-12-25: Karam decided that administrators cannot disable themselves or remove their own role Admin (ADR-0025); built.

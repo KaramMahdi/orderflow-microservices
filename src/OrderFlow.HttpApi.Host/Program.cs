@@ -7,11 +7,13 @@ using Shared.AspNetCore.Authentication;
 using Shared.AspNetCore.Constants;
 using Shared.AspNetCore.Context;
 using Shared.AspNetCore.ErrorHandling;
+using Shared.AspNetCore.Logging;
 using Shared.AspNetCore.OpenApi;
 using Shared.AspNetCore.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddSharedLogging(builder.Configuration);
 builder.Services.AddRequestContext();
 builder.Services.AddSharedErrorHandling(builder.Configuration);
 builder.Services.AddOrderFlowAuthentication(builder.Configuration);
@@ -31,8 +33,10 @@ builder.Services.AddHealthChecks().AddCheck<SqlServerHealthCheck>(SqlServerHealt
 
 var app = builder.Build();
 
-// The order matters: the context names the language and the correlation id of an error, and the limiter counts per user.
+// The order matters: the context names the language and the correlation id of an error, the request log sees the status
+// after the error handling, and the limiter counts per user.
 app.UseRequestContext();
+app.UseSharedRequestLogging();
 app.UseSharedErrorHandling();
 app.UseSharedSwagger();
 app.UseAuthentication();

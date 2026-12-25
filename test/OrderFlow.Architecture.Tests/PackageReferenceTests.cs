@@ -56,6 +56,18 @@ public sealed class PackageReferenceTests
             $"{project} references Mapster without {ProjectNames.Application}."));
     }
 
+    /// <summary>All other code logs through ILogger, so the library can change in one project.</summary>
+    [Fact]
+    public void OnlySharedAspNetCoreBringsSerilog()
+    {
+        var projects = Solution.All
+            .Where(project => MatchingPackages(project.Name, [ForbiddenDependencies.SerilogPackage]).Length > 0)
+            .Select(project => project.Name)
+            .Order();
+
+        Assert.Equal([ProjectNames.HttpApiHost, ProjectNames.SharedAspNetCore], projects);
+    }
+
     private static string[] MatchingPackages(string project, IEnumerable<string> forbiddenPrefixes) =>
         Solution[project].ResolvedPackages
             .Where(package => forbiddenPrefixes.Any(prefix => IsSameOrBelow(package, prefix)))

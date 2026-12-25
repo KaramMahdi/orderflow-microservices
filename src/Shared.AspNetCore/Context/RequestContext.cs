@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Domain.Shared.Layer.Constants;
 using Domain.Shared.Layer.Context;
 using Domain.Shared.Layer.Localization;
@@ -15,6 +16,7 @@ namespace Shared.AspNetCore.Context;
 internal sealed class RequestContext(IOptions<IdentityOptions> identityOptions) : IRequestContext
 {
     private HttpContext? _httpContext;
+    private ClaimsPrincipal? _lastUser;
 
     /// <inheritdoc />
     public string CorrelationId { get; private set; } = Guid.CreateVersion7().ToString();
@@ -45,5 +47,15 @@ internal sealed class RequestContext(IOptions<IdentityOptions> identityOptions) 
         Language = RequestLanguage.Read(httpContext.Request);
     }
 
-    private string? FindClaim(string name) => _httpContext?.User.FindFirst(name)?.Value;
+    /// <summary>
+    /// Lets go of the request at its end and keeps the user. Work that is still running can write to the log, and ASP.NET
+    /// Core gives the same HttpContext to the next request, with another user.
+    /// </summary>
+    public void Release()
+    {
+        _lastUser = _httpContext?.User;
+        _httpContext = null;
+    }
+
+    private string? FindClaim(string name) => (_httpContext?.User ?? _lastUser)?.FindFirst(name)?.Value;
 }

@@ -1,16 +1,18 @@
 using Domain.Shared.Layer.Constants;
 using Domain.Shared.Layer.Context;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Shared.AspNetCore.Logging;
 
 namespace Shared.AspNetCore.Authentication;
 
 /// <summary>Registers the validation of the access tokens and the policies. Every host uses the same rules.</summary>
-public static partial class ServiceCollectionExtensions
+public static class ServiceCollectionExtensions
 {
     /// <summary>Adds the bearer authentication and the authorization policies (ADR-0025).</summary>
     /// <param name="services">The services.</param>
@@ -48,7 +50,7 @@ public static partial class ServiceCollectionExtensions
         bearer.TokenValidationParameters.ClockSkew = identity.ClockSkew;
         bearer.TokenValidationParameters.NameClaimType = ClaimNames.Subject;
         bearer.TokenValidationParameters.RoleClaimType = ClaimNames.Roles;
-        bearer.Events = new JwtBearerEvents { OnTokenValidated = RejectUnknownClient };
+        bearer.Events = new JwtBearerEvents { OnTokenValidated = RejectUnknownClient, OnAuthenticationFailed = AuditRefusedToken };
     }
 
     /// <summary>The realm can hold clients that are not apps of OrderFlow, so a valid signature is not enough.</summary>
@@ -59,13 +61,21 @@ public static partial class ServiceCollectionExtensions
 
         if (services.GetRequiredService<IOptions<IdentityOptions>>().Value.GetSource(clientId) == RequestSource.Unknown)
         {
-            LogUnknownClient(services.GetRequiredService<ILogger<IdentityOptions>>(), clientId);
+            AuditLoggerOf(context.HttpContext).ClientRefused(clientId);
             context.Fail("The client of the token is not allowed.");
         }
 
         return Task.CompletedTask;
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Rejected a valid token of the client {ClientId}, which is not allowed")]
-    private static partial void LogUnknownClient(ILogger logger, string? clientId);
+    /// <summary>Called for a token that is expired, forged or not for this API. A call without a token is no failed sign-in.</summary>
+    private static Task AuditRefusedToken(AuthenticationFailedContext context)
+    {
+        AuditLoggerOf(context.HttpContext).TokenRefused(context.Exception.GetType().Name);
+
+        return Task.CompletedTask;
+    }
+
+    private static ILogger AuditLoggerOf(HttpContext httpContext) =>
+        httpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(LogCategories.Audit);
 }

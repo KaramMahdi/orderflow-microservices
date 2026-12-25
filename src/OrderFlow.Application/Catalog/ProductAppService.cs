@@ -6,6 +6,7 @@ using MapsterMapper;
 using Microsoft.Extensions.Logging;
 using OrderFlow.Application.Contracts.Catalog;
 using OrderFlow.Application.Contracts.Catalog.Dtos;
+using OrderFlow.Application.Logging;
 using OrderFlow.Application.Paging;
 using OrderFlow.Application.Validation;
 using OrderFlow.Domain.Catalog;
@@ -15,7 +16,7 @@ using OrderFlow.Domain.Shared.Catalog;
 namespace OrderFlow.Application.Catalog;
 
 /// <summary>The use cases of products and their prices.</summary>
-public sealed partial class ProductAppService(
+public sealed class ProductAppService(
     ProductManager productManager,
     IProductRepository productRepository,
     IUnitOfWork unitOfWork,
@@ -34,6 +35,7 @@ public sealed partial class ProductAppService(
     public async Task<ProductAdminDto> CreateAsync(CreateProductDto input, CancellationToken cancellationToken = default)
     {
         createValidator.Validate(input);
+        logger.CreatingProduct(input.CategoryId);
 
         var product = await productManager.CreateAsync(input.Sku, input.Name, input.CategoryId, cancellationToken).ConfigureAwait(false);
 
@@ -44,7 +46,7 @@ public sealed partial class ProductAppService(
 
         await productRepository.InsertAsync(product, cancellationToken).ConfigureAwait(false);
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        LogCreated(logger, product.Id, product.Sku.Value, product.Prices.Count);
+        logger.ProductCreated(product.Id, product.Sku.Value, product.Prices.Count);
 
         return mapper.Map<ProductAdminDto>(product);
     }
@@ -74,10 +76,12 @@ public sealed partial class ProductAppService(
         ChangeAsync(id, product => product.Deactivate(), nameof(DeactivateAsync), cancellationToken);
 
     /// <inheritdoc />
-    public Task<ProductDto> GetAsync(Guid id, CancellationToken cancellationToken = default) => ReadAsync<ProductDto>(id, cancellationToken);
+    public Task<ProductDto> GetAsync(Guid id, CancellationToken cancellationToken = default) =>
+        ReadAsync<ProductDto>(id, nameof(GetAsync), cancellationToken);
 
     /// <inheritdoc />
-    public Task<ProductAdminDto> GetForAdminAsync(Guid id, CancellationToken cancellationToken = default) => ReadAsync<ProductAdminDto>(id, cancellationToken);
+    public Task<ProductAdminDto> GetForAdminAsync(Guid id, CancellationToken cancellationToken = default) =>
+        ReadAsync<ProductAdminDto>(id, nameof(GetForAdminAsync), cancellationToken);
 
     /// <inheritdoc />
     /// <remarks>Index: <see cref="Domain.Shared.Persistence.IndexNames.Products.ActiveByCategoryName"/>.</remarks>
@@ -90,7 +94,7 @@ public sealed partial class ProductAppService(
             .OrderBy(product => product.Name)
             .ThenBy(product => product.Id);
 
-        return pagedQueryReader.ReadAsync<Product, ProductListItemDto>(query, input, cancellationToken);
+        return ListAsync<ProductListItemDto>(query, input, nameof(GetListAsync), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -105,7 +109,7 @@ public sealed partial class ProductAppService(
             .OrderBy(product => product.NormalizedName)
             .ThenBy(product => product.Id);
 
-        return pagedQueryReader.ReadAsync<Product, ProductListItemDto>(query, input, cancellationToken);
+        return ListAsync<ProductListItemDto>(query, input, nameof(SearchAsync), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -114,34 +118,44 @@ public sealed partial class ProductAppService(
     {
         pageValidator.Validate(input);
 
-        return pagedQueryReader.ReadAsync<Product, ProductAdminDto>(
-            productRepository.GetQueryable().OrderBy(product => product.Sku), input, cancellationToken);
+        return ListAsync<ProductAdminDto>(
+            productRepository.GetQueryable().OrderBy(product => product.Sku), input, nameof(GetListForAdminAsync), cancellationToken);
     }
 
-    private async Task<TDto> ReadAsync<TDto>(Guid id, CancellationToken cancellationToken)
+    private async Task<PagedResultDto<TDto>> ListAsync<TDto>(IOrderedQueryable<Product> query, PagedRequestDto input, string useCase, CancellationToken cancellationToken)
+    {
+        logger.ListingProducts(useCase);
+
+        var page = await pagedQueryReader.ReadAsync<Product, TDto>(query, input, cancellationToken).ConfigureAwait(false);
+        logger.ProductsListed(useCase, page.Items.Count, page.TotalCount);
+
+        return page;
+    }
+
+    private async Task<TDto> ReadAsync<TDto>(Guid id, string useCase, CancellationToken cancellationToken)
         where TDto : class
     {
-        var query = productRepository.GetQueryable().Where(product => product.Id == id).ProjectToType<TDto>(mapper.Config);
+        logger.ReadingProduct(useCase, id);
 
-        return await queryableExecuter.FirstOrDefaultAsync(query, cancellationToken).ConfigureAwait(false) ?? throw NotFound(id);
+        var query = productRepository.GetQueryable().Where(product => product.Id == id).ProjectToType<TDto>(mapper.Config);
+        var product = await queryableExecuter.FirstOrDefaultAsync(query, cancellationToken).ConfigureAwait(false) ?? throw NotFound(id);
+        logger.ProductRead(useCase, id);
+
+        return product;
     }
 
     private async Task<ProductAdminDto> ChangeAsync(Guid id, Action<Product> change, string useCase, CancellationToken cancellationToken)
     {
+        logger.ChangingProduct(useCase, id);
+
         var product = await productRepository.FindAsync(id, cancellationToken).ConfigureAwait(false) ?? throw NotFound(id);
 
         change(product);
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        LogChanged(logger, product.Id, useCase);
+        logger.ProductChanged(useCase, product.Id);
 
         return mapper.Map<ProductAdminDto>(product);
     }
 
     private static ErrorException NotFound(Guid id) => new(ErrorCode.NotFound, CatalogMessageKeys.ProductNotFound, id);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Product {ProductId} created with the SKU {Sku} and {PriceCount} prices")]
-    private static partial void LogCreated(ILogger logger, Guid productId, string sku, int priceCount);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Product {ProductId} changed by {UseCase}")]
-    private static partial void LogChanged(ILogger logger, Guid productId, string useCase);
 }

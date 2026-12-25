@@ -31,6 +31,11 @@
     <PackageVersion Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
   </ItemGroup>
 
+  <!-- Logging of every host: Serilog with the Console and File sinks. The major version follows .NET. Used only by Shared.AspNetCore. -->
+  <ItemGroup>
+    <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
+  </ItemGroup>
+
   <!-- Object mapping. Used only by OrderFlow.Application (golden rule 6). -->
   <ItemGroup>
     <PackageVersion Include="Mapster" Version="10.0.16" />

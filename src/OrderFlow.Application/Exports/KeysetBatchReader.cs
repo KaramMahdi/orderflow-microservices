@@ -5,6 +5,7 @@ using Mapster;
 using MapsterMapper;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using OrderFlow.Application.Logging;
 
 namespace OrderFlow.Application.Exports;
 
@@ -17,7 +18,7 @@ namespace OrderFlow.Application.Exports;
 /// <param name="mapper">Holds the projections.</param>
 /// <param name="options">The batch size.</param>
 /// <param name="logger">The logger.</param>
-public sealed partial class KeysetBatchReader(
+public sealed class KeysetBatchReader(
     IAsyncQueryableExecuter queryableExecuter,
     IMapper mapper,
     IOptions<ExportOptions> options,
@@ -50,7 +51,7 @@ public sealed partial class KeysetBatchReader(
                 .ToListAsync(remaining.OrderBy(entityKey).Take(batchSize).ProjectToType<TDto>(mapper.Config), cancellationToken)
                 .ConfigureAwait(false);
 
-            LogBatchRead(logger, typeof(TDto).Name, batch.Count);
+            logger.ExportBatchRead(typeof(TDto).Name, batch.Count);
 
             if (batch.Count > 0)
             {
@@ -73,7 +74,4 @@ public sealed partial class KeysetBatchReader(
 
         return Expression.Lambda<Func<TEntity, bool>>(Expression.GreaterThan(comparison, Expression.Constant(0)), entityKey.Parameters);
     }
-
-    [LoggerMessage(Level = LogLevel.Debug, Message = "Read an export batch of {ItemCount} {ItemType}")]
-    private static partial void LogBatchRead(ILogger logger, string itemType, int itemCount);
 }

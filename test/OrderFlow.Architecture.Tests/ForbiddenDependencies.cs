@@ -12,6 +12,7 @@ internal static class ForbiddenDependencies
     public const string RabbitMqPackage = "RabbitMQ.Client";
     public const string AspNetCorePackage = "Microsoft.AspNetCore";
     public const string MapsterPackage = "Mapster";
+    public const string SerilogPackage = "Serilog";
 
     public const string AspNetCoreFramework = "Microsoft.AspNetCore.App";
 

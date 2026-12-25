@@ -6,6 +6,7 @@ using MapsterMapper;
 using Microsoft.Extensions.Logging;
 using OrderFlow.Application.Contracts.Catalog;
 using OrderFlow.Application.Contracts.Catalog.Dtos;
+using OrderFlow.Application.Logging;
 using OrderFlow.Application.Paging;
 using OrderFlow.Application.Validation;
 using OrderFlow.Domain.Catalog;
@@ -14,7 +15,7 @@ using OrderFlow.Domain.Shared.Catalog;
 namespace OrderFlow.Application.Catalog;
 
 /// <summary>The use cases of categories.</summary>
-public sealed partial class CategoryAppService(
+public sealed class CategoryAppService(
     CategoryManager categoryManager,
     ICategoryRepository categoryRepository,
     IUnitOfWork unitOfWork,
@@ -29,11 +30,12 @@ public sealed partial class CategoryAppService(
     public async Task<CategoryAdminDto> CreateAsync(CreateCategoryDto input, CancellationToken cancellationToken = default)
     {
         createValidator.Validate(input);
+        logger.CreatingCategory();
 
         var category = await categoryManager.CreateAsync(input.Name, cancellationToken).ConfigureAwait(false);
         await categoryRepository.InsertAsync(category, cancellationToken).ConfigureAwait(false);
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        LogCreated(logger, category.Id);
+        logger.CategoryCreated(category.Id);
 
         return mapper.Map<CategoryAdminDto>(category);
     }
@@ -41,22 +43,27 @@ public sealed partial class CategoryAppService(
     /// <inheritdoc />
     public async Task<CategoryDto> GetAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var query = categoryRepository.GetQueryable().Where(category => category.Id == id).ProjectToType<CategoryDto>(mapper.Config);
+        logger.ReadingCategory(id);
 
-        return await queryableExecuter.FirstOrDefaultAsync(query, cancellationToken).ConfigureAwait(false)
+        var query = categoryRepository.GetQueryable().Where(category => category.Id == id).ProjectToType<CategoryDto>(mapper.Config);
+        var category = await queryableExecuter.FirstOrDefaultAsync(query, cancellationToken).ConfigureAwait(false)
             ?? throw new ErrorException(ErrorCode.NotFound, CatalogMessageKeys.CategoryNotFound, id);
+        logger.CategoryRead(id);
+
+        return category;
     }
 
     /// <inheritdoc />
     /// <remarks>Index: <see cref="Domain.Shared.Persistence.IndexNames.Categories.UniqueName"/>.</remarks>
-    public Task<PagedResultDto<CategoryDto>> GetListAsync(PagedRequestDto input, CancellationToken cancellationToken = default)
+    public async Task<PagedResultDto<CategoryDto>> GetListAsync(PagedRequestDto input, CancellationToken cancellationToken = default)
     {
         pageValidator.Validate(input);
+        logger.ListingCategories();
 
-        return pagedQueryReader.ReadAsync<Category, CategoryDto>(
-            categoryRepository.GetQueryable().OrderBy(category => category.Name), input, cancellationToken);
+        var page = await pagedQueryReader.ReadAsync<Category, CategoryDto>(
+            categoryRepository.GetQueryable().OrderBy(category => category.Name), input, cancellationToken).ConfigureAwait(false);
+        logger.CategoriesListed(page.Items.Count, page.TotalCount);
+
+        return page;
     }
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Category {CategoryId} created")]
-    private static partial void LogCreated(ILogger logger, Guid categoryId);
 }

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using OrderFlow.EntityFrameworkCore.Logging;
 
 namespace OrderFlow.EntityFrameworkCore;
 
@@ -10,31 +11,22 @@ namespace OrderFlow.EntityFrameworkCore;
 /// </summary>
 /// <param name="dbContext">The database context.</param>
 /// <param name="logger">The logger.</param>
-public sealed partial class DatabaseMigrator(OrderFlowDbContext dbContext, ILogger<DatabaseMigrator> logger)
+public sealed class DatabaseMigrator(OrderFlowDbContext dbContext, ILogger<DatabaseMigrator> logger)
 {
     /// <summary>Applies the pending migrations.</summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     public async Task MigrateAsync(CancellationToken cancellationToken = default)
     {
         var pending = (await dbContext.Database.GetPendingMigrationsAsync(cancellationToken).ConfigureAwait(false)).ToList();
-        LogPending(pending.Count);
+        logger.MigrationsPending(pending.Count);
 
         foreach (var migration in pending)
         {
-            LogMigration(migration);
+            logger.MigrationPending(migration);
         }
 
         // Called with nothing pending too: it also checks that the model has no change without a migration.
         await dbContext.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
-        LogUpToDate();
+        logger.SchemaUpToDate();
     }
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Migrations to apply: {Count}")]
-    private partial void LogPending(int count);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Migration to apply: {Migration}")]
-    private partial void LogMigration(string migration);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "The database schema is up to date")]
-    private partial void LogUpToDate();
 }

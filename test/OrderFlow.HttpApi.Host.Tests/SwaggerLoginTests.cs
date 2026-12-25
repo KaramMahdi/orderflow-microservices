@@ -5,9 +5,9 @@ using Identity.Infrastructure.Tests.TestSupport;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using OrderFlow.EntityFrameworkCore.Tests.TestSupport;
 using OrderFlow.HttpApi.Host.Tests.TestSupport;
+using Serilog.Core;
 
 namespace OrderFlow.HttpApi.Host.Tests;
 
@@ -35,7 +35,7 @@ public sealed partial class SwaggerLoginTests(SeededDatabase database, KeycloakF
     [Fact]
     public async Task TheRequestsHaveTheSourceApiAndTheLogHasNoSecret()
     {
-        using var logs = new LogCollector();
+        var logs = new LogEventCollector();
         await using var host = CreateHost(logs);
         var admin = await SignInAsync(host, RoleNames.Admin);
         var customer = await SignInAsync(host, RoleNames.Customer);
@@ -54,18 +54,61 @@ public sealed partial class SwaggerLoginTests(SeededDatabase database, KeycloakF
         await ErrorAssert.IsErrorAsync(401, broken);
 
         // The refused call is in the log with its source, so the log is not empty.
-        Assert.Matches("failed with 403 .* source Api", logs.Text);
+        Assert.Contains(logs.WithEventId(LogEventRanges.Audit + 3), entry => Equals(entry.Value("Source"), RequestSource.Api));
         Assert.DoesNotMatch(TokenPattern(), logs.Text);
         string[] secrets = [new SqlConnectionStringBuilder(database.ConnectionString).Password, HostFactory.ClientSecret, admin.Split('.')[2], customer.Split('.')[2], .. keycloak.Secrets];
         Assert.All(secrets, secret => Assert.DoesNotContain(secret, logs.Text, StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// A wrong password, the right one, then calls with the tokens. The host never sees a password, and Keycloak sees both,
+    /// so both logs are searched. The host logs at its most detailed level.
+    /// </summary>
+    [Fact]
+    public async Task ALoginLeavesNoPasswordAndNoTokenInAnyLog()
+    {
+        var logs = new LogEventCollector();
+        await using var host = CreateHost(logs);
+        var user = await keycloak.CreateUserAsync();
+        var mistyped = user with { Password = $"Wrong-{Guid.NewGuid():N}" };
+
+        using var page = await BrowserLogin.OpenLoginPageAsync(keycloak, "web", BrowserLogin.Challenge("verifier"));
+        using var failed = await BrowserLogin.SendPasswordAsync(keycloak, page, mistyped);
+        var answer = await BrowserLogin.SignInAsync(keycloak, "web", user);
+        string[] tokens = [answer.GetProperty("access_token").GetString()!, answer.GetProperty("refresh_token").GetString()!, answer.GetProperty("id_token").GetString()!];
+
+        // The refresh token and the id token are no access tokens: a client that sends one by mistake is refused.
+        var statuses = new List<int>();
+        foreach (var token in tokens)
+        {
+            using var response = await host.SendAsync(HttpMethod.Get, "/api/customers/me", token);
+            statuses.Add((int)response.StatusCode);
+        }
+
+        // Signed in, but not registered as a customer.
+        Assert.Equal([404, 401, 401], statuses);
+        var keycloakLog = await keycloak.ReadLogAsync();
+
+        // The searched logs have the events, so they are not empty.
+        Assert.Matches($"type=\"LOGIN_ERROR\".*userId=\"{user.Id}\"", keycloakLog);
+        Assert.Matches($"type=\"LOGIN\".*userId=\"{user.Id}\"", keycloakLog);
+        Assert.Contains(logs.Entries, entry => entry.Properties.ContainsKey("UserId") && Equals(entry.Value("UserId"), user.Id));
+        Assert.Equal(2, logs.WithEventId(LogEventRanges.Audit + 1).Count);
+
+        Assert.All([logs.Text, keycloakLog], log =>
+        {
+            Assert.DoesNotMatch(TokenPattern(), log);
+            Assert.All([user.Password, mistyped.Password, .. tokens.Select(token => token.Split('.')[2])], secret => Assert.DoesNotContain(secret, log, StringComparison.Ordinal));
+        });
+    }
+
     /// <summary>The host of these tests asks the real Keycloak for its keys, as in Docker Compose.</summary>
-    private HostFactory CreateHost(LogCollector? logs = null) =>
+    private HostFactory CreateHost(LogEventCollector? logs = null) =>
         new(
             database.ConnectionString,
-            ("Identity:MetadataAddress", new Uri(keycloak.Address, "realms/orderflow/.well-known/openid-configuration").ToString()),
-            ("Identity:RequireHttpsMetadata", "false"))
+            [("Identity:MetadataAddress", new Uri(keycloak.Address, "realms/orderflow/.well-known/openid-configuration").ToString()),
+            ("Identity:RequireHttpsMetadata", "false"),
+            .. LoggingTests.Verbose])
         {
             ConfigureServices = services =>
             {
@@ -73,7 +116,7 @@ public sealed partial class SwaggerLoginTests(SeededDatabase database, KeycloakF
 
                 if (logs is not null)
                 {
-                    services.AddLogging(logging => logging.AddProvider(logs).AddFilter<LogCollector>(category: null, LogLevel.Trace));
+                    services.AddSingleton<ILogEventSink>(logs);
                 }
             },
         };

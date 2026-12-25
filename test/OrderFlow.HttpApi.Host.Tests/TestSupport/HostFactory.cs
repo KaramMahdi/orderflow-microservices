@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace OrderFlow.HttpApi.Host.Tests.TestSupport;
@@ -14,6 +15,9 @@ internal sealed class HostFactory(string connectionString, params (string Key, s
 {
     /// <summary>The secret setting of the host: no answer and no log may have it.</summary>
     public const string ClientSecret = "not-a-secret";
+
+    /// <summary>The path of the log file, a setting of the File sink.</summary>
+    public const string LogPathSetting = "Serilog:WriteTo:File:Args:path";
 
     /// <summary>Replaces services of the host. Runs last.</summary>
     public Action<IServiceCollection>? ConfigureServices { get; init; }
@@ -28,10 +32,16 @@ internal sealed class HostFactory(string connectionString, params (string Key, s
         builder.UseSetting("Swagger:AuthorizationUrl", "https://keycloak.test/auth");
         builder.UseSetting("Swagger:TokenUrl", "https://keycloak.test/token");
 
-        foreach (var (key, value) in settings)
+        foreach (var (key, value) in settings.Where(setting => !IsLogSetting(setting.Key)))
         {
             builder.UseSetting(key, value);
         }
+
+        // UseSetting also gives every parent of a key an empty value, and Serilog then takes the sink for one without a name.
+        // Many hosts run at once here and a log file has one writer, so each host has a file of its own.
+        builder.ConfigureAppConfiguration(configuration => configuration
+            .AddInMemoryCollection([KeyValuePair.Create<string, string?>(LogPathSetting, Path.Combine(AppContext.BaseDirectory, "logs", $"{Guid.NewGuid():N}-.log"))])
+            .AddInMemoryCollection(settings.Where(setting => IsLogSetting(setting.Key)).Select(setting => KeyValuePair.Create(setting.Key, setting.Value))));
 
         builder.ConfigureTestServices(services =>
             services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options => options.Configuration = TestTokens.Metadata));
@@ -41,6 +51,8 @@ internal sealed class HostFactory(string connectionString, params (string Key, s
             builder.ConfigureTestServices(ConfigureServices);
         }
     }
+
+    private static bool IsLogSetting(string key) => key.StartsWith("Serilog:", StringComparison.Ordinal);
 
     /// <summary>Sends a request. Without a token the call is anonymous.</summary>
     public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, string? token = null, object? body = null, string? language = null)

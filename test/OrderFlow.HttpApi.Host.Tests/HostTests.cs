@@ -4,11 +4,12 @@ using Domain.Shared.Layer.Constants;
 using Domain.Shared.Layer.Context;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrderFlow.Application.Contracts.Catalog;
 using OrderFlow.EntityFrameworkCore.Tests.TestSupport;
 using OrderFlow.HttpApi.Host.Tests.TestSupport;
+using Serilog.Core;
+using Serilog.Events;
 
 namespace OrderFlow.HttpApi.Host.Tests;
 
@@ -76,10 +77,10 @@ public sealed class HostTests(SeededDatabase database) : IClassFixture<SeededDat
     {
         const string Detail = "Server=db;Password=secret";
         var failure = new InvalidOperationException(Detail);
-        var logs = new RecordingLoggerProvider();
+        var logs = new LogEventCollector();
         await using var host = new HostFactory(database.ConnectionString, ("environment", environment))
         {
-            ConfigureServices = services => services.AddSingleton<ILoggerProvider>(logs).AddScoped<ICategoryAppService>(_ => throw failure),
+            ConfigureServices = services => services.AddSingleton<ILogEventSink>(logs).AddScoped<ICategoryAppService>(_ => throw failure),
         };
 
         using var response = await host.SendAsync(HttpMethod.Get, "/api/products/categories");
@@ -92,9 +93,10 @@ public sealed class HostTests(SeededDatabase database) : IClassFixture<SeededDat
         Assert.DoesNotContain(nameof(InvalidOperationException), sent, StringComparison.Ordinal);
         Assert.DoesNotContain("   at ", sent, StringComparison.Ordinal);
 
-        var entry = Assert.Single(logs.Entries, entry => entry.Level >= LogLevel.Error);
+        var entry = Assert.Single(logs.Entries, entry => entry.Exception is not null);
         Assert.Same(failure, entry.Exception);
-        Assert.Contains(Assert.Single(response.Headers.GetValues("X-Correlation-ID")), entry.Message, StringComparison.Ordinal);
+        Assert.Equal(LogEventLevel.Error, entry.Level);
+        Assert.Equal(Assert.Single(response.Headers.GetValues("X-Correlation-ID")), entry.Value("CorrelationId"));
     }
 
     [Theory]
@@ -201,12 +203,16 @@ public sealed class HostTests(SeededDatabase database) : IClassFixture<SeededDat
     [Fact]
     public async Task ADuplicateIsAConflict()
     {
-        await using var host = new HostFactory(database.ConnectionString);
+        var logs = new LogEventCollector();
+        await using var host = new HostFactory(database.ConnectionString) { ConfigureServices = services => services.AddSingleton<ILogEventSink>(logs) };
         var category = new { name = $"Category {Guid.NewGuid()}" };
 
         var responses = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => host.SendAsync(HttpMethod.Post, "/api/products/categories", TestTokens.CreateAdmin(), category)));
 
         Assert.Single(responses, response => response.StatusCode == HttpStatusCode.Created);
+
+        // Below 500 there is no stack trace, whichever way the duplicate was found.
+        Assert.DoesNotContain(logs.Entries, entry => entry.Exception is not null);
 
         foreach (var response in responses.Where(response => response.StatusCode != HttpStatusCode.Created))
         {
