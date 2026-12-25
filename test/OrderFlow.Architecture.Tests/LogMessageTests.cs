@@ -18,7 +18,7 @@ public sealed class LogMessageTests
     private static readonly string[] DirectCalls = [typeof(LoggerExtensions).FullName!, typeof(LoggerMessage).FullName!];
 
     private static readonly string[] LogTypes =
-        [typeof(ILogger).FullName!, typeof(Exception).FullName!, typeof(string).FullName!, typeof(Guid).FullName!, typeof(decimal).FullName!];
+        [typeof(ILogger).FullName!, typeof(Exception).FullName!, typeof(string).FullName!, typeof(Guid).FullName!, typeof(decimal).FullName!, typeof(DateTime).FullName!];
 
     private static readonly Lazy<List<Definition>> Definitions = new(() => [.. SolutionProjects.Instance.All.SelectMany(project => FindDefinitions(project.Name))]);
 

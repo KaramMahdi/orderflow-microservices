@@ -1,9 +1,12 @@
+using Hangfire.Server;
 using Identity.Infrastructure;
 using OrderFlow.Application;
 using OrderFlow.EntityFrameworkCore;
 using OrderFlow.HttpApi.Controllers;
+using OrderFlow.HttpApi.Host.BackgroundJobs;
 using OrderFlow.HttpApi.Host.HealthChecks;
 using Shared.AspNetCore.Authentication;
+using Shared.AspNetCore.BackgroundJobs;
 using Shared.AspNetCore.Constants;
 using Shared.AspNetCore.Context;
 using Shared.AspNetCore.ErrorHandling;
@@ -20,6 +23,8 @@ builder.Services.AddOrderFlowAuthentication(builder.Configuration);
 builder.Services.AddSharedRateLimiting(builder.Configuration);
 builder.Services.AddSharedSwagger(builder.Configuration);
 builder.Services.AddOpenApi(options => options.AddSharedTransformers());
+builder.Services.AddSharedBackgroundJobs(builder.Configuration);
+builder.Services.AddSingleton<IBackgroundProcess, RecurringJobSchedule>();
 
 builder.Services.AddOrderFlowApplicationOptions(builder.Configuration);
 builder.Services.AddOrderFlowApplicationServices();
@@ -32,6 +37,9 @@ builder.Services.AddControllers(options => options.SuppressAsyncSuffixInActionNa
 builder.Services.AddHealthChecks().AddCheck<SqlServerHealthCheck>(SqlServerHealthCheck.Name);
 
 var app = builder.Build();
+
+// The port of the Hangfire dashboard has the dashboard and nothing else (ADR-0009).
+app.UseSharedJobDashboard();
 
 // The order matters: the context names the language and the correlation id of an error, the request log sees the status
 // after the error handling, and the limiter counts per user.

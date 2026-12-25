@@ -13,6 +13,9 @@ internal static class ForbiddenDependencies
     public const string AspNetCorePackage = "Microsoft.AspNetCore";
     public const string MapsterPackage = "Mapster";
     public const string SerilogPackage = "Serilog";
+    public const string HangfirePackage = "Hangfire";
+    public const string HangfireSqlServerPackage = "Hangfire.SqlServer";
+    public const string HangfireAspNetCorePackage = "Hangfire.AspNetCore";
 
     public const string AspNetCoreFramework = "Microsoft.AspNetCore.App";
 

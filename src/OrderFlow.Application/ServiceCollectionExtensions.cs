@@ -13,6 +13,7 @@ using OrderFlow.Application.Customers;
 using OrderFlow.Application.Exports;
 using OrderFlow.Application.Files;
 using OrderFlow.Application.Identity;
+using OrderFlow.Application.Jobs;
 using OrderFlow.Application.Notifications;
 using OrderFlow.Application.Orders;
 using OrderFlow.Application.Paging;
@@ -37,6 +38,9 @@ public static class ServiceCollectionExtensions
 
         services.AddOptions<PagingOptions>().Bind(configuration.GetSection(PagingOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
         services.AddOptions<ExportOptions>().Bind(configuration.GetSection(ExportOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddOptions<StockReservationOptions>().Bind(configuration.GetSection(StockReservationOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddOptions<FileStorageOptions>().Bind(configuration.GetSection(FileStorageOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddOptions<JobScheduleOptions>().Bind(configuration.GetSection(JobScheduleOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
 
         return services;
     }
@@ -44,7 +48,7 @@ public static class ServiceCollectionExtensions
     /// <summary>
     /// Registers the application services, the domain managers, the validators and the mappings. The caller also
     /// registers the repositories, the unit of work, the executer, the order number generator, the
-    /// user directory and the request context.
+    /// user directory, the clock and the request context.
     /// </summary>
     /// <param name="services">The services.</param>
     public static IServiceCollection AddOrderFlowApplicationServices(this IServiceCollection services)

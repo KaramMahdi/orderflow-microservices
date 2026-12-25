@@ -1,12 +1,14 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using Hangfire;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace OrderFlow.HttpApi.Host.Tests.TestSupport;
 
@@ -21,6 +23,23 @@ internal sealed class HostFactory(string connectionString, params (string Key, s
 
     /// <summary>Replaces services of the host. Runs last.</summary>
     public Action<IServiceCollection>? ConfigureServices { get; init; }
+
+    /// <summary>
+    /// Starts the Hangfire server too. Off by default: the many hosts of the tests would take the jobs of one another. A test
+    /// that needs it also gives its host a schema of its own.
+    /// </summary>
+    public bool RunsJobs { get; init; }
+
+    /// <summary>Starts the host on two real ports. Without it there is no connection, and so no port.</summary>
+    public void StartOnPorts(int apiPort, int dashboardPort)
+    {
+        UseKestrel(kestrel =>
+        {
+            kestrel.ListenLocalhost(apiPort);
+            kestrel.ListenLocalhost(dashboardPort);
+        });
+        StartServer();
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -46,11 +65,19 @@ internal sealed class HostFactory(string connectionString, params (string Key, s
         builder.ConfigureTestServices(services =>
             services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options => options.Configuration = TestTokens.Metadata));
 
+        if (!RunsJobs)
+        {
+            builder.ConfigureTestServices(services => services.Remove(services.Single(IsHangfireServer)));
+        }
+
         if (ConfigureServices is not null)
         {
             builder.ConfigureTestServices(ConfigureServices);
         }
     }
+
+    private static bool IsHangfireServer(ServiceDescriptor service) =>
+        service.ServiceType == typeof(IHostedService) && service.ImplementationFactory?.GetType().GenericTypeArguments[^1] == typeof(BackgroundJobServerHostedService);
 
     private static bool IsLogSetting(string key) => key.StartsWith("Serilog:", StringComparison.Ordinal);
 

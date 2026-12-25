@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Domain.Shared.Layer.Specifications;
+using OrderFlow.Domain.Shared.Catalog;
 
 namespace OrderFlow.Domain.Catalog.Specifications;
 
@@ -60,4 +61,13 @@ public sealed class StockItemsOfOrderSpecification(Guid orderId) : Specification
     /// <inheritdoc />
     public override Expression<Func<StockItem, bool>> ToExpression() =>
         stockItem => stockItem.Movements.Any(movement => movement.OrderId == orderId);
+}
+
+/// <summary>The movements that are still Reserved and were created before a cut-off (the expiry job, ADR-0001).</summary>
+/// <param name="createdBefore">The cut-off, server local time.</param>
+public sealed class ExpiredReservationsSpecification(DateTime createdBefore) : Specification<StockMovement>
+{
+    /// <inheritdoc />
+    public override Expression<Func<StockMovement, bool>> ToExpression() =>
+        movement => movement.Status == StockMovementStatus.Reserved && movement.CreationTime < createdBefore;
 }

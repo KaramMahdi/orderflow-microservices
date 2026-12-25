@@ -36,6 +36,15 @@
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
   </ItemGroup>
 
+  <!-- Background jobs (ADR-0008). Hangfire.Core only for the job classes of OrderFlow.Application; the rest only in Shared.AspNetCore. -->
+  <ItemGroup>
+    <!-- The cron parser inside Hangfire.Core 1.8.25, where it is internal. Only checks the expressions of the options. -->
+    <PackageVersion Include="Cronos" Version="0.11.1" />
+    <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.25" />
+    <PackageVersion Include="Hangfire.Core" Version="1.8.25" />
+    <PackageVersion Include="Hangfire.SqlServer" Version="1.8.25" />
+  </ItemGroup>
+
   <!-- Object mapping. Used only by OrderFlow.Application (golden rule 6). -->
   <ItemGroup>
     <PackageVersion Include="Mapster" Version="10.0.16" />
@@ -51,6 +60,8 @@
 
   <!-- Transitive security pins. -->
   <ItemGroup>
+    <!-- Hangfire.Core 1.8.x brings 11.0.1: CVE-2024-21907 (fixed in 13.0.1). -->
+    <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
     <!-- Microsoft.Data.SqlClient 6.1.x brings 9.0.11: CVE-2026-70162 and CVE-2026-84008 (fixed in 9.0.21 and 10.0.13). -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
     <!-- Microsoft.IdentityModel.Tokens 8.19.x brings 10.0.2: CVE-2026-128145 (fixed in 10.0.16). -->

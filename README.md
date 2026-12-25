@@ -78,6 +78,53 @@ The orders made from Swagger have the source Api, because the token belongs to t
 itself is at `/openapi/v1.json`. Decisions: [ADR-0015](docs/decisions/ADR-0015-swagger-in-every-environment.md),
 [ADR-0025](docs/decisions/ADR-0025-keycloak-identity-server.md).
 
+## The background jobs
+
+Hangfire runs inside the host. Its dashboard is at <http://localhost:8082/hangfire> (the port is
+`HANGFIRE_DASHBOARD_PORT`), only from the machine that runs Docker, and it asks for no login. **Recurring Jobs** lists the
+schedules, and **Trigger now** runs one at once. A run that was skipped, because the same job was still running, is
+listed under **Deleted**. Decisions: [ADR-0008](docs/decisions/ADR-0008-hangfire-in-host-and-job-rules.md),
+[ADR-0009](docs/decisions/ADR-0009-hangfire-dashboard-localhost-only.md).
+
+### Stop the host while a job runs
+
+The real jobs take milliseconds, so the first command holds a table lock for 25 seconds and makes one wait. It changes
+nothing: it ends with a rollback. Requests that read file records wait too, so do this on a development machine only.
+
+1. In a first PowerShell window:
+
+   ```powershell
+   docker compose exec sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P `$MSSQL_SA_PASSWORD -d OrderFlow -Q 'DECLARE @wait datetime = DATEADD(second, 25, 0); BEGIN TRANSACTION; ALTER TABLE FileRecords ADD ShutdownCheck int NULL; WAITFOR DELAY @wait; ROLLBACK'"
+   ```
+
+2. At once, in the dashboard: **Recurring Jobs**, select `mark-stale-pending-files`, **Trigger now**. The job is under
+   **Processing**.
+3. In a second window, before the 25 seconds are over:
+
+   ```powershell
+   docker stop orderflow-microservices-host-1
+   ```
+
+4. The command returns only when the job has finished. Then look at the end of the log and at the exit code, which is 0:
+
+   ```powershell
+   docker logs --tail 20 orderflow-microservices-host-1
+   ```
+
+   ```powershell
+   docker inspect orderflow-microservices-host-1 --format "{{.State.ExitCode}}"
+   ```
+
+   The log has `started`, then `Application is shutting down...`, then `completed`.
+
+Two harder cases, from the same steps:
+
+- **The job needs longer than `Hangfire:StopTimeout`** (40 seconds): set `Hangfire__StopTimeout: "00:00:05"` for the host in
+  a Compose override file. After 5 seconds the log says `interrupted by SqlException`, and the exit code is 0. After
+  `docker start` the same job starts again at once, still with `attempt 1`.
+- **Docker kills the host:** `docker stop -t 1 orderflow-microservices-host-1`. The exit code is 137 and the log has no
+  end. After `docker start` the job runs again when `Hangfire:SlidingInvisibilityTimeout` (5 minutes) is over.
+
 ## Documentation (`docs/`)
 
 | Path | What it holds |

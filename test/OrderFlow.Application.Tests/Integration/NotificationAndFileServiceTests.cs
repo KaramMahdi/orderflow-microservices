@@ -52,6 +52,33 @@ public sealed class NotificationAndFileServiceTests(SqlServerFixture sqlServer) 
         await ErrorAssert.ThrowsAsync(ErrorCode.NotFound, FilesMessageKeys.FileNotFound, () => _host.CallAsync((IFileAppService service) => service.GetAsync(Guid.CreateVersion7(), CancellationToken)));
     }
 
+    /// <summary>ADR-0012: an upload that never finished is marked as Failed after an hour, and nothing is deleted.</summary>
+    [Fact]
+    public async Task AStalePendingFileIsMarkedAsFailed()
+    {
+        var ownerId = Guid.CreateVersion7();
+        var (stale, active, fresh) = (FileOf(ownerId), FileOf(ownerId), FileOf(ownerId));
+        active.MarkActive(sizeBytes: 1, sha256: new string('a', 64));
+        _host.Clock.Shift = TimeSpan.FromMinutes(-61);
+        await _host.InsertAsync(stale, active);
+        _host.Clock.Shift = TimeSpan.FromMinutes(-59);
+        await _host.InsertAsync(fresh);
+
+        _host.Clock.Shift = TimeSpan.Zero;
+        await MarkStaleAsync();
+        var failed = await ReadAsync(stale.Id);
+        Assert.Equal(FileStatus.Failed, failed.Status);
+        Assert.Equal((FileStatus.Active, FileStatus.Pending), ((await ReadAsync(active.Id)).Status, (await ReadAsync(fresh.Id)).Status));
+
+        // Again: nothing to do.
+        await MarkStaleAsync();
+        Assert.Equivalent(failed, await ReadAsync(stale.Id), strict: true);
+    }
+
+    private Task MarkStaleAsync() => _host.CallAsync((IFileAppService service) => service.MarkStalePendingAsync(CancellationToken));
+
+    private Task<FileRecordAdminDto> ReadAsync(Guid id) => _host.CallAsync((IFileAppService service) => service.GetAsync(id, CancellationToken));
+
     private static Notification NotificationTo(Guid userId) =>
         Notification.Create(userId, NotificationChannel.Email, "a@example.com", "Subject", "Body", TimeProvider.System);
 

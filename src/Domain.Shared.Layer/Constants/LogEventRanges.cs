@@ -44,4 +44,7 @@ public static class LogEventRanges
 
     /// <summary>The DbMigrator and its seed.</summary>
     public const int Migrator = 12_000;
+
+    /// <summary>The runs of the background jobs.</summary>
+    public const int Jobs = 13_000;
 }

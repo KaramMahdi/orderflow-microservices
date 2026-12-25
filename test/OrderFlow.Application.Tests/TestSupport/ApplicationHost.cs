@@ -44,7 +44,7 @@ internal sealed class ApplicationHost : IAsyncDisposable
         services.AddOrderFlowApplicationOptions(configuration);
         services.AddOrderFlowApplicationServices();
 
-        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<TimeProvider>(Clock);
         services.AddSingleton<IRequestContext>(new UserRequestContext(userId));
         services.AddScoped(provider => sqlServer.CreateContext(provider.GetRequiredService<IRequestContext>(), provider.GetRequiredService<TimeProvider>()));
         services.AddScoped<IUnitOfWork, UnitOfWork>();
@@ -68,6 +68,9 @@ internal sealed class ApplicationHost : IAsyncDisposable
 
     public Guid? UserId { get; }
 
+    /// <summary>The clock of the application. A test sets it back to create old rows, instead of waiting.</summary>
+    public ShiftedClock Clock { get; } = new();
+
     /// <summary>Stands for Keycloak, whose adapter has tests of its own.</summary>
     public FakeUserDirectory UserDirectory { get; } = new();
 
@@ -77,6 +80,13 @@ internal sealed class ApplicationHost : IAsyncDisposable
         await using var scope = _services.CreateAsyncScope();
 
         return await call(scope.ServiceProvider.GetRequiredService<TService>());
+    }
+
+    public async Task CallAsync<TService>(Func<TService, Task> call)
+        where TService : notnull
+    {
+        await using var scope = _services.CreateAsyncScope();
+        await call(scope.ServiceProvider.GetRequiredService<TService>());
     }
 
     /// <summary>Stores aggregates that no application service can create yet.</summary>
@@ -90,6 +100,13 @@ internal sealed class ApplicationHost : IAsyncDisposable
     }
 
     public ValueTask DisposeAsync() => _services.DisposeAsync();
+
+    internal sealed class ShiftedClock : TimeProvider
+    {
+        public TimeSpan Shift { get; set; }
+
+        public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + Shift;
+    }
 
     private sealed class UserRequestContext(Guid? userId) : IRequestContext
     {

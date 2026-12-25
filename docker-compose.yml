@@ -125,9 +125,12 @@ services:
     image: ${HOST_IMAGE}
     ports:
       - "${HOST_HTTP_PORT}:${HOST_CONTAINER_PORT}"
+      # The Hangfire dashboard asks for no login. Never remove 127.0.0.1: this address is its only protection (ADR-0009).
+      - "127.0.0.1:${HANGFIRE_DASHBOARD_PORT:?HANGFIRE_DASHBOARD_PORT must be set in .env}:${HANGFIRE_DASHBOARD_PORT}"
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT}
-      ASPNETCORE_HTTP_PORTS: ${HOST_CONTAINER_PORT}
+      ASPNETCORE_HTTP_PORTS: ${HOST_CONTAINER_PORT};${HANGFIRE_DASHBOARD_PORT}
+      Hangfire__DashboardPort: ${HANGFIRE_DASHBOARD_PORT}
       ConnectionStrings__Default: *orderflow-connection
       Identity__MetadataAddress: http://keycloak:8080/realms/orderflow/.well-known/openid-configuration
       # The network between the containers has no TLS.
@@ -141,6 +144,8 @@ services:
       Serilog__WriteTo__File__Args__path: /var/log/orderflow/orderflow-.log
       TZ: ${SERVER_TIMEZONE}
     mem_limit: ${HOST_MEM_LIMIT}
+    # The running jobs may finish first (ADR-0008).
+    stop_grace_period: ${STOP_GRACE_PERIOD:?STOP_GRACE_PERIOD must be set in .env}
     volumes:
       - hostlogs:/var/log/orderflow
     depends_on:
@@ -151,7 +156,7 @@ services:
       keycloak:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "curl --fail --silent --show-error http://localhost:$${ASPNETCORE_HTTP_PORTS}/health || exit 1"]
+      test: ["CMD-SHELL", "curl --fail --silent --show-error http://localhost:${HOST_CONTAINER_PORT}/health || exit 1"]
       interval: ${HEALTHCHECK_INTERVAL}
       timeout: ${HEALTHCHECK_TIMEOUT}
       retries: ${HEALTHCHECK_RETRIES}

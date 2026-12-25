@@ -11,6 +11,7 @@ using OrderFlow.HttpApi.Host.Tests.TestSupport;
 namespace OrderFlow.HttpApi.Host.Tests;
 
 /// <summary>The OpenAPI document and Swagger UI of the real host (ADR-0015). Neither needs a database.</summary>
+[Collection(AloneGroup.Name)]
 public sealed partial class SwaggerTests : IAsyncDisposable
 {
     private const string Document = "/openapi/v1.json";
