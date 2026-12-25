@@ -11,16 +11,16 @@ Last updated: 2026-12-25
 | | |
 |---|---|
 | Phase | 1, modular monolith |
-| Last finished milestone | 7, Identity on Keycloak (committed, not pushed) |
+| Last finished milestone | 7, Identity on Keycloak (pushed, pull request to the base branch) |
 | Current milestone | None. Milestone 8 starts after the pull request of Milestone 7 |
-| In progress | Nothing |
-| Next step | Karam asks for the push and the pull request of Milestone 7, then sends the Milestone 8 part A prompt |
+| In progress | The review of the Milestone 7 pull request |
+| Next step | Merge the Milestone 7 pull request when its CI is green and Karam asks; then Karam sends the Milestone 8 part A prompt |
 
 ## Branches
 
 | Role | Branch | State |
 |------|--------|-------|
-| Working branch | `phase-1-modular-monolith-Milestone7` | Created from `38b747b`. Local only, not pushed. One commit: Milestone 7 |
+| Working branch | `phase-1-modular-monolith-Milestone7` | Created from `38b747b`. Pushed, with a pull request to the base branch |
 | Base branch (milestone pull requests go here) | `phase-1-modular-monolith` | `38b747b`, Milestone 6 |
 | Default branch (GitHub HEAD) | `main` | `6194c07`, Phase 0. Receives one pull request when Phase 1 ends (ADR-0019) |
 
@@ -107,7 +107,8 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 `docker compose up --build` in a separate project, from an empty volume: the migrator exited with 0, Keycloak and the
 host were healthy, and the three test users signed in with their roles. The passwords are stored as Argon2 hashes, and
 no container log holds a password, a secret or a token. Memory at rest: Keycloak 653 MB of 1 GB, SQL Server 769 MB of
-2 GB, host 38 MB. Not checked: adding Keycloak to a volume that already has data.
+2 GB, host 38 MB. On Karam's local environment, the existing volume (Milestone 5) got two migrations, 32 texts and the
+Keycloak database, and the test users signed in; Keycloak used 796 MB there.
 Earlier: a second run of the migrator added nothing (Milestone 6). With a wrong connection string the migrator exited
 with 1 and the host did not start (Milestone 5).
 
@@ -117,7 +118,7 @@ with 1 and the host did not start (Milestone 5).
 - An existing `.env` needs `DOTNET_RUNTIME_IMAGE`, `MIGRATOR_IMAGE`, `MIGRATOR_MEM_LIMIT` and
   `SQL_DATABASE=OrderFlow` (Milestone 5). Karam's local `.env` has them.
 - An existing `.env` also needs the Keycloak block of `.env.example`, with the passwords of the test users, and
-  `KEYCLOAK_IMAGE` (Milestone 7). Karam's local `.env` does not have them yet.
+  `KEYCLOAK_IMAGE` (Milestone 7). Karam's local `.env` has them since 2026-12-25.
 - Run at most two test projects that start a database at the same time. With three, a commit in SQL Server once waited
   longer than its timeout on Karam's machine.
 - Keycloak reads the realm file on the first start only. After a change of the file, delete the realm in the console or
@@ -134,6 +135,8 @@ with 1 and the host did not start (Milestone 5).
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
+- 2026-12-25: Milestone 7 branch pushed, to open its pull request to `phase-1-modular-monolith`.
+- 2026-12-25: Karam's local environment runs Milestone 7: Keycloak added to the existing volume.
 - 2026-12-25: Milestone 7 part B: test users per role, tests for login, tampered, expired and foreign tokens, hashes and logs, and the commit.
 - 2026-12-25: Karam decided that administrators cannot disable themselves or remove their own role Admin (ADR-0025); built.
 - 2026-12-25: Milestone 7 part A built on Keycloak: Compose, realm file, token validation, policies, user service, `Identity.Infrastructure`.
@@ -147,5 +150,3 @@ Newest first, one line per event. Keep the last 15; older history is in Git.
 - 2026-12-25: Karam decided: no maximum number of items in an order, and one payment per order; the second is built.
 - 2026-12-25: Milestone 6 part B: paging, contract, mapping and uniqueness tests, review against the golden rules, and the commit.
 - 2026-12-24: Karam decided that the customer sees the date of an order (`PlacedAt`).
-- 2026-12-24: Milestone 6 part A built: DTOs, 8 application services, validators, Mapster, paging, keyset export helper, order numbers, one migration.
-- 2026-12-24: Karam decided for Milestone 6: own validator classes, no order with an inactive product, no manual cancel, the index `IX_Orders_CreationTime`.
