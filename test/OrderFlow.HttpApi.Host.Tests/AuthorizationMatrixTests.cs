@@ -28,6 +28,7 @@ public sealed class AuthorizationMatrixTests(AuthorizationMatrixTests.MatrixHost
     private static readonly Endpoint[] Endpoints =
     [
         new("GET", "/health", Everyone, 200, _ => new("/health")),
+        new("GET", "/openapi/{documentName}.json", Everyone, 200, _ => new("/openapi/v1.json")),
 
         new("GET", "api/products", Everyone, 200, records => new($"/api/products?categoryId={records.CategoryId}")),
         new("GET", "api/products/search", Everyone, 200, _ => new("/api/products/search?text=product")),
@@ -72,6 +73,10 @@ public sealed class AuthorizationMatrixTests(AuthorizationMatrixTests.MatrixHost
 
     public static TheoryData<string, string, string> Matrix =>
         new(from endpoint in Endpoints from caller in Callers select (endpoint.Method, endpoint.Route, caller));
+
+    /// <summary>The status of a successful call, proven by the matrix, for the test of the OpenAPI document.</summary>
+    internal static IEnumerable<(string Method, string Route, int Status)> Successes =>
+        Endpoints.Select(endpoint => (endpoint.Method, endpoint.Route, endpoint.Success));
 
     [Theory]
     [MemberData(nameof(Matrix))]

@@ -1,6 +1,7 @@
 using Domain.Shared.Layer.Constants;
 using Domain.Shared.Layer.Dtos;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using OrderFlow.Application.Contracts.Catalog;
 using OrderFlow.Application.Contracts.Catalog.Dtos;
@@ -64,6 +65,7 @@ public sealed class ProductsController(
     /// <param name="cancellationToken">The cancellation token.</param>
     [HttpPost]
     [Authorize(PolicyNames.ProductsManage)]
+    [ProducesResponseType(StatusCodes.Status201Created)]
     public async Task<ActionResult<ProductAdminDto>> CreateAsync(CreateProductDto input, CancellationToken cancellationToken)
     {
         var result = await productAppService.CreateAsync(input, cancellationToken);
@@ -126,6 +128,7 @@ public sealed class ProductsController(
     /// <param name="cancellationToken">The cancellation token.</param>
     [HttpPost(ApiRoutes.Products.Categories)]
     [Authorize(PolicyNames.ProductsManage)]
+    [ProducesResponseType(StatusCodes.Status201Created)]
     public async Task<ActionResult<CategoryAdminDto>> CreateCategoryAsync(CreateCategoryDto input, CancellationToken cancellationToken)
     {
         var result = await categoryAppService.CreateAsync(input, cancellationToken);
@@ -138,6 +141,7 @@ public sealed class ProductsController(
     /// <param name="cancellationToken">The cancellation token.</param>
     [HttpPost(ApiRoutes.Products.Stock)]
     [Authorize(PolicyNames.ProductsManage)]
+    [ProducesResponseType(StatusCodes.Status201Created)]
     public async Task<ActionResult<StockItemAdminDto>> CreateStockAsync(CreateStockItemDto input, CancellationToken cancellationToken)
     {
         var result = await stockAppService.CreateAsync(input, cancellationToken);

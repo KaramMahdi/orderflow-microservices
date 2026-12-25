@@ -1,6 +1,7 @@
 using Domain.Shared.Layer.Constants;
 using Domain.Shared.Layer.Dtos;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using OrderFlow.Application.Contracts.Identity;
 using OrderFlow.Application.Contracts.Identity.Dtos;
@@ -36,6 +37,7 @@ public sealed class UsersController(IUserAppService userAppService) : Controller
     /// <param name="cancellationToken">The cancellation token.</param>
     [HttpPut(ApiRoutes.Users.Role)]
     [Authorize(PolicyNames.UsersManage)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> AssignRoleAsync(Guid id, string role, CancellationToken cancellationToken)
     {
         await userAppService.AssignRoleAsync(id, role, cancellationToken);
@@ -49,6 +51,7 @@ public sealed class UsersController(IUserAppService userAppService) : Controller
     /// <param name="cancellationToken">The cancellation token.</param>
     [HttpDelete(ApiRoutes.Users.Role)]
     [Authorize(PolicyNames.UsersManage)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> RemoveRoleAsync(Guid id, string role, CancellationToken cancellationToken)
     {
         await userAppService.RemoveRoleAsync(id, role, cancellationToken);
@@ -61,6 +64,7 @@ public sealed class UsersController(IUserAppService userAppService) : Controller
     /// <param name="cancellationToken">The cancellation token.</param>
     [HttpPost(ApiRoutes.Users.Disable)]
     [Authorize(PolicyNames.UsersManage)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DisableAsync(Guid id, CancellationToken cancellationToken)
     {
         await userAppService.DisableAsync(id, cancellationToken);

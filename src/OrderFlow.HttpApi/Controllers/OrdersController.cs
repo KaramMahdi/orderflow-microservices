@@ -1,6 +1,7 @@
 using Domain.Shared.Layer.Constants;
 using Domain.Shared.Layer.Dtos;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using OrderFlow.Application.Contracts.Orders;
@@ -21,6 +22,7 @@ public sealed class OrdersController(IOrderAppService orderAppService) : Control
     [HttpPost]
     [Authorize(PolicyNames.OrdersOwn)]
     [EnableRateLimiting(RateLimitPolicies.CreateOrder)]
+    [ProducesResponseType(StatusCodes.Status201Created)]
     public async Task<ActionResult<OrderDto>> CreateAsync(CreateOrderDto input, CancellationToken cancellationToken)
     {
         var result = await orderAppService.CreateAsync(input, cancellationToken);

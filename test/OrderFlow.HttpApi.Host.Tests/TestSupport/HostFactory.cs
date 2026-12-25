@@ -10,8 +10,11 @@ using Microsoft.Extensions.DependencyInjection;
 namespace OrderFlow.HttpApi.Host.Tests.TestSupport;
 
 /// <summary>The real host: its Program.cs and its appsettings.json. Only Keycloak is replaced.</summary>
-internal sealed class HostFactory(string connectionString, params (string Key, string Value)[] settings) : WebApplicationFactory<Program>
+internal sealed class HostFactory(string connectionString, params (string Key, string? Value)[] settings) : WebApplicationFactory<Program>
 {
+    /// <summary>The secret setting of the host: no answer and no log may have it.</summary>
+    public const string ClientSecret = "not-a-secret";
+
     /// <summary>Replaces services of the host. Runs last.</summary>
     public Action<IServiceCollection>? ConfigureServices { get; init; }
 
@@ -21,7 +24,9 @@ internal sealed class HostFactory(string connectionString, params (string Key, s
         builder.UseSetting("Identity:MetadataAddress", "https://keycloak.test/metadata");
         // Nothing listens on port 1: a call of the Admin API fails at once.
         builder.UseSetting("KeycloakAdmin:BaseAddress", "http://127.0.0.1:1/");
-        builder.UseSetting("KeycloakAdmin:ClientSecret", "not-a-secret");
+        builder.UseSetting("KeycloakAdmin:ClientSecret", ClientSecret);
+        builder.UseSetting("Swagger:AuthorizationUrl", "https://keycloak.test/auth");
+        builder.UseSetting("Swagger:TokenUrl", "https://keycloak.test/token");
 
         foreach (var (key, value) in settings)
         {

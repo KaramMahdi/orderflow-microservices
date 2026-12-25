@@ -7,6 +7,7 @@ using Shared.AspNetCore.Authentication;
 using Shared.AspNetCore.Constants;
 using Shared.AspNetCore.Context;
 using Shared.AspNetCore.ErrorHandling;
+using Shared.AspNetCore.OpenApi;
 using Shared.AspNetCore.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -15,6 +16,8 @@ builder.Services.AddRequestContext();
 builder.Services.AddSharedErrorHandling(builder.Configuration);
 builder.Services.AddOrderFlowAuthentication(builder.Configuration);
 builder.Services.AddSharedRateLimiting(builder.Configuration);
+builder.Services.AddSharedSwagger(builder.Configuration);
+builder.Services.AddOpenApi(options => options.AddSharedTransformers());
 
 builder.Services.AddOrderFlowApplicationOptions(builder.Configuration);
 builder.Services.AddOrderFlowApplicationServices();
@@ -31,6 +34,7 @@ var app = builder.Build();
 // The order matters: the context names the language and the correlation id of an error, and the limiter counts per user.
 app.UseRequestContext();
 app.UseSharedErrorHandling();
+app.UseSharedSwagger();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();

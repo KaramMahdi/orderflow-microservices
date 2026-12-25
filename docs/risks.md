@@ -144,6 +144,5 @@ needs them.
 | Point | Where | Needed by |
 |-------|-------|-----------|
 | Does Phase 4 still build our own Identity service (its nine projects and its database), when Keycloak does the work? | ADR-0025, ADR-0022 | Phase 4 |
-| A status that has no `ErrorCode` (405, 415) answers with an empty body. Add codes for them, or keep it? | ADR-0021 | Milestone 9 |
-| A refused order (validation, no stock) also uses the one permit of the minute, so the customer waits before the corrected order. Keep it, or count accepted orders only? | ADR-0002 | Milestone 9 |
-| Enums are numbers in the JSON of the API. Keep them, or send their names? | ADR-0021, R-034 | Milestone 9 |
+| A status that has no `ErrorCode` (405, 415) answers with an empty body. Add codes for them, or keep it? | ADR-0021 | Not set |
+| A refused order (validation, no stock) also uses the one permit of the minute, so the customer waits before the corrected order. Keep it, or count accepted orders only? | ADR-0002 | Not set |

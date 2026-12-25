@@ -159,10 +159,3 @@ internal sealed record TestUser(string Name, string Email, string Password)
 {
     public Guid Id { get; init; }
 }
-
-/// <summary>Groups the tests that need Keycloak; the container starts only when one of them runs.</summary>
-[CollectionDefinition(Name)]
-public sealed class KeycloakGroup : ICollectionFixture<KeycloakFixture>
-{
-    public const string Name = "Keycloak";
-}

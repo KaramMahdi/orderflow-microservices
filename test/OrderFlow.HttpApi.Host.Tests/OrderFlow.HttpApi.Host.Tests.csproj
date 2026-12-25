@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.Keycloak" />
     <PackageReference Include="Testcontainers.MsSql" />
   </ItemGroup>
 
@@ -17,6 +18,14 @@
     <Compile Include="..\OrderFlow.EntityFrameworkCore.Tests\TestSupport\SqlServerFixture.cs" Link="TestSupport\SqlServerFixture.cs" />
     <Compile Include="..\OrderFlow.EntityFrameworkCore.Tests\TestSupport\TestDbContext.cs" Link="TestSupport\TestDbContext.cs" />
     <None Include="..\..\.env.example" Link="RepositoryFiles\.env.example" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The Keycloak container and the login of its tests, written once, with the real realm. -->
+  <ItemGroup>
+    <Compile Include="..\Identity.Infrastructure.Tests\TestSupport\BrowserLogin.cs" Link="TestSupport\BrowserLogin.cs" />
+    <Compile Include="..\Identity.Infrastructure.Tests\TestSupport\KeycloakFixture.cs" Link="TestSupport\KeycloakFixture.cs" />
+    <Compile Include="..\Identity.Infrastructure.Tests\TestSupport\LogCollector.cs" Link="TestSupport\LogCollector.cs" />
+    <None Include="..\..\docker\keycloak\orderflow-realm.json" Link="RepositoryFiles\orderflow-realm.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

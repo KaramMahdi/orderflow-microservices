@@ -57,6 +57,27 @@ The loop every phase follows: **Decide** (an ADR for every risk of the phase), *
 (milestones in order, each with its tests), **Document**, **Prove it** (follow the README from a clean
 clone), **Merge** (Pull Request, squash), **Tag**. See [AGENTS.md](AGENTS.md) for the checklist.
 
+## Try it with Swagger
+
+A draft: the full README of the phase comes at its end.
+
+1. Copy `.env.example` to `.env`, replace every `<...>` placeholder, then run `docker compose up --build`.
+2. Open <http://localhost:8080/swagger> (the port is `HOST_HTTP_PORT`). A lock marks every call that needs a token.
+3. Press **Authorize**. The client id `api` is already filled in; leave the client secret empty. Press **Authorize**
+   again: the login page of Keycloak opens.
+4. Sign in as `test-admin`, `test-manager` or `test-customer`. The passwords are the `TEST_..._PASSWORD` values of your
+   `.env`. Swagger then sends the token with every call, until the page is reloaded or the token expires (five minutes).
+5. Call `GET /api/orders`: 200 as an administrator, 403 as `test-customer`, and 401 without a token. Every error has
+   the same body: a code and a message, in the language of `Accept-Language`.
+
+To try another role, sign out of Keycloak first: open <http://localhost:8081/realms/orderflow/account> (the port is
+`KEYCLOAK_HTTP_PORT`), or use a private window. **Logout** in Swagger only forgets the token, so Keycloak would sign the
+same user in again.
+
+The orders made from Swagger have the source Api, because the token belongs to the client `api`. The OpenAPI document
+itself is at `/openapi/v1.json`. Decisions: [ADR-0015](docs/decisions/ADR-0015-swagger-in-every-environment.md),
+[ADR-0025](docs/decisions/ADR-0025-keycloak-identity-server.md).
+
 ## Documentation (`docs/`)
 
 | Path | What it holds |
