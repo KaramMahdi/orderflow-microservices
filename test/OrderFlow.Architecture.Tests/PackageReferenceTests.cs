@@ -68,6 +68,32 @@ public sealed class PackageReferenceTests
         Assert.Equal([ProjectNames.HttpApiHost, ProjectNames.SharedAspNetCore], projects);
     }
 
+    /// <summary>Only the job classes need Hangfire, and they are in the Application (golden rule 12).</summary>
+    [Theory]
+    [InlineData(ProjectNames.DomainSharedLayer)]
+    [InlineData(ProjectNames.DomainShared)]
+    [InlineData(ProjectNames.Domain)]
+    [InlineData(ProjectNames.ApplicationContracts)]
+    [InlineData(ProjectNames.EntityFrameworkCore)]
+    [InlineData(ProjectNames.HttpApi)]
+    [InlineData(ProjectNames.HttpApiClient)]
+    public void NeverReferencesHangfire(string project)
+    {
+        Assert.Empty(MatchingPackages(project, [ForbiddenDependencies.HangfirePackage]));
+    }
+
+    /// <summary>The server, its storage and its dashboard are set up in one project, and run in the host (ADR-0008).</summary>
+    [Fact]
+    public void OnlySharedAspNetCoreBringsTheHangfireServer()
+    {
+        var projects = Solution.All
+            .Where(project => MatchingPackages(project.Name, [ForbiddenDependencies.HangfireSqlServerPackage, ForbiddenDependencies.HangfireAspNetCorePackage]).Length > 0)
+            .Select(project => project.Name)
+            .Order();
+
+        Assert.Equal([ProjectNames.HttpApiHost, ProjectNames.SharedAspNetCore], projects);
+    }
+
     private static string[] MatchingPackages(string project, IEnumerable<string> forbiddenPrefixes) =>
         Solution[project].ResolvedPackages
             .Where(package => forbiddenPrefixes.Any(prefix => IsSameOrBelow(package, prefix)))

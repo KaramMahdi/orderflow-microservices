@@ -17,4 +17,10 @@ internal static partial class FilesLog
 
     [LoggerMessage(EventId = LogEventRanges.Files + 4, Level = LogLevel.Information, Message = "{ItemCount} of {TotalCount} files of owner {OwnerId} listed")]
     public static partial void FileRecordsListed(this ILogger logger, Guid ownerId, int itemCount, int totalCount);
+
+    [LoggerMessage(EventId = LogEventRanges.Files + 5, Level = LogLevel.Information, Message = "Marking the files that are Pending since before {CreatedBefore} as Failed")]
+    public static partial void MarkingStaleFiles(this ILogger logger, DateTime createdBefore);
+
+    [LoggerMessage(EventId = LogEventRanges.Files + 6, Level = LogLevel.Information, Message = "{FileCount} stale Pending files marked as Failed")]
+    public static partial void StaleFilesMarked(this ILogger logger, int fileCount);
 }

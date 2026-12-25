@@ -49,6 +49,25 @@ Option chosen: **R-029 A, and the R-030 rules below.**
 - Tests: the no-overlap filter (a second run with the same arguments is skipped), idempotency of
   each job, and the retry policy.
 
+## Implementation notes (Milestone 11, Hangfire 1.8.25)
+
+- **No overlap:** the filter takes a SQL Server lock (`sp_getapplock`, through Hangfire) without waiting. The key is a
+  hash of the job method and its arguments. Hangfire has no state "skipped": the dashboard shows a skipped run under
+  **Deleted**, with the reason "Canceled by filter 'SkipOverlappingRunsFilter'". Our log says "skipped".
+- **Long runs:** `SlidingInvisibilityTimeout` is no limit for a job. The worker renews it while the job runs. After a
+  crash the job runs again once the timeout is over.
+- **When the host stops:** Hangfire cancels the token of a running job after `StopTimeout`, whose default is 500 ms, and
+  waits for its workers until `ShutdownTimeout`. .NET itself stops waiting after `HostOptions.ShutdownTimeout`. So the
+  options hold the first two, the third is set 5 seconds above them, and `stop_grace_period` is longer than all. A job
+  that still runs then is interrupted and queued again: it is not lost, and it has used none of its attempts. Hangfire
+  does this only for an `OperationCanceledException`. SqlClient answers a cancelled token with a `SqlException`, so our
+  filter turns every exception after the cancelled token, except an `ErrorException`, into one.
+- **Retries:** `RetryAttempts` counts the attempts after the first run. A job that used them all stays under **Failed**
+  until somebody handles it.
+- **Correlation id:** a job has the id and the source of the request that created it, also in a retry. Every run of a
+  recurring job has a new id and the source Unknown.
+- **The schema** `Hangfire` is created by the host when it starts, not by our migrator.
+
 ## Revisit when
 
 Jobs need more resources than the API process can give (Phase 7 measurements), or Phase 4 when

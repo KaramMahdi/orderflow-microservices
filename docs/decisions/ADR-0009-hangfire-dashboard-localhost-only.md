@@ -35,6 +35,17 @@ Option chosen: **A.**
 - Phase 6 checks it: the dashboard must be unreachable from the public port.
 - Tests: an exposure check in Phase 6 security tests.
 
+## Implementation notes (Milestone 11)
+
+- The host listens on two ports. A request of the dashboard port gets the dashboard or a 404, and never the API. A
+  request of the API port gets a 404 for `/hangfire`. The check uses the port of the connection, not the `Host` header,
+  which a client can write.
+- Inside its container the host listens on every address, or Docker could not forward the port. Compose publishes the
+  port on `127.0.0.1` only. The other containers of the same Compose network can still open it.
+- The filter of Hangfire that allows only local requests is removed: in a container every request comes from the network
+  of Docker. The dashboard asks for no login, so the address in `docker-compose.yml` is its only protection.
+- Its forms need an anti-forgery token, so another website cannot use them through the browser of the administrator.
+
 ## Revisit when
 
 Operations staff need the dashboard from outside the server.

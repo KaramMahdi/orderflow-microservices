@@ -221,10 +221,16 @@ public sealed class HostTests(SeededDatabase database) : IClassFixture<SeededDat
     }
 
     /// <summary>The text cannot be read either, so the message is empty and the answer still comes quickly (ADR-0021).</summary>
-    [Fact]
-    public async Task ADatabaseThatIsDownIsServiceUnavailable()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ADatabaseThatIsDownIsServiceUnavailable(bool runsJobs)
     {
-        await using var host = new HostFactory("Server=127.0.0.1,1;Database=OrderFlow;User Id=none;Password=none;Connect Timeout=2;TrustServerCertificate=True");
+        // The Hangfire server needs the database too. It tries again, and the API starts anyway.
+        await using var host = new HostFactory("Server=127.0.0.1,1;Database=OrderFlow;User Id=none;Password=none;Connect Timeout=2;TrustServerCertificate=True")
+        {
+            RunsJobs = runsJobs,
+        };
 
         using var response = await host.SendAsync(HttpMethod.Get, "/api/products/categories");
 
@@ -238,6 +244,15 @@ public sealed class HostTests(SeededDatabase database) : IClassFixture<SeededDat
     [InlineData("ErrorHandling:MessageLoadTimeout", "00:01:00")]
     [InlineData("Swagger:AuthorizationUrl", null)]
     [InlineData("Swagger:TokenUrl", "not-an-address")]
+    [InlineData("Hangfire:SchemaName", "")]
+    [InlineData("Hangfire:WorkerCount", "0")]
+    [InlineData("Hangfire:StopTimeout", "00:00:50")]
+    [InlineData("Hangfire:SlidingInvisibilityTimeout", "00:00:00")]
+    [InlineData("Hangfire:RetryAttempts", "-1")]
+    [InlineData("Hangfire:RetryDelays:0", "-00:00:01")]
+    [InlineData("Hangfire:JobRetention", "00:00:00")]
+    [InlineData("Hangfire:DashboardPort", "0")]
+    [InlineData("JobSchedules:ReleaseExpiredReservations", "every five minutes")]
     public async Task AWrongSettingStopsTheStart(string key, string? value)
     {
         await using var host = new HostFactory(database.ConnectionString, (key, value));

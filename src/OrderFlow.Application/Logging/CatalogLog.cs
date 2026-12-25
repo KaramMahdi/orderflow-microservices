@@ -65,4 +65,16 @@ internal static partial class CatalogLog
 
     [LoggerMessage(EventId = LogEventRanges.Catalog + 20, Level = LogLevel.Information, Message = "Stock of product {ProductId} read")]
     public static partial void StockRead(this ILogger logger, Guid productId);
+
+    [LoggerMessage(EventId = LogEventRanges.Catalog + 21, Level = LogLevel.Information, Message = "Releasing the reservations made before {ReservedBefore}")]
+    public static partial void ReleasingExpiredReservations(this ILogger logger, DateTime reservedBefore);
+
+    [LoggerMessage(EventId = LogEventRanges.Catalog + 22, Level = LogLevel.Information, Message = "Reservation of order {OrderId} expired: stock released, order cancelled: {IsOrderCancelled}")]
+    public static partial void ReservationExpired(this ILogger logger, Guid orderId, bool isOrderCancelled);
+
+    [LoggerMessage(EventId = LogEventRanges.Catalog + 23, Level = LogLevel.Warning, Message = "Order {OrderId} is paid, but its stock is still reserved: nothing released")]
+    public static partial void PaidOrderStillReserved(this ILogger logger, Guid orderId);
+
+    [LoggerMessage(EventId = LogEventRanges.Catalog + 24, Level = LogLevel.Information, Message = "Reservations of {OrderCount} orders released")]
+    public static partial void ExpiredReservationsReleased(this ILogger logger, int orderCount);
 }

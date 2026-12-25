@@ -2,7 +2,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using OrderFlow.Application.Catalog;
 using OrderFlow.Application.Exports;
+using OrderFlow.Application.Files;
+using OrderFlow.Application.Jobs;
 using OrderFlow.Application.Paging;
 using OrderFlow.EntityFrameworkCore.Tests.TestSupport;
 
@@ -26,11 +29,29 @@ public sealed class OptionsTests
         Assert.True(host.Services.GetRequiredService<IOptions<ExportOptions>>().Value.BatchSize > 0);
     }
 
+    /// <summary>The job every five minutes, for reservations older than fifteen (ADR-0001), and the stale uploads (ADR-0012).</summary>
+    [Fact]
+    public async Task TheHostSettingsHaveTheDecidedTimesOfTheJobs()
+    {
+        using var host = BuildHost(configuration => configuration.AddJsonFile(HostSettings));
+
+        await host.StartAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("*/5 * * * *", host.Services.GetRequiredService<IOptions<JobScheduleOptions>>().Value.ReleaseExpiredReservations);
+        Assert.Equal(TimeSpan.FromMinutes(15), host.Services.GetRequiredService<IOptions<StockReservationOptions>>().Value.Lifetime);
+        Assert.Equal(TimeSpan.FromHours(1), host.Services.GetRequiredService<IOptions<FileStorageOptions>>().Value.PendingTimeout);
+    }
+
     [Theory]
     [InlineData("Paging:DefaultPageSize", "0")]
     [InlineData("Paging:MaxPageSize", "-1")]
     [InlineData("Paging:DefaultPageSize", "1001")]
     [InlineData("Export:BatchSize", "0")]
+    [InlineData("StockReservation:Lifetime", "00:00:00")]
+    [InlineData("FileStorage:PendingTimeout", "00:00:59")]
+    [InlineData("JobSchedules:ReleaseExpiredReservations", "")]
+    [InlineData("JobSchedules:ReleaseExpiredReservations", "61 * * * *")]
+    [InlineData("JobSchedules:MarkStalePendingFiles", "hourly")]
     public async Task AWrongValueStopsTheStart(string key, string value)
     {
         using var host = BuildHost(configuration => configuration

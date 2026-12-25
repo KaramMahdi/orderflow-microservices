@@ -3,7 +3,8 @@ using OrderFlow.Application.Contracts.Catalog.Dtos;
 namespace OrderFlow.Application.Contracts.Catalog;
 
 /// <summary>
-/// The use cases of the stock of a product. Administration only: orders reserve stock through IOrderAppService.
+/// The use cases of the stock of a product, for the administration and for the expiry job. Orders reserve stock through
+/// IOrderAppService.
 /// </summary>
 public interface IStockAppService
 {
@@ -22,4 +23,11 @@ public interface IStockAppService
     /// <param name="productId">The product.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     Task<StockItemAdminDto> GetByProductAsync(Guid productId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Releases the stock of the orders that were not paid in time, and cancels these orders (ADR-0001). For the expiry
+    /// job: running it again changes nothing.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    Task ReleaseExpiredReservationsAsync(CancellationToken cancellationToken = default);
 }

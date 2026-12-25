@@ -16,4 +16,7 @@ public static class EndpointPaths
 
     /// <summary>Swagger UI, without a slash as its package wants it.</summary>
     public const string Swagger = "swagger";
+
+    /// <summary>The Hangfire dashboard. Only its own port has it (ADR-0009).</summary>
+    public const string JobDashboard = "/hangfire";
 }
