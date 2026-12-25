@@ -1,0 +1,74 @@
+using System.Globalization;
+using System.Threading.RateLimiting;
+using Domain.Shared.Layer.Constants;
+using Domain.Shared.Layer.Context;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace Shared.AspNetCore.RateLimiting;
+
+/// <summary>The rate limiting of every host, on the limiter of ASP.NET Core (ADR-0002). It counts per process.</summary>
+public static partial class RateLimitingExtensions
+{
+    /// <summary>
+    /// Adds the policies of <see cref="RateLimitPolicies"/>. A refused request gets the status 429 and Retry-After here;
+    /// the shared error handling writes its ErrorDto. The limiter runs after the authentication, because it counts per user.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    /// <param name="configuration">The configuration that holds <see cref="RateLimitOptions.SectionName"/>.</param>
+    public static IServiceCollection AddSharedRateLimiting(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        services.AddOptions<RateLimitOptions>().Bind(configuration.GetSection(RateLimitOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
+
+        return services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.OnRejected = OnRejectedAsync;
+            options.AddPolicy(RateLimitPolicies.CreateOrder, CreateOrderPartition);
+        });
+    }
+
+    private static RateLimitPartition<string> CreateOrderPartition(HttpContext httpContext)
+    {
+        var limits = httpContext.RequestServices.GetRequiredService<IOptions<RateLimitOptions>>().Value;
+
+        return RateLimitPartition.GetFixedWindowLimiter(UserOrAddress(httpContext), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = limits.CreateOrderPermitLimit,
+            Window = limits.CreateOrderWindow,
+        });
+    }
+
+    /// <summary>The user, or the IP address of an anonymous call.</summary>
+    private static string UserOrAddress(HttpContext httpContext) =>
+        httpContext.RequestServices.GetRequiredService<IRequestContext>().UserId?.ToString()
+            ?? httpContext.Connection.RemoteIpAddress?.ToString()
+            ?? string.Empty;
+
+    private static ValueTask OnRejectedAsync(OnRejectedContext context, CancellationToken cancellationToken)
+    {
+        var httpContext = context.HttpContext;
+
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+        {
+            // Whole seconds, rounded up: a client that comes back earlier is refused again.
+            httpContext.Response.Headers.RetryAfter = Math.Ceiling(retryAfter.TotalSeconds).ToString(CultureInfo.InvariantCulture);
+        }
+
+        var policy = httpContext.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName;
+        var requestContext = httpContext.RequestServices.GetRequiredService<IRequestContext>();
+        LogRejected(httpContext.RequestServices.GetRequiredService<ILogger<RateLimitOptions>>(), policy, requestContext.UserId, requestContext.Source);
+
+        return ValueTask.CompletedTask;
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The rate limit {Policy} refused a request of user {UserId}, source {Source}")]
+    private static partial void LogRejected(ILogger logger, string? policy, Guid? userId, RequestSource source);
+}

@@ -1,16 +1,9 @@
-using Domain.Shared.Layer.Constants;
 using Domain.Shared.Layer.Context;
-using Domain.Shared.Layer.Repositories;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using OrderFlow.DbMigrator.Seeding;
 using OrderFlow.EntityFrameworkCore;
-using OrderFlow.EntityFrameworkCore.Auditing;
-using OrderFlow.EntityFrameworkCore.Localization;
-using OrderFlow.EntityFrameworkCore.Repositories;
 
 namespace OrderFlow.DbMigrator;
 
@@ -60,28 +53,12 @@ internal static partial class MigratorRunner
         // appsettings.json is next to the program, whatever the current directory is.
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Args = args, ContentRootPath = AppContext.BaseDirectory });
 
-        builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<IRequestContext, MigratorRequestContext>();
-        builder.Services.AddSingleton<IAsyncQueryableExecuter, EfAsyncQueryableExecuter>();
-        builder.Services.AddScoped<AuditSaveChangesInterceptor>();
-        builder.Services.AddDbContext<OrderFlowDbContext>((services, options) => options
-            .UseSqlServer(ReadConnectionString(services.GetRequiredService<IConfiguration>()))
-            .AddInterceptors(services.GetRequiredService<AuditSaveChangesInterceptor>()));
-        builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
-        builder.Services.AddScoped<ITranslationRepository, TranslationRepository>();
+        builder.Services.AddOrderFlowEntityFrameworkCore();
         builder.Services.AddScoped<DatabaseMigrator>();
         builder.Services.AddScoped<TranslationSeeder>();
 
         return builder.Build();
-    }
-
-    private static string ReadConnectionString(IConfiguration configuration)
-    {
-        var connectionString = configuration.GetConnectionString(ConnectionStringNames.Default);
-
-        return string.IsNullOrWhiteSpace(connectionString)
-            ? throw new InvalidOperationException($"The connection string '{ConnectionStringNames.Default}' is not set.")
-            : connectionString;
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The DbMigrator started")]

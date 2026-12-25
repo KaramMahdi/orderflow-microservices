@@ -1,26 +1,41 @@
 using Identity.Infrastructure;
 using OrderFlow.Application;
+using OrderFlow.EntityFrameworkCore;
+using OrderFlow.HttpApi.Controllers;
 using OrderFlow.HttpApi.Host.HealthChecks;
 using Shared.AspNetCore.Authentication;
 using Shared.AspNetCore.Constants;
+using Shared.AspNetCore.Context;
+using Shared.AspNetCore.ErrorHandling;
+using Shared.AspNetCore.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddHealthChecks()
-    .AddCheck<SqlServerHealthCheck>(SqlServerHealthCheck.Name);
-
-// The options stop a wrong configuration at startup. The services of the layer are registered in Milestone 8,
-// with the repositories and the request context they need.
-builder.Services.AddOrderFlowApplicationOptions(builder.Configuration);
-
+builder.Services.AddRequestContext();
+builder.Services.AddSharedErrorHandling(builder.Configuration);
 builder.Services.AddOrderFlowAuthentication(builder.Configuration);
+builder.Services.AddSharedRateLimiting(builder.Configuration);
+
+builder.Services.AddOrderFlowApplicationOptions(builder.Configuration);
+builder.Services.AddOrderFlowApplicationServices();
+builder.Services.AddOrderFlowEntityFrameworkCore();
 builder.Services.AddIdentityInfrastructure(builder.Configuration);
+
+// The actions keep their Async suffix, so nameof finds them when an action builds the address of a new record.
+builder.Services.AddControllers(options => options.SuppressAsyncSuffixInActionNames = false)
+    .AddApplicationPart(typeof(OrdersController).Assembly);
+builder.Services.AddHealthChecks().AddCheck<SqlServerHealthCheck>(SqlServerHealthCheck.Name);
 
 var app = builder.Build();
 
+// The order matters: the context names the language and the correlation id of an error, and the limiter counts per user.
+app.UseRequestContext();
+app.UseSharedErrorHandling();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapHealthChecks(EndpointPaths.Health);
+app.MapControllers();
 
 await app.RunAsync();

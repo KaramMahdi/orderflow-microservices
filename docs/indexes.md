@@ -62,7 +62,7 @@ Every row is **Proposed** until Phase 1 confirms it against the real queries. Th
 | 24 | FileRecords | ModuleName, EntityName, EntityId | Nonclustered, filtered: not deleted | StorageName, ContentType, SizeBytes, Status, DeletedAt | Files of a business record | `IndexNames.FileRecords.ByOwner` | Proposed |
 | 25 | FileRecords | StorageName | Unique | - | The unique name on disk is never duplicated | `IndexNames.FileRecords.UniqueStorageName` | Proposed |
 | 26 | FileRecords | Status, CreationTime | Filtered: Status = Pending | - | The cleanup job finds stale Pending records | `IndexNames.FileRecords.PendingByCreationTime` | Proposed |
-| 27 | Translations | ModuleName, ListName, Name, Language | Unique, filtered: `DeletedAt IS NULL` | - | One text per key and language (section 2.24) | `IndexNames.Translations.UniqueKeyLanguage` | Proposed |
+| 27 | Translations | ModuleName, ListName, Name, Language | Unique, filtered: `DeletedAt IS NULL` | - | One text per key and language (section 2.24); the text of an error (`TranslationMessageProvider`) | `IndexNames.Translations.UniqueKeyLanguage` | Proposed |
 | 28 | Translations | ModuleName, Language | Filtered: `DeletedAt IS NULL` | ListName, Name, Value, DeletedAt | Load a whole module and language in one query (section 2.24; the seed of the DbMigrator) | `IndexNames.Translations.ByModuleLanguage` | Proposed |
 | 29 | Customers | Email | Unique, filtered: not deleted | - | Email lookup and uniqueness (`CustomerManager`) | `IndexNames.Customers.UniqueEmail` | Proposed, see note E |
 | 30 | Customers | UserId | Unique, filtered: not deleted | - | The customer of a user, one per user (`CustomerManager`) | `IndexNames.Customers.UniqueUser` | Proposed, see note E |
