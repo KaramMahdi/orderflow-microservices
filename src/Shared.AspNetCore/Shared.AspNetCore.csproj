@@ -5,6 +5,15 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+  </ItemGroup>
+
+  <!-- The tests compare the policies with the constants. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Identity.Infrastructure.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Domain.Shared.Layer\Domain.Shared.Layer.csproj" />
   </ItemGroup>
 

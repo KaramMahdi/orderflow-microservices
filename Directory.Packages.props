@@ -19,6 +19,12 @@
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
   </ItemGroup>
 
+  <!-- Validation of the Keycloak access tokens in every host, and the client of the Keycloak Admin API (ADR-0025). -->
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.16" />
+  </ItemGroup>
+
   <!-- Object mapping. Used only by OrderFlow.Application (golden rule 6). -->
   <ItemGroup>
     <PackageVersion Include="Mapster" Version="10.0.16" />
@@ -36,10 +42,14 @@
   <ItemGroup>
     <!-- Microsoft.Data.SqlClient 6.1.x brings 9.0.11: CVE-2026-70162 and CVE-2026-84008 (fixed in 9.0.21 and 10.0.13). -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
+    <!-- Microsoft.IdentityModel.Tokens 8.19.x brings 10.0.2: CVE-2026-128145 (fixed in 10.0.16). -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
 
   <!-- Tests: xUnit.net v3 on Microsoft Testing Platform (dotnet test mode set in global.json). -->
   <ItemGroup>
+    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
+    <PackageVersion Include="Testcontainers.Keycloak" Version="4.17.0" />
     <PackageVersion Include="Testcontainers.MsSql" Version="4.17.0" />
     <PackageVersion Include="TngTech.ArchUnitNET.xUnitV3" Version="0.13.5" />
     <PackageVersion Include="xunit.v3" Version="4.0.3" />

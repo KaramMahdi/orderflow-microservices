@@ -116,7 +116,7 @@ Rules:
 
 | Term | Meaning |
 |------|---------|
-| User | An account that can sign in. Built on ASP.NET Core Identity. |
+| User | An account that can sign in. Kept in Keycloak (ADR-0025), not in our database. |
 | Role | A set of permissions: Admin, Manager, Customer (and Service for machine-to-machine calls, from Phase 4). |
 | Admin | Full system control, including users and roles. |
 | Manager | Operations staff: manage products, view all orders and payments. |
@@ -124,8 +124,10 @@ Rules:
 | Client | A client application (web, mobile, api). Identified by its client_id. |
 | client_id | The claim in the token that names the client app. The source of the request source. |
 | Access token | A short-lived JWT. |
-| Refresh token | A longer-lived token used to get a new access token. Stored as a hash. |
-| Login | Exchanging credentials for tokens (`POST /api/auth/login`). |
+| Refresh token | A longer-lived token used to get a new access token. Issued and checked by Keycloak. |
+| Login | Signing in on the Keycloak page to get tokens (Authorization Code with PKCE). |
+| Keycloak | The identity server: users, passwords, roles, clients and signing keys (ADR-0025). |
+| Realm | The set of users, roles and clients of OrderFlow inside Keycloak. |
 
 ## Files (generic)
 

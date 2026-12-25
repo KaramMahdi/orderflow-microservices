@@ -5,6 +5,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Identity.Infrastructure\Identity.Infrastructure.csproj" />
     <ProjectReference Include="..\OrderFlow.Application\OrderFlow.Application.csproj" />
     <ProjectReference Include="..\OrderFlow.EntityFrameworkCore\OrderFlow.EntityFrameworkCore.csproj" />
     <ProjectReference Include="..\OrderFlow.HttpApi\OrderFlow.HttpApi.csproj" />

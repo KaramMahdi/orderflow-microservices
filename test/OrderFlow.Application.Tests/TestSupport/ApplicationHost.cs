@@ -18,6 +18,7 @@ using OrderFlow.EntityFrameworkCore.Orders;
 using OrderFlow.EntityFrameworkCore.Payments;
 using OrderFlow.EntityFrameworkCore.Repositories;
 using OrderFlow.EntityFrameworkCore.Tests.TestSupport;
+using OrderFlow.Application.Identity;
 using OrderFlow.Application.Tests.Integration;
 
 namespace OrderFlow.Application.Tests.TestSupport;
@@ -59,12 +60,16 @@ internal sealed class ApplicationHost : IAsyncDisposable
         services.AddScoped<IOrderNumberCounterRepository, OrderNumberCounterRepository>();
         services.AddScoped<IOrderNumberGenerator, OrderNumberGenerator>();
         services.AddScoped<KeysetExport>();
+        services.AddSingleton<IUserDirectory>(UserDirectory);
 
         // Also proves that the registration of the layer is complete.
         _services = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }
 
     public Guid? UserId { get; }
+
+    /// <summary>Stands for Keycloak, whose adapter has tests of its own.</summary>
+    public FakeUserDirectory UserDirectory { get; } = new();
 
     public async Task<TResult> CallAsync<TService, TResult>(Func<TService, Task<TResult>> call)
         where TService : notnull

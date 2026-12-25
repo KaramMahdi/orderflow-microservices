@@ -36,10 +36,10 @@ Every row is **Proposed** until Phase 1 confirms it against the real queries. Th
 
 | # | Table | Key columns (order) | Properties | INCLUDE | Serves | Name | Status |
 |---|-------|---------------------|-----------|---------|--------|------|--------|
-| 1 | Users | NormalizedEmail | Unique | - | Login by email (ASP.NET Identity creates it) | Identity default | Proposed |
-| 2 | Users | NormalizedUserName | Unique | - | Login by user name (ASP.NET Identity creates it) | Identity default | Proposed |
-| 3 | RefreshTokens | TokenHash | Unique | - | Validate a refresh token | Phase 1 | Proposed |
-| 4 | RefreshTokens | UserId, ExpiresAt | Filtered: not revoked | - | Active tokens of a user, cleanup | Phase 1 | Proposed |
+| 1 | Users | NormalizedEmail | Unique | - | Login by email (ASP.NET Identity creates it) | Identity default | Not created, see note I |
+| 2 | Users | NormalizedUserName | Unique | - | Login by user name (ASP.NET Identity creates it) | Identity default | Not created, see note I |
+| 3 | RefreshTokens | TokenHash | Unique | - | Validate a refresh token | Phase 1 | Not created, see note I |
+| 4 | RefreshTokens | UserId, ExpiresAt | Filtered: not revoked | - | Active tokens of a user, cleanup | Phase 1 | Not created, see note I |
 | 5 | Products | Sku | Unique, filtered: not deleted | - | SKU lookup and uniqueness | `IndexNames.Products.UniqueSku` | Proposed |
 | 6 | Products | CategoryId, Name | Filtered: active and not deleted | ImageFileId, DeletedAt | Category listing sorted by name | `IndexNames.Products.ActiveByCategoryName` | Proposed, see notes A and B |
 | 7 | Products | NormalizedName | Nonclustered | - | Prefix search `LIKE 'abc%'` on the normalized name (ADR-0014) | `IndexNames.Products.ByNormalizedName` | Proposed |
@@ -101,4 +101,6 @@ uniqueness, filter and INCLUDE. Change the row and the configuration class toget
   list of all orders sorted by time; it costs one more write per order. Row 35 backs ADR-0024.
 - **H. Row 36** backs the rule that an order has one payment (decided by Karam, 2026-12-25, ADR-0001). The manager
   checks first; the index stops two concurrent requests.
+- **I. Rows 1 to 4** are not created: Keycloak keeps the users and the refresh tokens in its own database
+  (ADR-0025, Karam, 2026-12-25).
 - Every row: confirm against the real query and its execution plan, then set the status to Confirmed.

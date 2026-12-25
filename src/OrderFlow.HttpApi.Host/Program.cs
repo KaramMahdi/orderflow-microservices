@@ -1,5 +1,7 @@
+using Identity.Infrastructure;
 using OrderFlow.Application;
 using OrderFlow.HttpApi.Host.HealthChecks;
+using Shared.AspNetCore.Authentication;
 using Shared.AspNetCore.Constants;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,7 +13,13 @@ builder.Services.AddHealthChecks()
 // with the repositories and the request context they need.
 builder.Services.AddOrderFlowApplicationOptions(builder.Configuration);
 
+builder.Services.AddOrderFlowAuthentication(builder.Configuration);
+builder.Services.AddIdentityInfrastructure(builder.Configuration);
+
 var app = builder.Build();
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapHealthChecks(EndpointPaths.Health);
 

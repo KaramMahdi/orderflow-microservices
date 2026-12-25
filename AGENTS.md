@@ -77,7 +77,8 @@ Per context, the same set: `.Domain.Shared`, `.Domain`, `.Application.Contracts`
 
 - Phase 1 uses the prefix `OrderFlow.*` for one set, with the contexts as modules (folders).
 - Phase 4 splits it into Identity, Catalog, Orders, Payments, Notifications and Files, plus `Gateway`.
-- Payments also has `Payments.Infrastructure` (the payment provider adapter).
+- Payments also has `Payments.Infrastructure` (the payment provider adapter), and Identity has
+  `Identity.Infrastructure` (the Keycloak Admin API adapter, ADR-0025).
 - `OrderFlow.Domain.Shared` (per context) is not `Domain.Shared.Layer` (common). Do not mix them.
 
 Project reference rules (checked by architecture tests):
@@ -137,6 +138,7 @@ All Accepted, decided by Karam. Full register: [docs/risks.md](docs/risks.md).
 - [ADR-0022](docs/decisions/ADR-0022-naming-and-solution-layout.md): Domain.Shared.Layer and the DealerOperations-style split; no Hangfire project.
 - [ADR-0023](docs/decisions/ADR-0023-phase-order.md): security (6) and performance (7) tests before the Vue.js frontend (8).
 - [ADR-0024](docs/decisions/ADR-0024-order-number-format.md): order number `ORD-2026-000123`: the year and a six-digit number that starts again every year.
+- [ADR-0025](docs/decisions/ADR-0025-keycloak-identity-server.md): Keycloak is the identity server from Milestone 7; Authorization Code with PKCE, a database in the existing SQL Server, registration on the Keycloak page, plus an admin endpoint for users and roles (R-021).
 
 Open points inside decided ADRs are listed at the end of [docs/risks.md](docs/risks.md).
 

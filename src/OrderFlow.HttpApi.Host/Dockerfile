@@ -27,6 +27,7 @@ COPY src/OrderFlow.Application/*.csproj src/OrderFlow.Application/
 COPY src/OrderFlow.EntityFrameworkCore/*.csproj src/OrderFlow.EntityFrameworkCore/
 COPY src/OrderFlow.HttpApi/*.csproj src/OrderFlow.HttpApi/
 COPY src/Payments.Infrastructure/*.csproj src/Payments.Infrastructure/
+COPY src/Identity.Infrastructure/*.csproj src/Identity.Infrastructure/
 COPY src/OrderFlow.HttpApi.Host/*.csproj src/OrderFlow.HttpApi.Host/
 RUN dotnet restore src/OrderFlow.HttpApi.Host/OrderFlow.HttpApi.Host.csproj
 

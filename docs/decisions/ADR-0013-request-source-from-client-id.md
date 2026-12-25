@@ -33,6 +33,8 @@ Option chosen: **A. Anonymous calls are Unknown.**
 
 ## Consequences
 
+- Since 2026-12-25 Keycloak is the Identity of this decision (ADR-0025): it puts the client id in the token and
+  rejects unknown clients on its login page.
 - A middleware fills a per-request `IRequestContext` (CorrelationId, UserId, Source, ClientVersion,
   Language). Application Services read it through the interface; the Domain never sees it and gets
   the source as a plain value.
