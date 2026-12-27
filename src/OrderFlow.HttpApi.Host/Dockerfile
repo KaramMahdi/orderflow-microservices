@@ -53,9 +53,12 @@ WORKDIR /app
 # Files stay owned by root, so the app user can read them but not change them.
 COPY --from=build /app/publish .
 
-# The log files and the uploaded files (docker-compose.yml sets these paths and mounts a volume on each). A new volume
-# takes the owner of the folder, so the app user can write to it.
-RUN mkdir --parents /var/log/orderflow /data/files && chown $APP_UID /var/log/orderflow /data/files
+# The log files and the uploaded files (docker-compose.yml passes these paths and mounts a volume on each). A new volume
+# takes the owner of the folder, so the app user can write to it. A volume that exists keeps its owner.
+ARG HOST_LOG_PATH
+ARG FILES_ROOT_PATH
+RUN mkdir --parents "$HOST_LOG_PATH" "$FILES_ROOT_PATH" \
+    && chown $APP_UID "$HOST_LOG_PATH" "$FILES_ROOT_PATH"
 
 # The .NET images ship a non-root user; APP_UID is its id.
 USER $APP_UID

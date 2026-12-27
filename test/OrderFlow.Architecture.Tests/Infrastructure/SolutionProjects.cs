@@ -39,6 +39,9 @@ internal sealed class SolutionProjects
 
     public ProjectInfo this[string name] => _projects[name];
 
+    /// <summary>The text of a file of the repository. The path is relative to the folder of the solution.</summary>
+    public static string ReadRepositoryFile(string path) => File.ReadAllText(Path.Combine(FindRepositoryRoot(), path)).ReplaceLineEndings("\n");
+
     /// <summary>The C# files that we wrote. The build writes its own ones into bin and obj.</summary>
     public static IEnumerable<string> SourceFiles()
     {

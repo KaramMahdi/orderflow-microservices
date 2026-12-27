@@ -57,11 +57,80 @@ The loop every phase follows: **Decide** (an ADR for every risk of the phase), *
 (milestones in order, each with its tests), **Document**, **Prove it** (follow the README from a clean
 clone), **Merge** (Pull Request, squash), **Tag**. See [AGENTS.md](AGENTS.md) for the checklist.
 
+## Run it with Docker
+
+A draft: the full README of the phase comes at its end. The commands are for PowerShell, in the folder of the repository. Docker
+needs about 7 GB of memory at most: ClamAV and SQL Server take most of it.
+
+1. Copy the example of the settings:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+2. Replace every `<...>` in `.env`: the time zone, the license of SQL Server, and the passwords. The comments say what each one
+   needs. This lists what is left:
+
+   ```powershell
+   Select-String -Path .env -Pattern '^[A-Z_]+=<'
+   ```
+
+3. Build the images and start everything. It returns when every container is healthy. The first time takes many minutes:
+
+   ```powershell
+   docker compose up --build --detach --wait
+   ```
+
+4. Look at the containers. `sqlserver`, `keycloak`, `clamav` and `host` are healthy; `sqlserver-init` and `migrator` did their work
+   and ended with 0:
+
+   ```powershell
+   docker compose ps --all
+   ```
+
+After a pull, an existing `.env` can miss a value, and Compose then stops with its name. This lists every missing one (`<=`):
+
+```powershell
+Compare-Object (Select-String '^[A-Z_]+' .env.example).Matches.Value (Select-String '^[A-Z_]+' .env).Matches.Value
+```
+
+### Look inside
+
+The memory of each container against its limit:
+
+```powershell
+docker stats --no-stream $(docker compose ps --quiet)
+```
+
+The time of each container. All have the time zone `SERVER_TIMEZONE` ([ADR-0004](docs/decisions/ADR-0004-server-local-time.md)):
+
+```powershell
+foreach ($name in 'sqlserver', 'keycloak', 'clamav', 'host') { "$name $(docker compose exec $name date '+%F %T %z')" }
+```
+
+The log of one container, here the host. Docker keeps `CONTAINER_LOG_MAX_FILE` files of `CONTAINER_LOG_MAX_SIZE` for each:
+
+```powershell
+docker compose logs --tail 50 --follow host
+```
+
+### Stop it
+
+The data stays in the volumes, and `docker compose up --detach --wait` brings everything back:
+
+```powershell
+docker compose down
+```
+
+**Warning:** with `--volumes` the databases, the uploaded files and the log files are deleted for good:
+
+```powershell
+docker compose down --volumes
+```
+
 ## Try it with Swagger
 
-A draft: the full README of the phase comes at its end.
-
-1. Copy `.env.example` to `.env`, replace every `<...>` placeholder, then run `docker compose up --build`.
+1. Start the system as above.
 2. Open <http://localhost:8080/swagger> (the port is `HOST_HTTP_PORT`). A lock marks every call that needs a token.
 3. Press **Authorize**. The client id `api` is already filled in; leave the client secret empty. Press **Authorize**
    again: the login page of Keycloak opens.
@@ -84,7 +153,14 @@ itself is at `/openapi/v1.json`. Decisions: [ADR-0015](docs/decisions/ADR-0015-s
 or `Orders`), `EntityName` (`Product` or `Order`), `EntityId` and `File`. PNG, JPEG and PDF are allowed, up to 5 MB
 (`FileStorage` in `appsettings.json`), and five uploads per user per minute. The answer comes after the virus scan. To show an
 image in the catalog, call `PUT /api/products/{id}/image` with the id of the file. `GET /api/files/{id}/content` downloads the file.
-While ClamAV loads its signatures, about a minute after the start, an upload answers 503: try again. Decisions:
+While ClamAV loads its signatures, an upload answers 503: try again. To see it, replace the container, upload at once in
+Swagger, and again after half a minute:
+
+```powershell
+docker compose up --detach --no-deps --force-recreate clamav
+```
+
+Decisions:
 [ADR-0011](docs/decisions/ADR-0011-file-storage-naming-and-access.md),
 [ADR-0012](docs/decisions/ADR-0012-upload-safety-and-consistency.md).
 
@@ -126,6 +202,17 @@ nothing: it ends with a rollback. Requests that read file records wait too, so d
    ```
 
    The log has `started`, then `Application is shutting down...`, then `completed`.
+
+5. Start the host again, and look at the history of the last jobs. An interrupted job has a second `Processing` under the same
+   `JobId`, and one `Succeeded`. Hangfire stores these times in UTC:
+
+   ```powershell
+   docker start orderflow-microservices-host-1
+   ```
+
+   ```powershell
+   docker compose exec sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P `$MSSQL_SA_PASSWORD -d OrderFlow -W -Q 'SELECT TOP 12 JobId, Name, CreatedAt FROM Hangfire.State ORDER BY Id DESC'"
+   ```
 
 Two harder cases, from the same steps:
 

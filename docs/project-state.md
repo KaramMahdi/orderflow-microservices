@@ -11,17 +11,17 @@ Last updated: 2026-12-27
 | | |
 |---|---|
 | Phase | 1, modular monolith |
-| Last finished milestone | 13, files module (pull request 12, merged) |
-| Current milestone | 14, payments with a simulated provider. Parts A and B and the job that finishes abandoned payments are done and committed |
-| In progress | Nothing |
-| Next step | The pull request of Milestone 14, when Karam asks for it |
+| Last finished milestone | 14, payments with a simulated provider and the job for abandoned payments (pull request 13, merged) |
+| Current milestone | 15, Docker |
+| In progress | Nothing. Milestone 15 is done and committed, parts A and B |
+| Next step | The pull request of Milestone 15, when Karam asks for it |
 
 ## Branches
 
 | Role | Branch | State |
 |------|--------|-------|
-| Working branch | `phase-1-modular-monolith-Milestone14` | Created from `41c46e6`. Two commits: Milestone 14, and the job. Local only, not pushed |
-| Base branch (milestone pull requests go here) | `phase-1-modular-monolith` | `41c46e6`, Milestone 13 |
+| Working branch | `phase-1-modular-monolith-Milestone15` | Created from `1fc655c`. One commit, Milestone 15. Local only, not pushed |
+| Base branch (milestone pull requests go here) | `phase-1-modular-monolith` | `1fc655c`, Milestone 14 |
 | Default branch (GitHub HEAD) | `main` | `6194c07`, Phase 0. Receives one pull request when Phase 1 ends (ADR-0019) |
 
 Milestone pull requests are squash-merged. Start each milestone branch from the updated base branch, never
@@ -42,7 +42,7 @@ from the previous milestone branch, or the next pull request conflicts.
 - [x] 11. Hangfire: server, internal dashboard, stock expiry job, stale files job (pull request 10)
 - [x] 12. Stock reservation: the conditional UPDATE and the last-unit concurrency test (pull request 11)
 - [x] 13. Files module: upload, scan, download, ClamAV (pull request 12)
-- [ ] 14. Payments with a simulated provider
+- [x] 14. Payments with a simulated provider, and the job that finishes abandoned payments (pull request 13)
 - [ ] 15. Docker: Dockerfiles, Compose, `.env.example`
 - [ ] 16. Tests: the remaining integration, architecture and one-million-Guid tests
 - [ ] 17. Phase README, proof from a clean clone, pull request to `main`, tag `v1-monolith`
@@ -86,6 +86,10 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 - **A job finishes abandoned payments** (Karam, 2026-12-27): without an answer of the provider, or with a refund that did not get
   through. Built after part B (ADR-0001): every five minutes, for answers that are missing for five minutes. It asks the provider and
   never collects. New column `Payments.ProviderAskedAt`, migration `AddPaymentProviderAskedAt`.
+- **Milestone 15**: most of it came with the earlier milestones. New are the limit of the container logs (`json-file`, three
+  files of 10 MB, the values of the reference PDF), every port, folder and address of `docker-compose.yml` in `.env`, SQL Server that
+  listens on `SQL_PORT` itself, and `DockerFilesTests`. Still written in Compose: the names of the services and of the realm, the
+  folders that belong to an image of others, and switches such as "no TLS between the containers".
 - **A catch only where something is handled** (golden rule 20): the ten places of the solution are listed, with their reasons, in
   `ExceptionHandlingTests`, which fails for a new one. There is no listener loop yet.
 - **Orders and payments** (Karam, 2026-12-25): an order has no maximum number of items, and it has one payment
@@ -98,6 +102,7 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 
 | Question | Needed by |
 |----------|-----------|
+| No container has a restart policy, so after a restart of the machine or of Docker everything stays stopped. The plan says nothing about it. Add `unless-stopped` to the four that keep running? | Not set |
 | Categories and stock have no controller in the plan. They are actions of `ProductsController` for now. Keep them there? | Not set |
 | An endpoint without `[Authorize]` is public: only the tests notice it. Add a fallback policy that asks for a token everywhere else? | Not set |
 | 405 and 415 have no `ErrorCode`, so their body is empty. Add codes? | Not set |
@@ -105,7 +110,7 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 | Pin the SDK in `global.json`? The machine has SDK 11, CI uses 10.0.x | Not set |
 | CI runs twice for a push with an open pull request (`phase-*` also matches milestone branches). Change it? | Not set |
 | Make "Build and test" a required status check on GitHub? | Not set |
-| Delete the merged branches of Milestones 1, 3, 5, 6, 7, 8, 9, 10, 11, 12 and 13? | Not set |
+| Delete the merged branches of Milestones 1, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13 and 14? | Not set |
 | How does a production realm leave out the test users? | Phase 5 |
 | Does Phase 4 still build our own Identity service, when Keycloak does the work? | Phase 4 |
 | Record the "minimal CI before Phase 5" exception in the phase README? | Milestone 17 |
@@ -162,7 +167,8 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 - Every user has the role Customer (default role of the realm), so a real administrator passes the Customer policies too:
   `GET /api/orders/mine` answers 404 (not registered as a customer), not 403.
 - The migrator logs with the default console logger, not with Serilog: the prompt of Milestone 10 speaks of the host.
-- The logs that Docker itself keeps of every container have no size limit yet (Milestone 15).
+- Docker keeps 30 MB of the output of each container, then it deletes the oldest file: also the logins, which are only in the log of
+  Keycloak.
 - A line that ASP.NET Core or EF Core writes before the first middleware or after the last one has no correlation id
   ("Request starting", "Request finished", the end of a connection at Debug). The levels of the host leave them out.
 - At the level Information, the category `Microsoft.AspNetCore.Hosting` logs the query string, which can hold what a user
@@ -180,6 +186,21 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 
 ## Last verified
 
+2026-12-27, Milestone 15 part B, on a clean clone in its own folder, with the uncommitted changes of the commit, `.env` copied from the
+example and filled in, and other names for the two images: `docker compose up --build` ended with 0 after 561 seconds (every NuGet
+package was downloaded: the files of a clone on Windows have CRLF, so the build cache did not match). A job of 18 seconds finished
+before `docker stop` returned (exit code 0). With `StopTimeout` 5 seconds, for this check only, a job was interrupted, was queued
+again under the same id, ran after the start and succeeded once. While a new ClamAV container loaded its signatures, uploads
+answered 503 in Arabic, and 201 after about half a minute. The commands of the README draft were run as they are written.
+2026-12-27, Milestone 15 part A: Release build with 0 warnings; 1169 tests passed (architecture 98, the others as below). Six
+faults put into the Docker files on purpose (project not copied, root user, no memory limit, variable missing in the example, a real
+value for a password, `.env` in the build context) were each caught. `docker compose up --build` in a separate project, from
+empty volumes, twice: with the values of the example, and with another value for every port and folder. Six containers: four
+healthy, two ended with 0. Order, payment, rate limit, Arabic errors and an upload through ClamAV worked. After `down` and `up` the
+file was still there. Every image has tzdata, and every container its memory limit, its log limit and the same time. Only the API
+is published on every address; Keycloak and the dashboard only on 127.0.0.1. No password in the layers of our two images or in the
+log of the host. Memory: host 131 MB of 512 MB, Keycloak 770 MB of 1 GB, SQL Server 1.2 GB of 2 GB, ClamAV 954 MB of 3 GB. Not
+checked: a start with the `.env` and the volumes of Karam.
 2026-12-27, the job of the abandoned payments: Release build with 0 warnings; 1148 tests passed (host 393, Application 143, EF Core
 114, Identity 49, shared infrastructure 25, payments infrastructure 12, domain 335, architecture 77). Five faults put into the
 code on purpose (failed change kept, job that collects, order asked as a customer, time saved after the call, provider error that
@@ -235,6 +256,9 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 ## Working notes
 
+- An existing `.env` needs eight new lines (Milestone 15), or Compose stops with a message: `CONTAINER_LOG_MAX_SIZE`,
+  `CONTAINER_LOG_MAX_FILE`, `KEYCLOAK_PUBLIC_URL`, `KEYCLOAK_CONTAINER_PORT`, `KEYCLOAK_MANAGEMENT_PORT`, `CLAMAV_PORT`,
+  `FILES_ROOT_PATH` and `HOST_LOG_PATH`, with the values of `.env.example`. Karam's local `.env` does not have them yet.
 - Disk C of Karam's machine was full on 2026-12-27. The build cache of Docker (24 GB) was deleted and its data file compacted, both with
   his approval: 24 GB are free now. The next `docker compose up --build` downloads the packages again. When the disk is full, Docker
   Desktop stops and the tests fail with a timeout. The data file does not shrink by itself: run `fstrim` in the Docker machine,
@@ -272,6 +296,11 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
+- 2026-12-27: Milestone 15 part B: proof on a clean clone, the commands in the README draft, and the commit.
+- 2026-12-27: Milestone 15 part A built: limit of the container logs, no fixed port or folder in Compose, tests of the Docker files.
+- 2026-12-27: branch `phase-1-modular-monolith-Milestone15` created from `1fc655c`.
+- 2026-12-27: pull request 13 (Milestone 14) merged into `phase-1-modular-monolith`, both CI checks green.
+- 2026-12-27: Milestone 14 branch pushed and pull request 13 opened to `phase-1-modular-monolith`.
 - 2026-12-27: the job checked on Docker Compose, after disk C got its space back, and committed.
 - 2026-12-27: the job that finishes abandoned payments built, with a new column and migration.
 - 2026-12-27: Milestone 14 part B: proof tests, a list of every catch, a Compose check, and the commit.
@@ -282,8 +311,3 @@ Newest first, one line per event. Keep the last 15; older history is in Git.
 - 2026-12-27: branch `phase-1-modular-monolith-Milestone14` created from `41c46e6`.
 - 2026-12-27: pull request 12 (Milestone 13) merged into `phase-1-modular-monolith`, both CI checks green.
 - 2026-12-27: Karam decided that a Rejected file keeps its size and hash (ADR-0012). Built and pushed to pull request 12.
-- 2026-12-27: Milestone 13 branch pushed and pull request 12 opened to `phase-1-modular-monolith`.
-- 2026-12-27: Milestone 13 part B: tests with SQL Server and ClamAV, a Compose check, and the commit.
-- 2026-12-27: Karam approved Milestone 13 part A.
-- 2026-12-27: Karam decided the upload limit, the administration endpoints and who sets the product image. Built, not committed.
-- 2026-12-27: Milestone 13 part A built: upload, scan with ClamAV, download with the access rule, conditional cleanup. Not committed.
