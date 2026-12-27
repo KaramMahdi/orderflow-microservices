@@ -1,5 +1,7 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Net.Sockets;
 using System.Text.Json.Nodes;
 using Hangfire;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -41,6 +43,14 @@ internal sealed class HostFactory(string connectionString, params (string Key, s
         StartServer();
     }
 
+    public static int FreePort()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+
+        return ((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Default", connectionString);
@@ -48,6 +58,10 @@ internal sealed class HostFactory(string connectionString, params (string Key, s
         // Nothing listens on port 1: a call of the Admin API fails at once.
         builder.UseSetting("KeycloakAdmin:BaseAddress", "http://127.0.0.1:1/");
         builder.UseSetting("KeycloakAdmin:ClientSecret", ClientSecret);
+        builder.UseSetting("FileStorage:RootPath", Path.Combine(AppContext.BaseDirectory, "files"));
+        // Nothing listens here either: a test that uploads replaces the scanner.
+        builder.UseSetting("FileStorage:ClamAv:Host", "127.0.0.1");
+        builder.UseSetting("FileStorage:ClamAv:Port", "1");
         builder.UseSetting("Swagger:AuthorizationUrl", "https://keycloak.test/auth");
         builder.UseSetting("Swagger:TokenUrl", "https://keycloak.test/token");
 

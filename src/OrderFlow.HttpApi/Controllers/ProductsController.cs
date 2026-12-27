@@ -91,6 +91,15 @@ public sealed class ProductsController(
     public async Task<ActionResult<ProductAdminDto>> SetPriceAsync(Guid id, MoneyDto input, CancellationToken cancellationToken) =>
         await productAppService.SetPriceAsync(id, input, cancellationToken);
 
+    /// <summary>Sets or replaces the image of a product. The image is uploaded for the product before.</summary>
+    /// <param name="id">The product id.</param>
+    /// <param name="input">The uploaded file.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    [HttpPut(ApiRoutes.Products.Image)]
+    [Authorize(PolicyNames.ProductsManage)]
+    public async Task<ActionResult<ProductAdminDto>> SetImageAsync(Guid id, SetProductImageDto input, CancellationToken cancellationToken) =>
+        await productAppService.SetImageAsync(id, input, cancellationToken);
+
     /// <summary>Lists a product again.</summary>
     /// <param name="id">The product id.</param>
     /// <param name="cancellationToken">The cancellation token.</param>

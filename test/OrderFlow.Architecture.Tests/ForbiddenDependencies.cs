@@ -17,6 +17,8 @@ internal static class ForbiddenDependencies
     public const string HangfireSqlServerPackage = "Hangfire.SqlServer";
     public const string HangfireAspNetCorePackage = "Hangfire.AspNetCore";
 
+    public const string ClamAvPackage = "nClam";
+
     public const string AspNetCoreFramework = "Microsoft.AspNetCore.App";
 
     public const string EntityFrameworkCoreNamespace = "Microsoft.EntityFrameworkCore";

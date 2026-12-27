@@ -35,8 +35,8 @@ public sealed class HostAuthenticationTests(KeycloakFixture keycloak)
     /// <summary>The access matrix: what a customer, a manager and an administrator may do.</summary>
     [Theory]
     [InlineData(null, new[] { PolicyNames.CustomersOwn, PolicyNames.OrdersOwn, PolicyNames.PaymentsOwn, PolicyNames.NotificationsOwn })]
-    [InlineData(RoleNames.Manager, new[] { PolicyNames.CustomersOwn, PolicyNames.OrdersOwn, PolicyNames.PaymentsOwn, PolicyNames.NotificationsOwn, PolicyNames.ProductsManage, PolicyNames.CustomersRead, PolicyNames.OrdersManage, PolicyNames.PaymentsRead })]
-    [InlineData(RoleNames.Admin, new[] { PolicyNames.CustomersOwn, PolicyNames.OrdersOwn, PolicyNames.PaymentsOwn, PolicyNames.NotificationsOwn, PolicyNames.ProductsManage, PolicyNames.CustomersRead, PolicyNames.OrdersManage, PolicyNames.PaymentsRead, PolicyNames.UsersManage })]
+    [InlineData(RoleNames.Manager, new[] { PolicyNames.CustomersOwn, PolicyNames.OrdersOwn, PolicyNames.PaymentsOwn, PolicyNames.NotificationsOwn, PolicyNames.ProductsManage, PolicyNames.CustomersRead, PolicyNames.OrdersManage, PolicyNames.PaymentsRead, PolicyNames.FilesUpload, PolicyNames.FilesRead })]
+    [InlineData(RoleNames.Admin, new[] { PolicyNames.CustomersOwn, PolicyNames.OrdersOwn, PolicyNames.PaymentsOwn, PolicyNames.NotificationsOwn, PolicyNames.ProductsManage, PolicyNames.CustomersRead, PolicyNames.OrdersManage, PolicyNames.PaymentsRead, PolicyNames.FilesUpload, PolicyNames.FilesRead, PolicyNames.UsersManage })]
     public async Task ARoleOpensItsPoliciesOnly(string? role, string[] expected)
     {
         await using var host = await TestHost.StartAsync(keycloak);

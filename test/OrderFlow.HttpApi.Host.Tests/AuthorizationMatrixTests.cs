@@ -1,4 +1,5 @@
 using Domain.Shared.Layer.Constants;
+using Domain.Shared.Layer.Storage;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using OrderFlow.Application.Identity;
@@ -40,6 +41,7 @@ public sealed class AuthorizationMatrixTests(AuthorizationMatrixTests.MatrixHost
         new("POST", "api/products", Staff, 201, records => new("/api/products", HostActions.NewProduct(records.CategoryId))),
         new("PUT", "api/products/{id:guid}/name", Staff, 200, records => new($"/api/products/{records.ProductId}/name", new { name = "Product" })),
         new("PUT", "api/products/{id:guid}/price", Staff, 200, records => new($"/api/products/{records.ProductId}/price", new { amount = 5m, currency = "USD" })),
+        new("PUT", "api/products/{id:guid}/image", Staff, 200, records => new($"/api/products/{records.ProductId}/image", new { fileId = records.FileId })),
         new("POST", "api/products/{id:guid}/activate", Staff, 200, records => new($"/api/products/{records.ProductId}/activate")),
         new("POST", "api/products/{id:guid}/deactivate", Staff, 200, records => new($"/api/products/{records.ProductId}/deactivate")),
         new("POST", "api/products/categories", Staff, 201, _ => new("/api/products/categories", new { name = HostActions.Unique() })),
@@ -63,6 +65,12 @@ public sealed class AuthorizationMatrixTests(AuthorizationMatrixTests.MatrixHost
         new("GET", "api/payments/mine", Customer, 200, records => new($"/api/payments/mine?orderId={records.OrderId}")),
         new("GET", "api/payments", Staff, 200, records => new($"/api/payments?orderId={records.OrderId}")),
         new("GET", "api/payments/{id:guid}", Staff, 200, records => new($"/api/payments/{records.PaymentId}")),
+
+        // The file of a product. Who can open the file of an order is in FilesTests.
+        new("POST", "api/files", Staff, 201, records => new("/api/files", HostActions.NewFile(records.ProductId))),
+        new("GET", "api/files", Staff, 200, records => new($"/api/files?moduleName=Catalog&entityName=Product&entityId={records.ProductId}")),
+        new("GET", "api/files/{id:guid}", Staff, 200, records => new($"/api/files/{records.FileId}")),
+        new("GET", "api/files/{id:guid}/content", Everyone, 200, records => new($"/api/files/{records.FileId}/content")),
 
         new("GET", "api/users", Admin, 200, _ => new("/api/users")),
         new("GET", "api/users/{id:guid}", Admin, 200, _ => new($"/api/users/{Guid.NewGuid()}")),
@@ -131,7 +139,8 @@ public sealed class AuthorizationMatrixTests(AuthorizationMatrixTests.MatrixHost
         Guid OrderId,
         string OrderNumber,
         Guid PaymentId,
-        Guid UnpaidOrderId)
+        Guid UnpaidOrderId,
+        Guid FileId)
     {
         public static async Task<Records> CreateAsync(HostFactory host)
         {
@@ -150,7 +159,8 @@ public sealed class AuthorizationMatrixTests(AuthorizationMatrixTests.MatrixHost
                 orderId,
                 (await HostActions.ReadAsync(order)).GetProperty("orderNumber").GetString()!,
                 await host.CreateAsync("/api/payments", customer, new { orderId }),
-                await host.CreateOrderAsync(customer, productId));
+                await host.CreateOrderAsync(customer, productId),
+                await host.UploadAsync(HostActions.NewFile(productId)));
         }
     }
 
@@ -167,7 +177,11 @@ public sealed class AuthorizationMatrixTests(AuthorizationMatrixTests.MatrixHost
             await _database.InitializeAsync();
             _factory = new HostFactory(_database.ConnectionString, ("RateLimiting:CreateOrderPermitLimit", "1000"))
             {
-                ConfigureServices = services => services.AddSingleton<IUserDirectory, InMemoryUserDirectory>(),
+                ConfigureServices = services =>
+                {
+                    services.AddSingleton<IUserDirectory, InMemoryUserDirectory>();
+                    services.AddSingleton<IFileScanner, CleanFileScanner>();
+                },
             };
         }
 

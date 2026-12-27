@@ -1,4 +1,4 @@
-# OrderFlow Phase 1: the host, the database migrator, Keycloak and SQL Server.
+# OrderFlow Phase 1: the host, the database migrator, Keycloak, ClamAV and SQL Server.
 # Every value comes from .env (copy .env.example to .env and fill it in).
 
 # The migrator and the host use the same database and login.
@@ -115,6 +115,18 @@ services:
       retries: ${HEALTHCHECK_RETRIES}
       start_period: ${KEYCLOAK_HEALTHCHECK_START_PERIOD}
 
+  # Scans the uploads (ADR-0012). Its port is not published: whoever reaches it can also stop it.
+  clamav:
+    image: ${CLAMAV_IMAGE:?CLAMAV_IMAGE must be set in .env}
+    environment:
+      # An update of the signatures replaces the old ones instead of holding both in memory. Scans wait for it.
+      CLAMD_CONF_ConcurrentDatabaseReload: "no"
+      TZ: ${SERVER_TIMEZONE}
+    mem_limit: ${CLAMAV_MEM_LIMIT:?CLAMAV_MEM_LIMIT must be set in .env}
+    volumes:
+      # The signatures, so a new container downloads only what changed. The image has its own healthcheck.
+      - clamdata:/var/lib/clamav
+
   host:
     build:
       context: .
@@ -140,6 +152,9 @@ services:
       Swagger__TokenUrl: http://localhost:${KEYCLOAK_HTTP_PORT}/realms/orderflow/protocol/openid-connect/token
       KeycloakAdmin__BaseAddress: http://keycloak:8080/
       KeycloakAdmin__ClientSecret: ${KEYCLOAK_USER_ADMIN_SECRET}
+      # The volume of the uploaded files.
+      FileStorage__RootPath: /data/files
+      FileStorage__ClamAv__Host: clamav
       # The folder that the image prepares for the app user. The date goes before the extension.
       Serilog__WriteTo__File__Args__path: /var/log/orderflow/orderflow-.log
       TZ: ${SERVER_TIMEZONE}
@@ -148,6 +163,8 @@ services:
     stop_grace_period: ${STOP_GRACE_PERIOD:?STOP_GRACE_PERIOD must be set in .env}
     volumes:
       - hostlogs:/var/log/orderflow
+      - filesdata:/data/files
+    # Not on clamav: only the uploads need it, and they answer 503 until it is ready (ADR-0012).
     depends_on:
       sqlserver:
         condition: service_healthy
@@ -165,3 +182,5 @@ services:
 volumes:
   sqldata:
   hostlogs:
+  filesdata:
+  clamdata:

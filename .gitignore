@@ -46,6 +46,9 @@ secrets/
 .docker-data/
 docker-data/
 
+# The uploaded files of a host that runs without Docker (FileStorage:RootPath)
+src/*/data/
+
 # ---------------------------------------------------------------
 # Logs
 # ---------------------------------------------------------------

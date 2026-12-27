@@ -45,6 +45,17 @@ public sealed class RenameProductValidator : IInputValidator<RenameProductDto>
     }
 }
 
+/// <summary>Validates <see cref="SetProductImageDto"/>. Whether the file can be the image is checked with its record.</summary>
+public sealed class SetProductImageValidator : IInputValidator<SetProductImageDto>
+{
+    /// <inheritdoc />
+    public void Validate(SetProductImageDto input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        Check.NotEmpty(input.FileId, nameof(input.FileId), CatalogMessageKeys.FieldRequired);
+    }
+}
+
 /// <summary>Validates a price.</summary>
 public sealed class PriceValidator : IInputValidator<MoneyDto>
 {

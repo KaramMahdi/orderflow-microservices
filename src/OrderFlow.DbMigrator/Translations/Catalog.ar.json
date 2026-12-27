@@ -14,5 +14,6 @@
   "ReservationReleased": "تم إلغاء حجز المنتج {0} للطلب {1} مسبقًا.",
   "StockItemNotFound": "لا يوجد سجل مخزون للمنتج {0}.",
   "StockItemAlreadyExists": "يوجد سجل مخزون للمنتج {0} مسبقًا.",
-  "ProductNotFound": "المنتج {0} غير موجود."
+  "ProductNotFound": "المنتج {0} غير موجود.",
+  "ImageNotUsable": "لا يمكن استخدام الملف {0} صورةً للمنتج {1}. ارفع أولًا صورة PNG أو JPEG لهذا المنتج."
 }

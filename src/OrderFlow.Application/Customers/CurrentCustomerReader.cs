@@ -18,12 +18,13 @@ public sealed class CurrentCustomerReader(
 {
     /// <summary>Returns the customer id of the signed-in user, or throws when the user is not a customer.</summary>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public async Task<Guid> GetIdAsync(CancellationToken cancellationToken = default)
-    {
-        var query = Query().Select(customer => (Guid?)customer.Id);
+    public async Task<Guid> GetIdAsync(CancellationToken cancellationToken = default) =>
+        await FindIdAsync(cancellationToken).ConfigureAwait(false) ?? throw NotRegistered();
 
-        return await queryableExecuter.FirstOrDefaultAsync(query, cancellationToken).ConfigureAwait(false) ?? throw NotRegistered();
-    }
+    /// <summary>Returns the customer id of the signed-in user, or null when the user is not a customer.</summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public Task<Guid?> FindIdAsync(CancellationToken cancellationToken = default) =>
+        queryableExecuter.FirstOrDefaultAsync(Query().Select(customer => (Guid?)customer.Id), cancellationToken);
 
     /// <summary>The customer of the signed-in user. Index: <see cref="Domain.Shared.Persistence.IndexNames.Customers.UniqueUser"/>.</summary>
     internal IQueryable<Customer> Query() =>

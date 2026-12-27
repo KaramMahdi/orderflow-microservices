@@ -314,7 +314,7 @@ public sealed class JobTests(SeededDatabase database) : IClassFixture<SeededData
     [Fact]
     public async Task TheDashboardIsOnlyOnItsOwnPort()
     {
-        var (apiPort, dashboardPort) = (FreePort(), FreePort());
+        var (apiPort, dashboardPort) = (HostFactory.FreePort(), HostFactory.FreePort());
         await using var host = new HostFactory(database.ConnectionString, ("Hangfire:DashboardPort", $"{dashboardPort}"), ("Hangfire:SchemaName", _schema));
         host.StartOnPorts(apiPort, dashboardPort);
         using var client = new HttpClient();
@@ -347,14 +347,6 @@ public sealed class JobTests(SeededDatabase database) : IClassFixture<SeededData
 
             return response.StatusCode;
         }
-    }
-
-    private static int FreePort()
-    {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
     }
 
     private static string Enqueue(HostFactory host, Guid id) => Jobs(host).Enqueue<TestJobs>(job => job.WaitAsync(id, CancellationToken.None));

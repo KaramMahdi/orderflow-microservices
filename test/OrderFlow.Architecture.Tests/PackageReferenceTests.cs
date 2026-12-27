@@ -94,6 +94,18 @@ public sealed class PackageReferenceTests
         Assert.Equal([ProjectNames.HttpApiHost, ProjectNames.SharedAspNetCore], projects);
     }
 
+    /// <summary>All other code scans through IFileScanner, so the scanner can change in one project (ADR-0012).</summary>
+    [Fact]
+    public void OnlySharedInfrastructureBringsTheClamAvClient()
+    {
+        var projects = Solution.All
+            .Where(project => MatchingPackages(project.Name, [ForbiddenDependencies.ClamAvPackage]).Length > 0)
+            .Select(project => project.Name)
+            .Order();
+
+        Assert.Equal([ProjectNames.HttpApiHost, ProjectNames.SharedInfrastructure], projects);
+    }
+
     private static string[] MatchingPackages(string project, IEnumerable<string> forbiddenPrefixes) =>
         Solution[project].ResolvedPackages
             .Where(package => forbiddenPrefixes.Any(prefix => IsSameOrBelow(package, prefix)))

@@ -35,6 +35,9 @@ internal sealed class RequestContext(IOptions<IdentityOptions> identityOptions) 
     /// <inheritdoc />
     public string Language { get; private set; } = Languages.Default;
 
+    /// <inheritdoc />
+    public bool IsInRole(string role) => User?.IsInRole(role) == true;
+
     /// <summary>Fills the context from a request.</summary>
     /// <param name="httpContext">The request.</param>
     public void Fill(HttpContext httpContext)
@@ -57,5 +60,7 @@ internal sealed class RequestContext(IOptions<IdentityOptions> identityOptions) 
         _httpContext = null;
     }
 
-    private string? FindClaim(string name) => (_httpContext?.User ?? _lastUser)?.FindFirst(name)?.Value;
+    private ClaimsPrincipal? User => _httpContext?.User ?? _lastUser;
+
+    private string? FindClaim(string name) => User?.FindFirst(name)?.Value;
 }

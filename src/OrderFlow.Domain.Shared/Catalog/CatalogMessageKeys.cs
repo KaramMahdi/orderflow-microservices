@@ -53,4 +53,7 @@ public static class CatalogMessageKeys
 
     /// <summary>A product does not exist. Arguments: the product id.</summary>
     public static readonly MessageKey ProductNotFound = new(Modules.Catalog, nameof(ProductNotFound));
+
+    /// <summary>The file is not an Active image of the product. Arguments: the file id, the product id.</summary>
+    public static readonly MessageKey ImageNotUsable = new(Modules.Catalog, nameof(ImageNotUsable));
 }

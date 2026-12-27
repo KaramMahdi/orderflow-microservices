@@ -3,12 +3,25 @@ using OrderFlow.Application.Contracts.Files.Dtos;
 
 namespace OrderFlow.Application.Contracts.Files;
 
-/// <summary>
-/// The use cases of file records, for the administration and for the cleanup job. Upload, download and the owner access
-/// check come with Milestone 13.
-/// </summary>
+/// <summary>The use cases of files: upload, download, their records for the administration, and the cleanup job. Nothing is ever deleted.</summary>
 public interface IFileAppService
 {
+    /// <summary>
+    /// Saves a file, checks its content and scans it (ADR-0012). Only a file that passes becomes Active; one that does
+    /// not is an error and its record is Rejected.
+    /// </summary>
+    /// <param name="input">The file and the record it belongs to.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    Task<FileDto> UploadAsync(UploadFileDto input, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Opens an Active file. An administrator can open every file, and anyone else, also without signing in, the files of
+    /// a record they can see (ADR-0011).
+    /// </summary>
+    /// <param name="id">The file record id.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    Task<FileContentDto> DownloadAsync(Guid id, CancellationToken cancellationToken = default);
+
     /// <summary>Returns the metadata of a file.</summary>
     /// <param name="id">The file record id.</param>
     /// <param name="cancellationToken">The cancellation token.</param>

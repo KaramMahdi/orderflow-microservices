@@ -20,6 +20,7 @@ public sealed class ControllerTests
     // The whole public surface: a new public action must be added here on purpose.
     private static readonly string[] PublicActions =
     [
+        "FilesController.DownloadAsync",
         "ProductsController.GetAsync",
         "ProductsController.GetCategoriesAsync",
         "ProductsController.GetCategoryAsync",
@@ -54,12 +55,18 @@ public sealed class ControllerTests
     }
 
     [Fact]
-    public void OnlyTheCreationOfAnOrderIsLimited()
+    public void OnlyTheCreationOfAnOrderAndTheUploadAreLimited()
     {
-        var limited = Assert.Single(Actions, action => action.IsDefined(typeof(EnableRateLimitingAttribute)));
+        var limited = Actions.Where(action => action.IsDefined(typeof(EnableRateLimitingAttribute)))
+            .ToDictionary(NameOf, action => action.GetCustomAttribute<EnableRateLimitingAttribute>()!.PolicyName);
 
-        Assert.Equal("OrdersController.CreateAsync", NameOf(limited));
-        Assert.Equal(RateLimitPolicies.CreateOrder, limited.GetCustomAttribute<EnableRateLimitingAttribute>()!.PolicyName);
+        Assert.Equal(
+            new Dictionary<string, string?>
+            {
+                ["FilesController.UploadAsync"] = RateLimitPolicies.UploadFile,
+                ["OrdersController.CreateAsync"] = RateLimitPolicies.CreateOrder,
+            },
+            limited);
     }
 
     private static string NameOf(MethodInfo action) => $"{action.DeclaringType!.Name}.{action.Name}";

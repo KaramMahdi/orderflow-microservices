@@ -11,17 +11,17 @@ Last updated: 2026-12-27
 | | |
 |---|---|
 | Phase | 1, modular monolith |
-| Last finished milestone | 11, Hangfire (pull request 10, merged) |
-| Current milestone | 12, stock reservation. Parts A and B are done and committed |
-| In progress | Nothing |
-| Next step | Karam reviews part B, then asks for the push and the pull request to the base branch |
+| Last finished milestone | 12, stock reservation (pull request 11, merged) |
+| Current milestone | 13, files module. Parts A and B are done and committed |
+| In progress | Pull request 12 to the base branch is open |
+| Next step | Karam asks for the push of the second commit, reviews pull request 12 and asks for the merge |
 
 ## Branches
 
 | Role | Branch | State |
 |------|--------|-------|
-| Working branch | `phase-1-modular-monolith-Milestone12` | Created from `c25962d`, one commit on top of it. Local only, not pushed |
-| Base branch (milestone pull requests go here) | `phase-1-modular-monolith` | `c25962d`, Milestone 11 |
+| Working branch | `phase-1-modular-monolith-Milestone13` | Created from `239cf0d`, two commits on top of it. The first (`f7e1062`) is pushed, the second (size and hash of a Rejected file) is not |
+| Base branch (milestone pull requests go here) | `phase-1-modular-monolith` | `239cf0d`, Milestone 12 |
 | Default branch (GitHub HEAD) | `main` | `6194c07`, Phase 0. Receives one pull request when Phase 1 ends (ADR-0019) |
 
 Milestone pull requests are squash-merged. Start each milestone branch from the updated base branch, never
@@ -40,8 +40,8 @@ from the previous milestone branch, or the next pull request conflicts.
 - [x] 9. Swagger with the Authorize button, on Keycloak (pull request 8)
 - [x] 10. Logging: Serilog, `[LoggerMessage]`, request logging, Audit category (pull request 9)
 - [x] 11. Hangfire: server, internal dashboard, stock expiry job, stale files job (pull request 10)
-- [x] 12. Stock reservation: the conditional UPDATE and the last-unit concurrency test (no pull request yet)
-- [ ] 13. Files module: upload, scan, download, ClamAV
+- [x] 12. Stock reservation: the conditional UPDATE and the last-unit concurrency test (pull request 11)
+- [x] 13. Files module: upload, scan, download, ClamAV (pull request 12, open)
 - [ ] 14. Payments with a simulated provider
 - [ ] 15. Docker: Dockerfiles, Compose, `.env.example`
 - [ ] 16. Tests: the remaining integration, architecture and one-million-Guid tests
@@ -75,6 +75,9 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
   Hangfire runs it again.
 - **The CHECK constraint on `StockItems` stays** (Karam, 2026-12-26, ADR-0001). The reference PDF still calls it not decided:
   the ADR is right.
+- **Milestone 13** (Karam, 2026-12-27), built in part A: only an Admin or a Manager uploads; a download needs no login when
+  everyone can see the record, as with a product; an Admin or a Manager reads the file records and sets the image of a
+  product (ADR-0011); five uploads per user per minute, and 3 GB of memory for ClamAV (ADR-0012).
 - **Orders and payments** (Karam, 2026-12-25): an order has no maximum number of items, and it has one payment
   (ADR-0001). Built after the Milestone 6 commit.
 - **The seed only adds missing texts** and never changes an existing row (Karam, 2026-12-24, ADR-0021).
@@ -92,7 +95,7 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 | Pin the SDK in `global.json`? The machine has SDK 11, CI uses 10.0.x | Not set |
 | CI runs twice for a push with an open pull request (`phase-*` also matches milestone branches). Change it? | Not set |
 | Make "Build and test" a required status check on GitHub? | Not set |
-| Delete the merged branches of Milestones 1, 3, 5, 6, 7, 8, 9, 10 and 11? | Not set |
+| Delete the merged branches of Milestones 1, 3, 5, 6, 7, 8, 9, 10, 11 and 12? | Not set |
 | How does a production realm leave out the test users? | Phase 5 |
 | Does Phase 4 still build our own Identity service, when Keycloak does the work? | Phase 4 |
 | Record the "minimal CI before Phase 5" exception in the phase README? | Milestone 17 |
@@ -111,8 +114,16 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
   nothing is wrong.
 - A database that was seeded before Milestone 12 keeps the unused text `Catalog.InsufficientStock`: the key is now
   `OutOfStock`, and the seed only adds.
-- `FileRecord` has no row version. When the upload exists (Milestone 13), the cleanup job could mark a file as Failed at the
-  moment it becomes Active.
+- An upload above about 28.6 MB is stopped by Kestrel: it answers 400 with the general message, not 422 with the limit.
+- A large upload is kept in a temporary file of the container until the request ends: ASP.NET Core does it for every form.
+- An upload while ClamAV is down leaves a Pending record and its file. The job marks the record as Failed, and the file stays.
+- `RandomAccess.FlushToDisk` holds a thread until the disk has written the file: .NET has no asynchronous form. It runs once for
+  each upload.
+- Rejected and Failed files stay on the volume for ever (ADR-0005), infected ones included. An antivirus on the server that
+  reads the volume can remove or lock them, and nothing measures how full the volume is (R-044).
+- The memory of ClamAV while it loads new signatures was not measured, only after the start (962 MB).
+- The image of a product can be replaced, not removed: nobody decided a way to remove it.
+- Only PNG, JPEG and PDF have a signature in the code. Another type needs a line in `FileType`, not only a setting.
 - A skipped run appears under "Deleted" in the Hangfire dashboard, because Hangfire has no other state for it (ADR-0008).
 - The dashboard is not read-only: who can open it can delete, trigger and queue jobs. The other containers of the Compose
   network can open it too (ADR-0009).
@@ -145,20 +156,30 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 - At the level Information, the category `Microsoft.AspNetCore.Hosting` logs the query string, which can hold what a user
   typed. Keep it at Warning.
 - The logins are only in the log of the Keycloak container, with user name and IP address. They are not in our log file.
-- Notifications and file records have services but no controller: the plan gives them one in Phase 3 and Milestone 13.
+- Notifications have a service but no controller: the plan gives them one in Phase 3.
 - Anyone can read an inactive product by its id: `IProductAppService.GetAsync` returns it on purpose.
 - A duplicate value is no longer logged. Another database error is logged as a 500 with its exception, whose text can
   hold a value (R-023).
-- No service collects or refunds a payment (Milestone 14), uploads a file or sets a product image (Milestone 13),
-  or sends a notification.
+- No service collects or refunds a payment (Milestone 14) or sends a notification.
 - The realm file also brings the test users, one of them an Admin, to any environment that imports it (ADR-0025).
 - The registration page of Keycloak says when a user name exists. The login page does not.
-- No policy covers the file records: the access matrix of the plan does not name them.
 - The SQL login of the application (`www`) is in `dbcreator`, so it could also drop the Keycloak database.
 - The indexes in [indexes.md](indexes.md) are still Proposed, until the real queries exist.
 
 ## Last verified
 
+2026-12-27, Milestone 13 part B: Release build with 0 warnings; 1093 tests passed (host 383, Application 118, EF Core 112,
+Identity 49, shared infrastructure 25, domain 331, architecture 75), the last run after the change for Rejected files. 18 new tests go from the request to the disk and back with a
+real SQL Server and a real ClamAV. Faults put into two copies of the code on purpose (a hash of the first block only, a Rejected
+file that is served, an owner without an answer that means yes, a job that is too early, no scan result, no signature check, the
+extension of the user, a higher size limit, an order for every customer, a byte[] in the record) were each caught by a test.
+Compose in a separate project, from empty volumes, with images built by their own Dockerfiles: upload, anonymous download with the
+same bytes, an Arabic name and a name with `../`, EICAR and EICAR in a PDF 422, too large 422, the sixth upload of a minute 429,
+a customer 403, no token 401, the list of the records, and the product image. The host was killed while a file was
+being scanned: the record stayed Pending, the job marked it as Failed, and the file stayed (a timeout of one minute and a job
+every minute, set for this check only). No log line had a file name or a token. Memory: ClamAV 954 MB of 3 GB, host 110 MB
+of 512 MB. Part A also showed 503 while ClamAV is stopped, and a file that survives a new host container. Karam's own containers
+were not changed.
 2026-12-27, Milestone 12 part B: Release build with 0 warnings; 979 tests passed (host 331, Application 95, EF Core 111,
 Identity 49, domain 319, architecture 74), in several runs. Four concurrency tests ran 20 times each in a copy of the code:
 the last unit, products in both directions, the mix of operations, payments against the job. The first repetition found a
@@ -185,8 +206,13 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 ## Working notes
 
+- An existing `.env` needs `CLAMAV_IMAGE=clamav/clamav:1.5` and `CLAMAV_MEM_LIMIT=3g` (Milestone 13), or Compose stops with a
+  message. Karam's local `.env` has them since 2026-12-27. The image is about 400 MB.
+- `dotnet run` of the host keeps the files in `src/OrderFlow.HttpApi.Host/data/files` and looks for ClamAV on
+  `localhost:3310`. Compose does not publish that port, so an upload then answers 503.
+- The EICAR test virus exists only in memory in the tests, in two parts in the source: Windows Defender removes a file with it.
 - An existing `.env` needs `HANGFIRE_DASHBOARD_PORT=8082` and `STOP_GRACE_PERIOD=60s` (Milestone 11), or Compose stops with
-  a message. Karam's local `.env` does not have them yet.
+  a message. Karam's local `.env` has them since 2026-12-27.
 - `dotnet run` of the host listens on 5074 and on 8082 (dashboard). Port 8082 is taken while the Compose host runs.
 - `dotnet test` needs Docker running (Testcontainers).
 - An existing `.env` needs `DOTNET_RUNTIME_IMAGE`, `MIGRATOR_IMAGE`, `MIGRATOR_MEM_LIMIT` and
@@ -211,18 +237,18 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
+- 2026-12-27: Karam decided that a Rejected file keeps its size and hash (ADR-0012). Built and committed.
+- 2026-12-27: Milestone 13 branch pushed and pull request 12 opened to `phase-1-modular-monolith`.
+- 2026-12-27: Milestone 13 part B: tests with SQL Server and ClamAV, a Compose check, and the commit.
+- 2026-12-27: Karam approved Milestone 13 part A.
+- 2026-12-27: Karam decided the upload limit, the administration endpoints and who sets the product image. Built, not committed.
+- 2026-12-27: Milestone 13 part A built: upload, scan with ClamAV, download with the access rule, conditional cleanup. Not committed.
+- 2026-12-27: Karam decided who uploads and who downloads files (ADR-0011).
+- 2026-12-27: branch `phase-1-modular-monolith-Milestone13` created from `239cf0d`.
+- 2026-12-27: pull request 11 (Milestone 12) merged into `phase-1-modular-monolith`, both CI checks green.
+- 2026-12-27: Milestone 12 branch pushed and pull request 11 opened to `phase-1-modular-monolith`.
 - 2026-12-27: Milestone 12 part B: tests of the races, a fix for a deadlock between orders and payments, and the commit.
 - 2026-12-27: Karam sent part B of Milestone 12.
 - 2026-12-26: Karam confirmed that the CHECK constraint on `StockItems` stays (ADR-0001).
 - 2026-12-26: Milestone 12 part A built: conditional reservation, completion and release, `StockOptions`.
 - 2026-12-26: Karam decided that the expiry job skips an order it cannot release (ADR-0001).
-- 2026-12-26: branch `phase-1-modular-monolith-Milestone12` created from `c25962d`.
-- 2026-12-26: pull request 10 (Milestone 11) merged into `phase-1-modular-monolith`, both CI checks green.
-- 2026-12-26: Milestone 11 branch pushed and pull request 10 opened to `phase-1-modular-monolith`.
-- 2026-12-26: Milestone 11 part B: tests on two hosts, a fix for jobs that a stop interrupts in SQL Server, the review of rule 12, and the commit.
-- 2026-12-25: Karam approved Milestone 11 part A.
-- 2026-12-25: Milestone 11 part A built: Hangfire server, dashboard on its own port, job filters, two recurring jobs.
-- 2026-12-25: branch `phase-1-modular-monolith-Milestone11` created from `a956bb1`.
-- 2026-12-25: pull request 9 (Milestone 10) merged into `phase-1-modular-monolith`, both CI checks green.
-- 2026-12-25: Milestone 10 branch pushed and pull request 9 opened to `phase-1-modular-monolith`.
-- 2026-12-25: Milestone 10 part B: tests for the correlation id, logins, 500 and Audit, the review of every log call, and the commit.

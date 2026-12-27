@@ -9,6 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\OrderFlow.Application\OrderFlow.Application.csproj" />
     <ProjectReference Include="..\..\src\OrderFlow.EntityFrameworkCore\OrderFlow.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\src\Shared.Infrastructure\Shared.Infrastructure.csproj" />
   </ItemGroup>
 
   <!-- The SQL Server container of the EF Core tests, written once. -->

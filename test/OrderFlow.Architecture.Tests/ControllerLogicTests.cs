@@ -25,7 +25,7 @@ public sealed class ControllerLogicTests
     private const string AwaitNamespace = "System.Runtime.CompilerServices";
 
     // What an action can do beside its service call: build the response.
-    private static readonly string[] ResponseMethods = [nameof(ControllerBase.CreatedAtAction), nameof(ControllerBase.NoContent)];
+    private static readonly string[] ResponseMethods = [nameof(ControllerBase.CreatedAtAction), nameof(ControllerBase.File), nameof(ControllerBase.NoContent)];
 
     private static readonly ModuleDefinition HttpApi = IntermediateLanguage.Open(ProjectNames.HttpApi);
 

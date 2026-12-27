@@ -1,3 +1,4 @@
+using Domain.Shared.Layer.Constants;
 using Domain.Shared.Layer.Context;
 using Domain.Shared.Layer.Errors;
 using Domain.Shared.Layer.Localization;
@@ -11,4 +12,8 @@ internal static class RequestContextExtensions
     /// <param name="requestContext">The request context.</param>
     public static Guid GetRequiredUserId(this IRequestContext requestContext) =>
         requestContext.UserId ?? throw new ErrorException(ErrorCode.Unauthorized, CommonMessageKeys.Unauthorized);
+
+    /// <summary>Returns true when the signed-in user is an administrator or a manager.</summary>
+    /// <param name="requestContext">The request context.</param>
+    public static bool IsStaff(this IRequestContext requestContext) => RoleNames.Staff.Any(requestContext.IsInRole);
 }

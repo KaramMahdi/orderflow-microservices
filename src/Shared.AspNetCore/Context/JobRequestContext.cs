@@ -19,4 +19,7 @@ internal sealed record JobRequestContext(string CorrelationId, RequestSource Sou
 
     /// <inheritdoc />
     public string Language => Languages.Default;
+
+    /// <inheritdoc />
+    public bool IsInRole(string role) => false;
 }

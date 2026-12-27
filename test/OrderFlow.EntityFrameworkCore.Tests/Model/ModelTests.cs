@@ -1,3 +1,4 @@
+using System.Reflection;
 using Domain.Shared.Layer.DomainModel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -69,16 +70,30 @@ public sealed class ModelTests
         Assert.DoesNotContain(properties, property => property.GetColumnType().EndsWith("(max)", StringComparison.Ordinal));
     }
 
-    /// <summary>Golden rule 14: no file content in the database. A rowversion is a byte[] of 8 bytes, so it is allowed.</summary>
+    /// <summary>
+    /// Golden rule 14: no file content in the database. The only binary columns are the two rowversions: 8 bytes that SQL
+    /// Server writes itself, and shadow properties that no entity has.
+    /// </summary>
     [Fact]
-    public void NoEntityHasUnboundedBinaryData()
+    public void NoEntityHasBinaryData()
     {
         var binaries = Model.GetEntityTypes().SelectMany(type => type.GetFlattenedProperties())
             .Where(property => property.ClrType == typeof(byte[]) || property.GetColumnType().Contains("binary", StringComparison.OrdinalIgnoreCase));
 
-        Assert.All(binaries, property => Assert.True(
-            property.GetColumnType() == "rowversion" || property.GetMaxLength() is > 0,
-            $"{property.DeclaringType.DisplayName()}.{property.Name} is {property.GetColumnType()}"));
+        Assert.All(binaries, property => Assert.Equal(("rowversion", true), (property.GetColumnType(), property.IsShadowProperty())));
+    }
+
+    /// <summary>Also what is not mapped, and what is no array: a stream or a memory of bytes in an entity would hold a content too.</summary>
+    [Fact]
+    public void NoEntityHasAMemberForAFileContent()
+    {
+        Type[] contents = [typeof(byte[]), typeof(Memory<byte>), typeof(ReadOnlyMemory<byte>), typeof(IEnumerable<byte>)];
+        const BindingFlags all = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+
+        var fields = Model.GetEntityTypes().SelectMany(type => type.ClrType.GetFields(all)).ToList();
+
+        Assert.NotEmpty(fields);
+        Assert.DoesNotContain(fields, field => contents.Any(content => content.IsAssignableFrom(field.FieldType)) || typeof(Stream).IsAssignableFrom(field.FieldType));
     }
 
     [Fact]

@@ -25,6 +25,15 @@ public interface IProductAppService
     /// <param name="cancellationToken">The cancellation token.</param>
     Task<ProductAdminDto> SetPriceAsync(Guid id, MoneyDto input, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Sets or replaces the image: an Active image file that was uploaded for this product. The old file stays.
+    /// Administration only.
+    /// </summary>
+    /// <param name="id">The product id.</param>
+    /// <param name="input">The file.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    Task<ProductAdminDto> SetImageAsync(Guid id, SetProductImageDto input, CancellationToken cancellationToken = default);
+
     /// <summary>Lists the product again. Does nothing when it is already active. Administration only.</summary>
     /// <param name="id">The product id.</param>
     /// <param name="cancellationToken">The cancellation token.</param>

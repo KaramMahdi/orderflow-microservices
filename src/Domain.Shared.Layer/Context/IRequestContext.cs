@@ -26,4 +26,8 @@ public interface IRequestContext
     /// Accept-Language; <see cref="Localization.Languages.Default"/> when none is supported.
     /// </summary>
     string Language { get; }
+
+    /// <summary>Returns true when the authenticated user has the role; always false without a user.</summary>
+    /// <param name="role">The role, one of <see cref="Constants.RoleNames"/>.</param>
+    bool IsInRole(string role);
 }

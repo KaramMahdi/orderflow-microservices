@@ -5,4 +5,7 @@ public static class RateLimitPolicies
 {
     /// <summary>Limits how often one user can create an order.</summary>
     public const string CreateOrder = "create-order";
+
+    /// <summary>Limits how often one user can upload a file (ADR-0012).</summary>
+    public const string UploadFile = "upload-file";
 }

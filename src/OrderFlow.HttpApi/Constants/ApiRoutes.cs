@@ -33,6 +33,9 @@ public static class ApiRoutes
         /// <summary>The price of a product in one currency.</summary>
         public const string Price = ById + "/price";
 
+        /// <summary>The image of a product.</summary>
+        public const string Image = ById + "/image";
+
         /// <summary>Lists a product again.</summary>
         public const string Activate = ById + "/activate";
 
@@ -95,6 +98,19 @@ public static class ApiRoutes
 
         /// <summary>The payments of an order of the signed-in customer.</summary>
         public const string Mine = "mine";
+    }
+
+    /// <summary>Files.</summary>
+    public static class Files
+    {
+        /// <summary>The address of the controller, of the upload and of the list.</summary>
+        public const string Root = Prefix + "files";
+
+        /// <summary>The record of a file.</summary>
+        public const string Item = ById;
+
+        /// <summary>The content of a file: the download.</summary>
+        public const string Content = ById + "/content";
     }
 
     /// <summary>Users and roles, kept in Keycloak (ADR-0025).</summary>

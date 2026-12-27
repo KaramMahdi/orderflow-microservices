@@ -13,5 +13,6 @@ public sealed class FilesMappings : IRegister
         ArgumentNullException.ThrowIfNull(config);
 
         config.NewConfig<FileRecord, FileRecordAdminDto>();
+        config.NewConfig<FileRecord, FileDto>();
     }
 }

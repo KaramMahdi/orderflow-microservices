@@ -19,6 +19,8 @@ public sealed class InfrastructureAbstractionTests
     public static TheoryData<Type> Abstractions =>
     [
         typeof(IFileStorage),
+        typeof(IFileScanner),
+        typeof(IFileOwnerAccessChecker),
         typeof(ICacheService),
         typeof(IMessagePublisher),
     ];
@@ -35,7 +37,7 @@ public sealed class InfrastructureAbstractionTests
     [MemberData(nameof(Abstractions))]
     public void EveryMethodIsAsyncAndCancellable(Type abstraction)
     {
-        foreach (var method in abstraction.GetMethods())
+        foreach (var method in abstraction.GetMethods().Where(method => !method.IsSpecialName))
         {
             Assert.EndsWith(AsyncSuffix, method.Name, StringComparison.Ordinal);
             Assert.True(typeof(Task).IsAssignableFrom(method.ReturnType), $"{method.Name} must return a Task.");

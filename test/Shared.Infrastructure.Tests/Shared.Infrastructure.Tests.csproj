@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Testcontainers" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Shared.Infrastructure\Shared.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <!-- The image and the settings are the real ones, so the tests prove what Docker Compose runs. -->
+  <ItemGroup>
+    <Compile Include="..\OrderFlow.EntityFrameworkCore.Tests\TestSupport\RepositoryFiles.cs" Link="TestSupport\RepositoryFiles.cs" />
+    <None Include="..\..\.env.example" Link="RepositoryFiles\.env.example" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\OrderFlow.HttpApi.Host\appsettings.json" Link="RepositoryFiles\host.appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
