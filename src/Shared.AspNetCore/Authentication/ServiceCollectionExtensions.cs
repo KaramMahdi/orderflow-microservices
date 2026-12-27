@@ -50,11 +50,11 @@ public static class ServiceCollectionExtensions
         bearer.TokenValidationParameters.ClockSkew = identity.ClockSkew;
         bearer.TokenValidationParameters.NameClaimType = ClaimNames.Subject;
         bearer.TokenValidationParameters.RoleClaimType = ClaimNames.Roles;
-        bearer.Events = new JwtBearerEvents { OnTokenValidated = RejectUnknownClient, OnAuthenticationFailed = AuditRefusedToken };
+        bearer.Events = new JwtBearerEvents { OnTokenValidated = RejectUnknownClientAsync, OnAuthenticationFailed = AuditRefusedTokenAsync };
     }
 
     /// <summary>The realm can hold clients that are not apps of OrderFlow, so a valid signature is not enough.</summary>
-    private static Task RejectUnknownClient(TokenValidatedContext context)
+    private static Task RejectUnknownClientAsync(TokenValidatedContext context)
     {
         var services = context.HttpContext.RequestServices;
         var clientId = context.Principal?.FindFirst(ClaimNames.ClientId)?.Value;
@@ -69,7 +69,7 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>Called for a token that is expired, forged or not for this API. A call without a token is no failed sign-in.</summary>
-    private static Task AuditRefusedToken(AuthenticationFailedContext context)
+    private static Task AuditRefusedTokenAsync(AuthenticationFailedContext context)
     {
         AuditLoggerOf(context.HttpContext).TokenRefused(context.Exception.GetType().Name);
 

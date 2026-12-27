@@ -13,8 +13,8 @@ and no phase starts before its risks have a written decision (an ADR).
 
 ## Stack
 
-.NET 10 (ASP.NET Core, EF Core), full DDD, SQL Server, Docker Compose, Hangfire, Mapster,
-Serilog, and later Redis (Phase 2), RabbitMQ (Phase 3), YARP (Phase 4) and Seq (Phase 5).
+.NET 10 (ASP.NET Core, EF Core), full DDD, SQL Server, Docker Compose, Keycloak, Hangfire, Mapster,
+Serilog, ClamAV, and later Redis (Phase 2), RabbitMQ (Phase 3), YARP (Phase 4) and Seq (Phase 5).
 
 ## Phases
 
@@ -233,6 +233,7 @@ Two harder cases, from the same steps:
 | [docs/context-map.md](docs/context-map.md) | The bounded contexts, their subdomain type and their relationships |
 | [docs/event-storming.md](docs/event-storming.md) | Domain events, commands, aggregates and contexts (draft) |
 | [docs/indexes.md](docs/indexes.md) | The index catalog: every index, its properties and the query it serves |
+| [docs/golden-rule-tests.md](docs/golden-rule-tests.md) | The golden rules, the tests that protect them, and the findings of the last review |
 | [docs/orderflow-phases-plan.pdf](docs/orderflow-phases-plan.pdf) | The working plan, phase by phase |
 | [docs/docker-learning-project-plan.pdf](docs/docker-learning-project-plan.pdf) | The long reference plan (architecture, risks, patterns) |
 

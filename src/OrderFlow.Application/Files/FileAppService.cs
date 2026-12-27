@@ -30,7 +30,6 @@ public sealed class FileAppService(
     IInputValidator<UploadFileDto> uploadValidator,
     IInputValidator<GetFilesDto> listValidator,
     IOptions<FileStorageOptions> storageOptions,
-    IOptions<PagingOptions> pagingOptions,
     TimeProvider timeProvider,
     ILogger<FileAppService> logger) : IFileAppService
 {
@@ -128,21 +127,17 @@ public sealed class FileAppService(
     /// <inheritdoc />
     /// <remarks>
     /// Index: <see cref="Domain.Shared.Persistence.IndexNames.FileRecords.PendingByCreationTime"/>. One run takes the
-    /// oldest files, at most as many as the largest page; the next run takes the rest.
+    /// oldest files, at most <see cref="FileStorageOptions.StaleBatchSize"/>; the next run takes the rest.
     /// </remarks>
     public async Task MarkStalePendingAsync(CancellationToken cancellationToken = default)
     {
         var createdBefore = timeProvider.GetLocalNow().DateTime - TimeSpan.FromMinutes(storageOptions.Value.PendingTimeoutMinutes);
         logger.MarkingStaleFiles(createdBefore);
 
-        var stale = fileRecordRepository.GetQueryable()
-            .Where(new StalePendingFilesSpecification(createdBefore).ToExpression())
-            .OrderBy(file => file.CreationTime)
-            .Take(pagingOptions.Value.MaxPageSize);
-
+        var stale = await fileRecordRepository.ListStalePendingAsync(createdBefore, storageOptions.Value.StaleBatchSize, cancellationToken).ConfigureAwait(false);
         var marked = 0;
 
-        foreach (var file in await queryableExecuter.ToListAsync(stale, cancellationToken).ConfigureAwait(false))
+        foreach (var file in stale)
         {
             file.MarkFailed();
 
@@ -150,6 +145,7 @@ public sealed class FileAppService(
             if (await fileRecordRepository.TryLeavePendingAsync(file, cancellationToken).ConfigureAwait(false))
             {
                 marked++;
+                logger.StaleFileMarked(file.Id);
             }
         }
 

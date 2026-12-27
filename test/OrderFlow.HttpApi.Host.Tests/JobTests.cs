@@ -279,6 +279,9 @@ public sealed class JobTests(SeededDatabase database) : IClassFixture<SeededData
                 (JobIds.ReleaseExpiredReservations, "*/5 * * * *", TimeZoneInfo.Local.Id),
             ],
             jobs.Select(job => (job.Id, job.Cron, job.TimeZoneId)));
+        Assert.Equal(
+            jobs.Select(job => (job.Id, job.Cron)),
+            _logs.WithEventId(LogEventRanges.RecurringJobs + 1).Select(line => ((string)line.Value("RecurringJobId")!, (string)line.Value("Schedule")!)).Order());
 
         var manager = (IRecurringJobManagerV2)host.Services.GetRequiredService<IRecurringJobManager>();
         string[] runs = [manager.TriggerJob(JobIds.MarkStalePendingFiles)!, manager.TriggerJob(JobIds.ReleaseExpiredReservations)!, manager.TriggerJob(JobIds.FinishAbandonedPayments)!];

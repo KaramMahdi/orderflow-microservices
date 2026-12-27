@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 
 namespace OrderFlow.Application.Logging;
 
-/// <summary>The log messages of Files. File ids, sizes and durations only: never the content or the name of a file (ADR-0011).</summary>
+/// <summary>The log messages of Files. Ids, types, sizes and durations: never the content or the name of a file (ADR-0011).</summary>
 internal static partial class FilesLog
 {
     [LoggerMessage(EventId = LogEventRanges.Files + 1, Level = LogLevel.Information, Message = "Reading the record of file {FileId}")]
@@ -50,4 +50,7 @@ internal static partial class FilesLog
 
     [LoggerMessage(EventId = LogEventRanges.Files + 15, Level = LogLevel.Error, Message = "{ModuleName} could not say whether the user can see {EntityName} {OwnerId}, so the access is denied")]
     public static partial void FileOwnerDidNotAnswer(this ILogger logger, Exception exception, string moduleName, string entityName, Guid ownerId);
+
+    [LoggerMessage(EventId = LogEventRanges.Files + 16, Level = LogLevel.Information, Message = "Stale file {FileId} marked as Failed")]
+    public static partial void StaleFileMarked(this ILogger logger, Guid fileId);
 }

@@ -40,4 +40,11 @@ internal static partial class IdentityLog
 
     [LoggerMessage(EventId = LogEventRanges.Identity + 10, Level = LogLevel.Information, Message = "Admin {AdminId} disabled user {TargetUserId}")]
     public static partial void UserDisabled(this ILogger logger, Guid adminId, Guid targetUserId);
+
+    // No change, so these two are not in the Audit category.
+    [LoggerMessage(EventId = LogEventRanges.Identity + 11, Level = LogLevel.Information, Message = "User {TargetUserId} already had the role {Role}: nothing changed")]
+    public static partial void RoleAlreadyAssigned(this ILogger logger, Guid targetUserId, string role);
+
+    [LoggerMessage(EventId = LogEventRanges.Identity + 12, Level = LogLevel.Information, Message = "User {TargetUserId} did not have the role {Role}: nothing changed")]
+    public static partial void RoleNotAssigned(this ILogger logger, Guid targetUserId, string role);
 }

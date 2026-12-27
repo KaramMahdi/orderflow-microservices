@@ -1,4 +1,6 @@
 using System.Net.Http.Json;
+using Identity.Infrastructure.Logging;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Identity.Infrastructure.Keycloak;
@@ -10,10 +12,12 @@ namespace Identity.Infrastructure.Keycloak;
 /// <param name="httpClientFactory">Creates the client of the token endpoint.</param>
 /// <param name="options">The service account.</param>
 /// <param name="timeProvider">The clock.</param>
+/// <param name="logger">The logger.</param>
 internal sealed class KeycloakAdminTokenProvider(
     IHttpClientFactory httpClientFactory,
     IOptions<KeycloakAdminOptions> options,
-    TimeProvider timeProvider) : IDisposable
+    TimeProvider timeProvider,
+    ILogger<KeycloakAdminTokenProvider> logger) : IDisposable
 {
     /// <summary>The name of the HTTP client that has no token yet.</summary>
     public const string HttpClientName = "KeycloakToken";
@@ -61,9 +65,9 @@ internal sealed class KeycloakAdminTokenProvider(
         var account = options.Value;
         using var content = new FormUrlEncodedContent(new Dictionary<string, string>
         {
-            ["grant_type"] = "client_credentials",
-            ["client_id"] = account.ClientId,
-            ["client_secret"] = account.ClientSecret,
+            [OAuthParameters.GrantType] = OAuthParameters.ClientCredentials,
+            [OAuthParameters.ClientId] = account.ClientId,
+            [OAuthParameters.ClientSecret] = account.ClientSecret,
         });
 
         using var client = httpClientFactory.CreateClient(HttpClientName);
@@ -72,6 +76,7 @@ internal sealed class KeycloakAdminTokenProvider(
 
         var token = await response.Content.ReadFromJsonAsync<KeycloakToken>(cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("Keycloak answered the token request without a token.");
+        logger.ServiceAccountTokenReceived(token.ExpiresInSeconds);
 
         return new CachedToken(token.AccessToken, timeProvider.GetUtcNow().AddSeconds(token.ExpiresInSeconds) - ExpiryMargin);
     }

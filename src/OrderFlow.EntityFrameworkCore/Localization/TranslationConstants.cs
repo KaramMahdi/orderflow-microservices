@@ -1,10 +1,12 @@
+using Domain.Shared.Layer.Constants;
+
 namespace OrderFlow.EntityFrameworkCore.Localization;
 
 /// <summary>Limits of the Translations table (ADR-0021).</summary>
 public static class TranslationConstants
 {
     /// <summary>The maximum length of a module name.</summary>
-    public const int ModuleNameMaxLength = 50;
+    public const int ModuleNameMaxLength = ModuleConstants.NameMaxLength;
 
     /// <summary>The maximum length of a list name.</summary>
     public const int ListNameMaxLength = 100;

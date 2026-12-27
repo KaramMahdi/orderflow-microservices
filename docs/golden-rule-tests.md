@@ -24,7 +24,7 @@ Why a rule has no test, or only a partial one, is written [below the table](#why
 | 12 | Background work as thin, idempotent Hangfire jobs in the Host | Covered | `JobTests` (both), `PackageReferenceTests`, `ExpiredReservationTests`, `AbandonedPaymentTests`, `StockReservationTests`, `NotificationAndFileServiceTests` | Whether a new job is idempotent: each one needs its own test |
 | 13 | Every identifier is a Guid | Covered | `IdentifierTests`, `ModelTests.EveryKeyIsAGuidTheDatabaseNeverGenerates`, `AggregateBoundaryTests`, `GuidKeyTests` (on demand) | An identifier whose name does not end with `Id` |
 | 14 | No file content in the database | Covered | `ModelTests`, `DatabaseSchemaTests`, `FilesWithClamAvTests`, `LocalFileStorageTests` | - |
-| 15 | Index the key columns, every list names its index | Partly | `IndexTests`, `IndexUsageTests`, `ModelTests`, `OrderQueryTests`, `PaymentQueryTests` | Lists of a repository or of a helper class, queries of the jobs, whether the named index also serves the sorting, and whether SQL Server uses it: only two queries are checked |
+| 15 | Index the key columns, every list names its index | Partly | `IndexTests`, `IndexUsageTests`, `IndexPlanTests`, `ModelTests`, `OrderQueryTests`, `PaymentQueryTests` | Whether the named index is the right one: the plans of four queries are checked, not of all. With real data, SQL Server can still choose another one |
 | 16 | Every request has a source from `client_id` | Covered | `HostTests.AnOrderKnowsItsSource`, `HostTests.ATokenOfAnotherClientIsRefused`, `LoggingTests`, `OptionsAndPolicyTests`, `RealmTests` | - |
 | 17 | Swagger everywhere, with an Authorize button | Covered | `SwaggerTests`, `SwaggerLoginTests` | The button itself: it was tried by hand in a browser (Milestone 9) |
 | 18 | A branch and a README per phase, squashed pull requests | **NO TEST** | - | Everything, see below |
@@ -85,9 +85,13 @@ dotnet run --project test/OrderFlow.EntityFrameworkCore.Tests --configuration Re
 
 ## Review against the golden rules (Milestone 16)
 
-The code of `src/`, the Docker files and the documents were read once more on 2026-12-27, for what no test sees. Nothing here was
-changed: Karam decides what is fixed. No finding is a wrong result for a user. Gaps that were known before are in
-[project-state.md](project-state.md).
+The code of `src/`, the Docker files and the documents were read once more on 2026-12-27, for what no test sees. No finding was a
+wrong result for a user. Gaps that were known before are in [project-state.md](project-state.md). The line numbers are those of
+the commit `337f4a1`.
+
+**V1 to V15, C2 and C3 are fixed** (decided by Karam, 2026-12-27: before Milestone 17). C1 is open: Karam decides between new names and
+an exception in the convention. The points under "Open to interpretation" were not changed. New tests keep some of the findings
+away: `IndexPlanTests` (V3, V5), `IndexUsageTests` (V1, V2), `ValueObjectTests` (V11), `LoggingTests` (V13) and `NamingTests` (C2).
 
 ### Violations
 

@@ -8,6 +8,8 @@ public sealed class HangfireOptions : IValidatableObject
     /// <summary>The configuration section.</summary>
     public const string SectionName = "Hangfire";
 
+    private const int LongestRetryDelayDays = 1;
+
     /// <summary>The database schema of the Hangfire tables.</summary>
     [Required]
     public string SchemaName { get; init; } = string.Empty;
@@ -67,10 +69,10 @@ public sealed class HangfireOptions : IValidatableObject
                 [nameof(StopTimeout), nameof(ShutdownTimeout)]);
         }
 
-        if (RetryDelays.Any(delay => delay < TimeSpan.Zero || delay > TimeSpan.FromDays(1)))
+        if (RetryDelays.Any(delay => delay < TimeSpan.Zero || delay > TimeSpan.FromDays(LongestRetryDelayDays)))
         {
             yield return new ValidationResult(
-                $"{SectionName}:{nameof(RetryDelays)} must be between zero and one day.",
+                $"{SectionName}:{nameof(RetryDelays)} must be between zero and {LongestRetryDelayDays} day.",
                 [nameof(RetryDelays)]);
         }
     }

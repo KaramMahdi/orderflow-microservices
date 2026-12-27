@@ -75,6 +75,27 @@ public sealed class NotificationAndFileServiceTests(SqlServerFixture sqlServer) 
         Assert.Equivalent(failed, await ReadAsync(stale.Id), strict: true);
     }
 
+    /// <summary>The batch of the job is a setting of its own, not the page size of the lists.</summary>
+    [Fact]
+    public async Task OneRunTakesTheOldestFilesOfItsBatch()
+    {
+        await using var limited = new ApplicationHost(sqlServer, userId: null, ("FileStorage:StaleBatchSize", "1"));
+
+        // Older than the files of every other test, so they are the first.
+        var (oldest, second) = (FileOf(Guid.CreateVersion7()), FileOf(Guid.CreateVersion7()));
+        limited.Clock.Shift = TimeSpan.FromDays(-400);
+        await limited.InsertAsync(oldest);
+        limited.Clock.Shift = TimeSpan.FromDays(-399);
+        await limited.InsertAsync(second);
+        limited.Clock.Shift = TimeSpan.Zero;
+
+        await limited.CallAsync((IFileAppService service) => service.MarkStalePendingAsync(CancellationToken));
+        Assert.Equal((FileStatus.Failed, FileStatus.Pending), ((await ReadAsync(oldest.Id)).Status, (await ReadAsync(second.Id)).Status));
+
+        await limited.CallAsync((IFileAppService service) => service.MarkStalePendingAsync(CancellationToken));
+        Assert.Equal(FileStatus.Failed, (await ReadAsync(second.Id)).Status);
+    }
+
     private Task MarkStaleAsync() => _host.CallAsync((IFileAppService service) => service.MarkStalePendingAsync(CancellationToken));
 
     private Task<FileRecordAdminDto> ReadAsync(Guid id) => _host.CallAsync((IFileAppService service) => service.GetAsync(id, CancellationToken));

@@ -65,8 +65,15 @@ public sealed class UserAppService(
         CheckAssignable(role);
         logger.AssigningRole(role, id);
         await GetExistingAsync(id, cancellationToken).ConfigureAwait(false);
-        await userDirectory.AssignRoleAsync(id, role, cancellationToken).ConfigureAwait(false);
-        _auditLogger.RoleAssigned(adminId, role, id);
+
+        if (await userDirectory.AssignRoleAsync(id, role, cancellationToken).ConfigureAwait(false))
+        {
+            _auditLogger.RoleAssigned(adminId, role, id);
+        }
+        else
+        {
+            logger.RoleAlreadyAssigned(id, role);
+        }
     }
 
     /// <inheritdoc />
@@ -82,8 +89,15 @@ public sealed class UserAppService(
 
         logger.RemovingRole(role, id);
         await GetExistingAsync(id, cancellationToken).ConfigureAwait(false);
-        await userDirectory.RemoveRoleAsync(id, role, cancellationToken).ConfigureAwait(false);
-        _auditLogger.RoleRemoved(adminId, role, id);
+
+        if (await userDirectory.RemoveRoleAsync(id, role, cancellationToken).ConfigureAwait(false))
+        {
+            _auditLogger.RoleRemoved(adminId, role, id);
+        }
+        else
+        {
+            logger.RoleNotAssigned(id, role);
+        }
     }
 
     /// <inheritdoc />

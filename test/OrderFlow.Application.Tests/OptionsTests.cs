@@ -43,6 +43,7 @@ public sealed class OptionsTests
         Assert.Equal("*/5 * * * *", host.Services.GetRequiredService<IOptions<PaymentOptions>>().Value.FinishSchedule);
         Assert.Equal(TimeSpan.FromMinutes(5), host.Services.GetRequiredService<IOptions<PaymentOptions>>().Value.AbandonedAfter);
         Assert.Equal(60, host.Services.GetRequiredService<IOptions<FileStorageOptions>>().Value.PendingTimeoutMinutes);
+        Assert.Equal(1000, host.Services.GetRequiredService<IOptions<FileStorageOptions>>().Value.StaleBatchSize);
     }
 
     [Theory]
@@ -59,6 +60,8 @@ public sealed class OptionsTests
     [InlineData("Payments:FinishSchedule", "often")]
     [InlineData("Payments:FinishBatchSize", "0")]
     [InlineData("FileStorage:PendingTimeoutMinutes", "0")]
+    [InlineData("FileStorage:PendingTimeoutMinutes", "10081")]
+    [InlineData("FileStorage:StaleBatchSize", "0")]
     [InlineData("FileStorage:MaxUploadBytes", "0")]
     [InlineData("FileStorage:MaxUploadBytes", "26214401")]
     [InlineData("FileStorage:AllowedContentTypes:0", "image/svg+xml")]

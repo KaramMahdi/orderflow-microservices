@@ -47,4 +47,10 @@ public static class LogEventRanges
 
     /// <summary>The runs of the background jobs.</summary>
     public const int Jobs = 13_000;
+
+    /// <summary>The schedules that a host writes for its recurring jobs.</summary>
+    public const int RecurringJobs = 14_000;
+
+    /// <summary>The adapter of the identity server.</summary>
+    public const int Keycloak = 15_000;
 }

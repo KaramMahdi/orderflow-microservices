@@ -26,17 +26,19 @@ public interface IUserDirectory
     /// <param name="cancellationToken">The cancellation token.</param>
     Task<IReadOnlyList<string>> GetRolesAsync(Guid id, CancellationToken cancellationToken = default);
 
-    /// <summary>Gives an existing user a role. Does nothing when the user has it already.</summary>
+    /// <summary>Gives an existing user a role. Changes nothing when the user has it already.</summary>
     /// <param name="id">The user id.</param>
     /// <param name="role">The role.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    Task AssignRoleAsync(Guid id, string role, CancellationToken cancellationToken = default);
+    /// <returns>True when the user did not have the role.</returns>
+    Task<bool> AssignRoleAsync(Guid id, string role, CancellationToken cancellationToken = default);
 
-    /// <summary>Takes a role from an existing user. Does nothing when the user does not have it.</summary>
+    /// <summary>Takes a role from an existing user. Changes nothing when the user does not have it.</summary>
     /// <param name="id">The user id.</param>
     /// <param name="role">The role.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    Task RemoveRoleAsync(Guid id, string role, CancellationToken cancellationToken = default);
+    /// <returns>True when the user had the role.</returns>
+    Task<bool> RemoveRoleAsync(Guid id, string role, CancellationToken cancellationToken = default);
 
     /// <summary>Stops an existing user from signing in.</summary>
     /// <param name="id">The user id.</param>

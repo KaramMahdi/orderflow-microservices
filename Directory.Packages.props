@@ -56,7 +56,7 @@
     <PackageVersion Include="Mapster.DependencyInjection" Version="10.0.16" />
   </ItemGroup>
 
-  <!-- Options, logging and registration of OrderFlow.Application. -->
+  <!-- Options, logging and registration of OrderFlow.Application and of the infrastructure projects. -->
   <ItemGroup>
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.16" />

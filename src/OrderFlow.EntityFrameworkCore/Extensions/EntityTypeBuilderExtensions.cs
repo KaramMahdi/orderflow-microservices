@@ -9,9 +9,6 @@ namespace OrderFlow.EntityFrameworkCore.Extensions;
 /// <summary>The mapping shared by the entity configurations.</summary>
 internal static class EntityTypeBuilderExtensions
 {
-    /// <summary>The total digits of an amount column (ADR-0003). The scale is <see cref="Money.MaxDecimalPlaces"/>.</summary>
-    private const int MoneyPrecision = 18;
-
     /// <summary>Maps the table and the key. The domain creates the id (ADR-0010), never the database.</summary>
     /// <param name="builder">The entity builder.</param>
     /// <param name="tableName">The table, one of <see cref="TableNames"/>.</param>
@@ -44,7 +41,7 @@ internal static class EntityTypeBuilderExtensions
     /// <summary>Maps an amount column: decimal(18,2) (ADR-0003).</summary>
     /// <param name="builder">The property builder.</param>
     public static PropertyBuilder<decimal> IsMoneyAmount(this PropertyBuilder<decimal> builder) =>
-        builder.HasPrecision(MoneyPrecision, Money.MaxDecimalPlaces);
+        builder.HasPrecision(Money.Precision, Money.MaxDecimalPlaces);
 
     /// <summary>Maps a currency column: three ASCII letters (ADR-0003).</summary>
     /// <param name="builder">The property builder.</param>

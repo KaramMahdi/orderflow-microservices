@@ -21,6 +21,10 @@ public sealed class OrderLineReader(IProductRepository productRepository, IAsync
     /// Returns one line per item, in the same order. Throws when a product does not exist, is not active, or has no
     /// price in the currency.
     /// </summary>
+    /// <remarks>
+    /// The products are read by their primary key, and their prices by the index
+    /// <see cref="Domain.Shared.Persistence.IndexNames.ProductPrices.UniqueProductCurrency"/>.
+    /// </remarks>
     /// <param name="items">The items, already validated.</param>
     /// <param name="currency">The order currency.</param>
     /// <param name="cancellationToken">The cancellation token.</param>

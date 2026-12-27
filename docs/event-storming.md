@@ -82,8 +82,8 @@ Catalog also publishes product changes so Orders can keep its product snapshot (
   2026-11-27).
 - **H3.** The cart: does it exist in Phase 1, and which context owns it?
 - **H4.** Customers: its own service in Phase 4, or inside Orders? (Partly resolved: the Customer keeps
-  the Identity user id, one customer per user, decided by Karam on 2026-11-27. When registration
-  creates the Customer is still open.)
+  the Identity user id, one customer per user, decided by Karam on 2026-11-27. The user
+  creates the Customer through our API after the first login, ADR-0025.)
 - **H5.** Naming: the domain event is `OrderPlaced` but the integration event is `OrderCreated`.
   One name or two?
 - **H6.** Which completes the stock movement on payment: Orders telling Catalog, or Catalog

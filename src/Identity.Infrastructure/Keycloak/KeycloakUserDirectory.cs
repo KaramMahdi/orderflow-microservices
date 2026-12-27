@@ -53,11 +53,11 @@ internal sealed class KeycloakUserDirectory(HttpClient httpClient, IOptions<Keyc
     }
 
     /// <inheritdoc />
-    public async Task AssignRoleAsync(Guid id, string role, CancellationToken cancellationToken = default)
+    public async Task<bool> AssignRoleAsync(Guid id, string role, CancellationToken cancellationToken = default)
     {
         if (await TryMoveRoleAsync(HttpMethod.Post, id, role, KeycloakPaths.AvailableUserRoles(_realm, id), cancellationToken).ConfigureAwait(false))
         {
-            return;
+            return true;
         }
 
         // Not available means the user has the role, or the realm does not have it: that one must not pass in silence.
@@ -67,10 +67,12 @@ internal sealed class KeycloakUserDirectory(HttpClient httpClient, IOptions<Keyc
         {
             throw new InvalidOperationException($"The realm {_realm} has no role {role} that the service account may assign.");
         }
+
+        return false;
     }
 
     /// <inheritdoc />
-    public Task RemoveRoleAsync(Guid id, string role, CancellationToken cancellationToken = default) =>
+    public Task<bool> RemoveRoleAsync(Guid id, string role, CancellationToken cancellationToken = default) =>
         TryMoveRoleAsync(HttpMethod.Delete, id, role, KeycloakPaths.UserRoles(_realm, id), cancellationToken);
 
     /// <inheritdoc />

@@ -27,6 +27,8 @@ public sealed partial class LoggingTests(SeededDatabase database) : IClassFixtur
     private const int PermissionDenied = LogEventRanges.Audit + 3;
     private const int RoleAssigned = LogEventRanges.Identity + 8;
     private const int RoleRemoved = LogEventRanges.Identity + 9;
+    private const int RoleAlreadyAssigned = LogEventRanges.Identity + 11;
+    private const int RoleNotAssigned = LogEventRanges.Identity + 12;
     private const int UserDisabled = LogEventRanges.Identity + 10;
 
     private readonly LogEventCollector _logs = new();
@@ -233,6 +235,23 @@ public sealed partial class LoggingTests(SeededDatabase database) : IClassFixtur
             (LogEventLevel.Information, adminId, adminId, userId),
             (line.Level, line.Value("UserId"), line.Value("AdminId"), line.Value("TargetUserId"))));
         Assert.All(lines.Take(2), line => Assert.Equal(RoleNames.Manager, line.Value("Role")));
+    }
+
+    /// <summary>The audit log never says that a role was given or taken when nothing changed.</summary>
+    [Fact]
+    public async Task ARoleThatDoesNotChangeIsNoAuditEvent()
+    {
+        await using var host = CreateHost(services => services.AddSingleton<IUserDirectory>(new InMemoryUserDirectory { RolesChange = false }));
+        var admin = TestTokens.Create(Guid.NewGuid(), "web", RoleNames.Admin);
+        var role = $"/api/users/{Guid.NewGuid()}/roles/{RoleNames.Manager}";
+
+        using var assigned = await host.SendAsync(HttpMethod.Put, role, admin);
+        using var removed = await host.SendAsync(HttpMethod.Delete, role, admin);
+
+        Assert.All([assigned, removed], response => Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}"));
+        Assert.DoesNotContain(_logs.Entries, entry => entry.Category() == LogCategories.Audit);
+        Assert.Single(_logs.WithEventId(RoleAlreadyAssigned));
+        Assert.Single(_logs.WithEventId(RoleNotAssigned));
     }
 
     /// <summary>The user of a refused token is not proven, so the line does not name one.</summary>

@@ -39,6 +39,15 @@ public sealed class ValueObjectTests
         ErrorAssert.Throws(ErrorCode.ValidationFailed, CommonMessageKeys.MoneyAmountTooLarge, () => Money.Create(Money.MaxAmount + 0.01m, Usd));
     }
 
+    /// <summary>The largest amount is all nines in the digits of the column, so the two constants cannot go apart.</summary>
+    [Fact]
+    public void TheLargestAmountFillsTheColumn()
+    {
+        var digits = $"{new string('9', Money.Precision - Money.MaxDecimalPlaces)}.{new string('9', Money.MaxDecimalPlaces)}";
+
+        Assert.Equal(Money.MaxAmount, decimal.Parse(digits, System.Globalization.CultureInfo.InvariantCulture));
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

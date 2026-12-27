@@ -73,7 +73,10 @@ public sealed class OrderAppService(
     }
 
     /// <inheritdoc />
-    /// <remarks>Index: <see cref="Domain.Shared.Persistence.IndexNames.Orders.ByCustomerCreated"/>, for both sortings.</remarks>
+    /// <remarks>
+    /// Index: <see cref="Domain.Shared.Persistence.IndexNames.Orders.ByCustomerCreated"/>. It holds the sorting by time. By
+    /// order number, SQL Server sorts the orders of the one customer.
+    /// </remarks>
     public async Task<PagedResultDto<OrderListItemDto>> GetMyListAsync(GetMyOrdersDto input, CancellationToken cancellationToken = default)
     {
         myListValidator.Validate(input);

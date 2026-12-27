@@ -2,7 +2,7 @@ namespace Domain.Shared.Layer.DomainModel;
 
 /// <summary>
 /// The six audit columns every table carries (golden rule 19, ADR-0016).
-/// All values are nullable and are written only by the audit interceptor.
+/// All values are nullable and are written only by the persistence layer: the audit interceptor, or a statement that changes rows directly.
 /// </summary>
 public interface IFullAudited
 {
