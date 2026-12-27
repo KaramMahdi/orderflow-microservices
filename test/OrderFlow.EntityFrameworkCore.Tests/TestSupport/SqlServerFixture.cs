@@ -1,6 +1,7 @@
 using Domain.Shared.Layer.Context;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using OrderFlow.EntityFrameworkCore.Auditing;
 using Testcontainers.MsSql;
 
@@ -31,10 +32,10 @@ public sealed class SqlServerFixture : IAsyncLifetime
     public ValueTask DisposeAsync() => _container.DisposeAsync();
 
     /// <summary>A new context, as one request has: the audit interceptor is on and nothing is tracked yet.</summary>
-    internal OrderFlowDbContext CreateContext(IRequestContext requestContext, TimeProvider timeProvider) =>
+    internal OrderFlowDbContext CreateContext(IRequestContext requestContext, TimeProvider timeProvider, params IInterceptor[] interceptors) =>
         new(new DbContextOptionsBuilder<OrderFlowDbContext>()
             .UseSqlServer(ConnectionStringFor(DatabaseName))
-            .AddInterceptors(new AuditSaveChangesInterceptor(requestContext, timeProvider))
+            .AddInterceptors([new AuditSaveChangesInterceptor(requestContext, timeProvider), .. interceptors])
             .Options);
 
     /// <summary>A new context for a test that does not look at the user or the time.</summary>

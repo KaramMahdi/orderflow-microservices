@@ -1,4 +1,5 @@
 using Domain.Shared.Layer.Errors;
+using Domain.Shared.Layer.Localization;
 using Domain.Shared.Layer.Repositories;
 using OrderFlow.Domain.Catalog.Specifications;
 using OrderFlow.Domain.Shared.Catalog;
@@ -7,8 +8,9 @@ namespace OrderFlow.Domain.Catalog;
 
 /// <summary>
 /// Stock rules that span several stock items (ADR-0001): one stock item per product, and an order
-/// reserves all its products or none, in ProductId order. It changes the loaded aggregates and does
-/// not save; the Application Service saves everything in one transaction, so a failure saves nothing.
+/// reserves all its products or none, in ProductId order. The stock item decides, and a conditional statement of the
+/// repository writes the change at once. So the Application Service calls the methods of an order inside
+/// <see cref="IUnitOfWork.ExecuteInTransactionAsync"/>: a failure rolls everything back.
 /// </summary>
 /// <param name="stockItemRepository">The stock item repository.</param>
 /// <param name="queryableExecuter">Executes the uniqueness query.</param>
@@ -51,40 +53,70 @@ public sealed class StockManager(IStockItemRepository stockItemRepository, IAsyn
             var stockItem = stockItems.Find(item => item.ProductId == productId)
                 ?? throw new ErrorException(ErrorCode.NotFound, CatalogMessageKeys.StockItemNotFound, productId);
 
-            stockItem.Reserve(orderId, quantitiesByProduct[productId]);
+            var movement = stockItem.Reserve(orderId, quantitiesByProduct[productId]);
+
+            // Another order can take the stock after it was read. Only this statement decides.
+            if (!await stockItemRepository.TryReserveAsync(stockItem.Id, movement, cancellationToken).ConfigureAwait(false))
+            {
+                throw new ErrorException(ErrorCode.Conflict, CatalogMessageKeys.OutOfStock, productId, movement.Quantity);
+            }
+
             reserved.Add(stockItem);
         }
 
         return reserved;
     }
 
-    /// <summary>Completes the reservations of a paid order. See <see cref="StockItem.CompleteReservation"/>.</summary>
+    /// <summary>
+    /// Completes the reservations of a paid order and returns the stock items that changed. See
+    /// <see cref="StockItem.CompleteReservation"/>.
+    /// </summary>
     /// <param name="orderId">The order.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     public async Task<IReadOnlyList<StockItem>> CompleteForOrderAsync(Guid orderId, CancellationToken cancellationToken = default)
     {
-        var stockItems = await stockItemRepository.ListByOrderAsync(orderId, cancellationToken).ConfigureAwait(false);
+        var changed = new List<StockItem>();
 
-        foreach (var stockItem in stockItems)
+        foreach (var stockItem in await stockItemRepository.ListByOrderAsync(orderId, cancellationToken).ConfigureAwait(false))
         {
-            stockItem.CompleteReservation(orderId);
+            if (stockItem.CompleteReservation(orderId) is { } movement)
+            {
+                EnsureWritten(await stockItemRepository.TryCompleteAsync(stockItem.Id, movement, cancellationToken).ConfigureAwait(false));
+                changed.Add(stockItem);
+            }
         }
 
-        return stockItems;
+        return changed;
     }
 
-    /// <summary>Releases the reservations of an order. See <see cref="StockItem.ReleaseReservation"/>.</summary>
+    /// <summary>
+    /// Releases the reservations of an order and returns the stock items that changed. See
+    /// <see cref="StockItem.ReleaseReservation"/>.
+    /// </summary>
     /// <param name="orderId">The order.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     public async Task<IReadOnlyList<StockItem>> ReleaseForOrderAsync(Guid orderId, CancellationToken cancellationToken = default)
     {
-        var stockItems = await stockItemRepository.ListByOrderAsync(orderId, cancellationToken).ConfigureAwait(false);
+        var changed = new List<StockItem>();
 
-        foreach (var stockItem in stockItems)
+        foreach (var stockItem in await stockItemRepository.ListByOrderAsync(orderId, cancellationToken).ConfigureAwait(false))
         {
-            stockItem.ReleaseReservation(orderId);
+            if (stockItem.ReleaseReservation(orderId) is { } movement)
+            {
+                EnsureWritten(await stockItemRepository.TryReleaseAsync(stockItem.Id, movement, cancellationToken).ConfigureAwait(false));
+                changed.Add(stockItem);
+            }
         }
 
-        return stockItems;
+        return changed;
+    }
+
+    /// <summary>A payment and the expiry job met: the one that came second changes nothing. As with a rowversion, it is a conflict.</summary>
+    private static void EnsureWritten(bool isWritten)
+    {
+        if (!isWritten)
+        {
+            throw new ErrorException(ErrorCode.Conflict, CommonMessageKeys.Conflict);
+        }
     }
 }

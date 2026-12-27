@@ -37,6 +37,7 @@ public static class ServiceCollectionExtensions
     {
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<AuditSaveChangesInterceptor>();
+        services.AddScoped<AuditedUpdater>();
         services.AddDbContext<OrderFlowDbContext>((provider, options) => options
             .UseSqlServer(ReadConnectionString(provider.GetRequiredService<IConfiguration>()))
             .AddInterceptors(provider.GetRequiredService<AuditSaveChangesInterceptor>()));

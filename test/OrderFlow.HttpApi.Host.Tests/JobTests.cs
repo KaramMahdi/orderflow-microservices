@@ -112,8 +112,9 @@ public sealed class JobTests(SeededDatabase database) : IClassFixture<SeededData
         _probe.Gate.SetResult();
         await WaitForStateAsync(host, jobId, SucceededState.StateName);
 
-        Assert.Single(_logs.WithEventId(JobStarted));
-        Assert.Empty(_logs.WithEventId(JobSkipped));
+        // Only the lines of this job: a recurring job can start while the test waits.
+        Assert.Single(_logs.WithEventId(JobStarted), line => Equals(line.Value("JobId"), jobId));
+        Assert.DoesNotContain(_logs.WithEventId(JobSkipped), line => Equals(line.Value("JobId"), jobId));
     }
 
     /// <summary>The first run and the attempts of the options, then the job is Failed and stays.</summary>

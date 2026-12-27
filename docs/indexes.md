@@ -44,7 +44,7 @@ Every row is **Proposed** until Phase 1 confirms it against the real queries. Th
 | 6 | Products | CategoryId, Name | Filtered: active and not deleted | ImageFileId, DeletedAt | Category listing sorted by name | `IndexNames.Products.ActiveByCategoryName` | Proposed, see notes A and B |
 | 7 | Products | NormalizedName | Nonclustered | - | Prefix search `LIKE 'abc%'` on the normalized name (ADR-0014) | `IndexNames.Products.ByNormalizedName` | Proposed |
 | 8 | ProductPrices | ProductId, Currency | Unique, filtered: not deleted | Amount, DeletedAt | The price of a product in a currency | `IndexNames.ProductPrices.UniqueProductCurrency` | Proposed |
-| 9 | StockItems | ProductId | Unique (one row per product) | - | Stock changes and the conditional reservation update (ADR-0001) | `IndexNames.StockItems.UniqueProduct` | Proposed, see note C |
+| 9 | StockItems | ProductId | Unique (one row per product) | - | Stock changes, and the read before the conditional reservation update, which finds its row by the primary key (ADR-0001) | `IndexNames.StockItems.UniqueProduct` | Proposed, see note C |
 | 10 | StockMovements | ProductId, Status | Nonclustered | Quantity, DeletedAt | Sum of reserved quantity per product | `IndexNames.StockMovements.ByProductStatus` | Proposed |
 | 11 | StockMovements | Status, CreationTime | Filtered: Status = Reserved | ProductId, Quantity, DeletedAt | The 5-minute job finds reservations older than 15 minutes | `IndexNames.StockMovements.ReservedByCreationTime` | Proposed |
 | 12 | StockMovements | OrderId | Foreign key | Status, Quantity, DeletedAt | Movements of an order | `IndexNames.StockMovements.ByOrder` | Proposed |

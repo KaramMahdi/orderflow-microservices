@@ -4,24 +4,24 @@ The open book of the project: where the work stands now. It is loaded at the sta
 and updated during the work (rules in [AGENTS.md](../AGENTS.md), "Project state"). It holds the current
 state only. Decisions live in [decisions/](decisions/) and risks in [risks.md](risks.md).
 
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 ## Now
 
 | | |
 |---|---|
 | Phase | 1, modular monolith |
-| Last finished milestone | 10, logging (pull request 9, merged) |
-| Current milestone | 11, Hangfire. Parts A and B are done and committed |
+| Last finished milestone | 11, Hangfire (pull request 10, merged) |
+| Current milestone | 12, stock reservation. Parts A and B are done and committed |
 | In progress | Nothing |
-| Next step | Karam reviews the findings of part B and says when to push and open the pull request |
+| Next step | Karam reviews part B, then asks for the push and the pull request to the base branch |
 
 ## Branches
 
 | Role | Branch | State |
 |------|--------|-------|
-| Working branch | `phase-1-modular-monolith-Milestone11` | Created from `a956bb1`. One commit, Milestone 11. Local only, not pushed |
-| Base branch (milestone pull requests go here) | `phase-1-modular-monolith` | `a956bb1`, Milestone 10 |
+| Working branch | `phase-1-modular-monolith-Milestone12` | Created from `c25962d`, one commit on top of it. Local only, not pushed |
+| Base branch (milestone pull requests go here) | `phase-1-modular-monolith` | `c25962d`, Milestone 11 |
 | Default branch (GitHub HEAD) | `main` | `6194c07`, Phase 0. Receives one pull request when Phase 1 ends (ADR-0019) |
 
 Milestone pull requests are squash-merged. Start each milestone branch from the updated base branch, never
@@ -39,8 +39,8 @@ from the previous milestone branch, or the next pull request conflicts.
 - [x] 8. Host and thin controllers (also users and roles, ADR-0025): error handler, CorrelationId, request context, rate limiting (pull request 7)
 - [x] 9. Swagger with the Authorize button, on Keycloak (pull request 8)
 - [x] 10. Logging: Serilog, `[LoggerMessage]`, request logging, Audit category (pull request 9)
-- [x] 11. Hangfire: server, internal dashboard, stock expiry job, stale files job (no pull request yet)
-- [ ] 12. Stock reservation: the conditional UPDATE and the last-unit concurrency test
+- [x] 11. Hangfire: server, internal dashboard, stock expiry job, stale files job (pull request 10)
+- [x] 12. Stock reservation: the conditional UPDATE and the last-unit concurrency test (no pull request yet)
 - [ ] 13. Files module: upload, scan, download, ClamAV
 - [ ] 14. Payments with a simulated provider
 - [ ] 15. Docker: Dockerfiles, Compose, `.env.example`
@@ -69,6 +69,12 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
   Information and a bare 404 is Debug (ADR-0021); the logins are in the log of Keycloak, and our host writes refused
   tokens and denied permissions to the category `Audit` (ADR-0025); the host keeps 31 log files of at most 100 MB.
   R-022 stays Open for Phase 5.
+- **The expiry job skips an order it cannot release** (Karam, 2026-12-26, ADR-0001): it logs an Error and goes on with the
+  orders after it. Built in Milestone 12, part A, as proposed to Karam: only an error below 500 is skipped, also one that
+  the `IExceptionMapper` makes of a database conflict. When SQL Server is down or the host stops, the run ends and
+  Hangfire runs it again.
+- **The CHECK constraint on `StockItems` stays** (Karam, 2026-12-26, ADR-0001). The reference PDF still calls it not decided:
+  the ADR is right.
 - **Orders and payments** (Karam, 2026-12-25): an order has no maximum number of items, and it has one payment
   (ADR-0001). Built after the Milestone 6 commit.
 - **The seed only adds missing texts** and never changes an existing row (Karam, 2026-12-24, ADR-0021).
@@ -86,18 +92,25 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 | Pin the SDK in `global.json`? The machine has SDK 11, CI uses 10.0.x | Not set |
 | CI runs twice for a push with an open pull request (`phase-*` also matches milestone branches). Change it? | Not set |
 | Make "Build and test" a required status check on GitHub? | Not set |
-| Delete the merged branches of Milestones 1, 3, 5, 6, 7, 8, 9 and 10? | Not set |
+| Delete the merged branches of Milestones 1, 3, 5, 6, 7, 8, 9, 10 and 11? | Not set |
 | How does a production realm leave out the test users? | Phase 5 |
 | Does Phase 4 still build our own Identity service, when Keycloak does the work? | Phase 4 |
 | Record the "minimal CI before Phase 5" exception in the phase README? | Milestone 17 |
 
 ## Known gaps in the code
 
-- The expiry job reads the counter and then writes it, as the order does. Until the conditional UPDATE of Milestone 12, an
-  order and the job that change the same product at the same moment can lose one change of `Reserved`. One run of the job
-  keeps the stock rows it has read until its end, so this moment can be as long as the run.
-- One order that cannot be released stops the run of the expiry job. The next run starts with the same order, the oldest,
-  so the ones after it wait until somebody handles it.
+- `AdjustOnHandAsync` still reads the stock and then writes `OnHand`. A reservation at the same moment is caught only by the
+  CHECK constraint, and a payment that completes at the same moment loses its change of `OnHand`.
+- `StockManager.CompleteForOrderAsync` has no caller yet: the payment comes in Milestone 14. The tests of the races play the
+  payment themselves: they complete the reservation and mark the order as paid in one transaction.
+- The architecture test sees `ExecuteUpdate` and `ExecuteDelete`, not raw SQL. The only raw statement, the counter of the order
+  numbers, sets its audit columns itself.
+- A deadlock (SQL Server error 1205) is not a known error: it answers 500, and it ends a run of the expiry job. The one
+  known cause is fixed (ADR-0001).
+- When a payment wins against the expiry job in the same moment, the job logs the skipped order as an Error, although
+  nothing is wrong.
+- A database that was seeded before Milestone 12 keeps the unused text `Catalog.InsufficientStock`: the key is now
+  `OutOfStock`, and the seed only adds.
 - `FileRecord` has no row version. When the upload exists (Milestone 13), the cleanup job could mark a file as Failed at the
   moment it becomes Active.
 - A skipped run appears under "Deleted" in the Hangfire dashboard, because Hangfire has no other state for it (ADR-0008).
@@ -109,13 +122,13 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 - If a host stands still for longer than `SlidingInvisibilityTimeout` (5 minutes) in the middle of a job, Hangfire gives the
   same job to another worker. If the lock is still held, that run is skipped, and Hangfire then marks the job, which has
   one id, as Deleted and cancels the first run. The next run of the schedule does the work.
-- Concurrent stock reservations can oversell until Milestone 12.
 - `OrderNumberGenerator` locks the counter row of the year until the transaction ends. Today the statement runs
-  alone. If Milestone 12 opens a transaction, take the number before it, or every new order waits for the others.
+  alone, before the transaction of the order. Inside it, every new order would wait for the others.
 - The lists of files and of payments sort by `CreationTime`, which their index does not hold. Only the few rows of
   one record are sorted.
 - `KeysetBatchReader` is tested, but no export uses it yet.
-- Domain events are not dispatched.
+- Domain events are not dispatched. The stock items of a reservation are not tracked, so a dispatcher that reads the change
+  tracker would not see their events.
 - The OpenAPI document lists the seven errors of the Milestone 9 prompt for every action, public ones too. It does not
   list 409 and 503, which some actions also answer, or the headers `X-Correlation-ID` and `Accept-Language`.
 - Keycloak 26.8 warns that the switch "Full scope allowed" of a client is deprecated. The clients of the realm file use it.
@@ -146,6 +159,12 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 
 ## Last verified
 
+2026-12-27, Milestone 12 part B: Release build with 0 warnings; 979 tests passed (host 331, Application 95, EF Core 111,
+Identity 49, domain 319, architecture 74), in several runs. Four concurrency tests ran 20 times each in a copy of the code:
+the last unit, products in both directions, the mix of operations, payments against the job. The first repetition found a
+deadlock between orders and payments of the same two products, now fixed and covered by two tests; the 80 rounds after the
+fix passed. Seven faults put into the copy on purpose (no stock condition, no status condition, a counter that is not
+lowered, no user, no time, no rollback, a job that takes recent reservations) were each caught. Docker Compose was not run.
 2026-12-26, Milestone 11: Release build with 0 warnings; 954 tests passed (host 331, Application 82, EF Core 103, Identity 49,
 domain 316, architecture 73). Faults put into a copy of the code on purpose (the dashboard on every port, a lock key per run,
 a lost renewal of the fetch, a retry of every error, one attempt too many, no correlation id, no time to finish) were each
@@ -192,6 +211,14 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
+- 2026-12-27: Milestone 12 part B: tests of the races, a fix for a deadlock between orders and payments, and the commit.
+- 2026-12-27: Karam sent part B of Milestone 12.
+- 2026-12-26: Karam confirmed that the CHECK constraint on `StockItems` stays (ADR-0001).
+- 2026-12-26: Milestone 12 part A built: conditional reservation, completion and release, `StockOptions`.
+- 2026-12-26: Karam decided that the expiry job skips an order it cannot release (ADR-0001).
+- 2026-12-26: branch `phase-1-modular-monolith-Milestone12` created from `c25962d`.
+- 2026-12-26: pull request 10 (Milestone 11) merged into `phase-1-modular-monolith`, both CI checks green.
+- 2026-12-26: Milestone 11 branch pushed and pull request 10 opened to `phase-1-modular-monolith`.
 - 2026-12-26: Milestone 11 part B: tests on two hosts, a fix for jobs that a stop interrupts in SQL Server, the review of rule 12, and the commit.
 - 2026-12-25: Karam approved Milestone 11 part A.
 - 2026-12-25: Milestone 11 part A built: Hangfire server, dashboard on its own port, job filters, two recurring jobs.
@@ -199,11 +226,3 @@ Newest first, one line per event. Keep the last 15; older history is in Git.
 - 2026-12-25: pull request 9 (Milestone 10) merged into `phase-1-modular-monolith`, both CI checks green.
 - 2026-12-25: Milestone 10 branch pushed and pull request 9 opened to `phase-1-modular-monolith`.
 - 2026-12-25: Milestone 10 part B: tests for the correlation id, logins, 500 and Audit, the review of every log call, and the commit.
-- 2026-12-25: Karam approved Milestone 10 part A.
-- 2026-12-25: Milestone 10 part A built: Serilog to console and file, `[LoggerMessage]` classes, Audit category.
-- 2026-12-25: Karam decided the error levels, where the logins are logged and the retention of the log files.
-- 2026-12-25: branch `phase-1-modular-monolith-Milestone10` created from `b3407b1`.
-- 2026-12-25: pull request 8 (Milestone 9) merged into `phase-1-modular-monolith`, both CI checks green.
-- 2026-12-25: Milestone 9 branch pushed, to open its pull request to `phase-1-modular-monolith`.
-- 2026-12-25: Milestone 9 part B: tests for the document, the login, the source Api and secrets, the README section, and the commit.
-- 2026-12-25: Milestone 9 part A built: OpenAPI document, Swagger UI, sign-in through Keycloak, errors, enum names.
