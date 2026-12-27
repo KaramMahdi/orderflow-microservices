@@ -42,6 +42,7 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>, IEntit
 
         // Open: the statuses that are not final (ADR-0001).
         builder.HasIndex(order => new { order.Status, order.CreationTime })
+            .IsDescending(false, true)
             .HasFilter(IndexFilters.OneOf(nameof(Order.Status), OrderStatus.Placed, OrderStatus.Confirmed))
             .IncludeProperties(order => new { order.CustomerId, order.DeletedAt })
             .HasDatabaseName(IndexNames.Orders.OpenByStatusCreated);

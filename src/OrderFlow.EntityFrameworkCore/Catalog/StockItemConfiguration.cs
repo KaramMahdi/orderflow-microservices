@@ -56,7 +56,7 @@ public sealed class StockItemConfiguration : IEntityTypeConfiguration<StockItem>
 
         builder.HasIndex(movement => new { movement.Status, movement.CreationTime })
             .HasFilter(IndexFilters.OneOf(nameof(StockMovement.Status), StockMovementStatus.Reserved))
-            .IncludeProperties(movement => new { movement.ProductId, movement.Quantity, movement.DeletedAt })
+            .IncludeProperties(nameof(StockMovement.OrderId), ColumnNames.StockItemId, nameof(StockMovement.DeletedAt))
             .HasDatabaseName(IndexNames.StockMovements.ReservedByCreationTime);
 
         builder.HasIndex(movement => movement.OrderId)

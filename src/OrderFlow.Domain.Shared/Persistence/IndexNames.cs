@@ -76,7 +76,7 @@ public static class IndexNames
         /// <summary>Lookup by business number.</summary>
         public const string UniqueOrderNumber = "UX_Orders_OrderNumber";
 
-        /// <summary>The operations queues: the open orders of a status.</summary>
+        /// <summary>The operations queues: the open orders of a status, newest first.</summary>
         public const string OpenByStatusCreated = "IX_Orders_Status_CreationTime";
 
         /// <summary>All orders, newest first (the administration list).</summary>

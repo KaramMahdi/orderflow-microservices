@@ -39,8 +39,8 @@ public static class ErrorHandlingExtensions
     }
 
     /// <summary>
-    /// Handles the exceptions and the bare status codes (401, 403, 404 and others) of everything after it. Only the
-    /// request context comes before it.
+    /// Handles the exceptions and the bare status codes (401, 403, 404 and others) of everything after it. The
+    /// request context and the request log come before it.
     /// </summary>
     /// <param name="app">The application.</param>
     public static IApplicationBuilder UseSharedErrorHandling(this IApplicationBuilder app)

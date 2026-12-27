@@ -1,3 +1,5 @@
+using Domain.Shared.Layer.Constants;
+
 namespace OrderFlow.Domain.Shared.Files;
 
 /// <summary>Limits and formats of the Files model (ADR-0011).</summary>
@@ -9,6 +11,9 @@ public static class FileConstants
     /// <summary>The maximum length of a content type (RFC 6838).</summary>
     public const int ContentTypeMaxLength = 127;
 
+    /// <summary>The minimum length of an extension: the dot and one character.</summary>
+    public const int ExtensionMinLength = 2;
+
     /// <summary>The maximum length of an extension, the dot included.</summary>
     public const int ExtensionMaxLength = 10;
 
@@ -19,13 +24,16 @@ public static class FileConstants
     public const int StorageNameMaxLength = GuidTextLength + ExtensionMaxLength;
 
     /// <summary>The maximum length of a module name in the owner link.</summary>
-    public const int ModuleNameMaxLength = 50;
+    public const int ModuleNameMaxLength = ModuleConstants.NameMaxLength;
 
     /// <summary>The maximum length of an entity name in the owner link.</summary>
     public const int EntityNameMaxLength = 100;
 
+    /// <summary>The room for the folders of the year and the month in a storage path (/yyyy/MM, 8 characters).</summary>
+    public const int DateFoldersMaxLength = 10;
+
     /// <summary>The maximum length of the relative storage path ({Module}/{yyyy}/{MM}).</summary>
-    public const int StoragePathMaxLength = ModuleNameMaxLength + 10;
+    public const int StoragePathMaxLength = ModuleNameMaxLength + DateFoldersMaxLength;
 
     /// <summary>The length of a SHA-256 in lowercase hexadecimal.</summary>
     public const int Sha256Length = 64;

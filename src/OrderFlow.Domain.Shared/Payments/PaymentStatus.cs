@@ -5,7 +5,7 @@ namespace OrderFlow.Domain.Shared.Payments;
 /// </summary>
 public enum PaymentStatus : byte
 {
-    /// <summary>Created; no attempt yet.</summary>
+    /// <summary>Created; no attempt on record. The provider may have been asked without an answer.</summary>
     Pending = 1,
 
     /// <summary>The money was collected.</summary>

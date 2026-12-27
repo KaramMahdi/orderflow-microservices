@@ -151,7 +151,7 @@ public sealed class FileRecord : AggregateRoot
         var value = extension?.Trim().ToLowerInvariant();
 
         if (value is null
-            || value.Length < 2
+            || value.Length < FileConstants.ExtensionMinLength
             || value.Length > FileConstants.ExtensionMaxLength
             || value[0] != FileConstants.ExtensionPrefix
             || !value[1..].All(char.IsAsciiLetterOrDigit))

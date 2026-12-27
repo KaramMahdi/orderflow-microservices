@@ -37,15 +37,34 @@ internal sealed class FakeUserDirectory : IUserDirectory
 
     public Task<IReadOnlyList<string>> GetRolesAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<string>>(Roles[id]);
 
-    public Task AssignRoleAsync(Guid id, string role, CancellationToken cancellationToken = default) => Record($"assign {role} {id}");
-
-    public Task RemoveRoleAsync(Guid id, string role, CancellationToken cancellationToken = default) => Record($"remove {role} {id}");
-
-    public Task DisableAsync(Guid id, CancellationToken cancellationToken = default) => Record($"disable {id}");
-
-    private Task Record(string change)
+    public Task<bool> AssignRoleAsync(Guid id, string role, CancellationToken cancellationToken = default)
     {
-        Changes.Add(change);
+        if (Roles[id].Contains(role))
+        {
+            return Task.FromResult(false);
+        }
+
+        Roles[id].Add(role);
+        Changes.Add($"assign {role} {id}");
+
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> RemoveRoleAsync(Guid id, string role, CancellationToken cancellationToken = default)
+    {
+        if (!Roles[id].Remove(role))
+        {
+            return Task.FromResult(false);
+        }
+
+        Changes.Add($"remove {role} {id}");
+
+        return Task.FromResult(true);
+    }
+
+    public Task DisableAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        Changes.Add($"disable {id}");
 
         return Task.CompletedTask;
     }

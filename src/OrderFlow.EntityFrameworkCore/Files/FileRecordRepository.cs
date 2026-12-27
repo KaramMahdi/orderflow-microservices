@@ -1,4 +1,6 @@
+using Microsoft.EntityFrameworkCore;
 using OrderFlow.Domain.Files;
+using OrderFlow.Domain.Files.Specifications;
 using OrderFlow.Domain.Shared.Files;
 using OrderFlow.EntityFrameworkCore.Auditing;
 using OrderFlow.EntityFrameworkCore.Repositories;
@@ -10,6 +12,14 @@ namespace OrderFlow.EntityFrameworkCore.Files;
 /// <param name="updater">Runs the conditional update.</param>
 public sealed class FileRecordRepository(OrderFlowDbContext dbContext, AuditedUpdater updater) : EfRepository<FileRecord>(dbContext), IFileRecordRepository
 {
+    /// <inheritdoc />
+    public Task<List<FileRecord>> ListStalePendingAsync(DateTime createdBefore, int maxCount, CancellationToken cancellationToken = default) =>
+        GetQueryable()
+            .Where(new StalePendingFilesSpecification(createdBefore).ToExpression())
+            .OrderBy(file => file.CreationTime)
+            .Take(maxCount)
+            .ToListAsync(cancellationToken);
+
     /// <inheritdoc />
     public async Task<bool> TryLeavePendingAsync(FileRecord file, CancellationToken cancellationToken = default)
     {

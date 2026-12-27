@@ -1,9 +1,8 @@
 # Index catalog
 
 **Status: starting design (Phase 0).** Source: section 2.16 of `docker-learning-project-plan.pdf`.
-Every row is **Proposed** until Phase 1 confirms it against the real queries. The first migration
-(Milestone 4) creates the rows that have an `IndexNames` name; the constants class is in
-`OrderFlow.Domain.Shared`.
+Every row is **Proposed** until Phase 1 confirms it against the real queries. The migrations
+create the rows that have an `IndexNames` name; the constants class is in `OrderFlow.Domain.Shared`.
 
 ## Rules
 
@@ -46,11 +45,11 @@ Every row is **Proposed** until Phase 1 confirms it against the real queries. Th
 | 8 | ProductPrices | ProductId, Currency | Unique, filtered: not deleted | Amount, DeletedAt | The price of a product in a currency | `IndexNames.ProductPrices.UniqueProductCurrency` | Proposed |
 | 9 | StockItems | ProductId | Unique (one row per product) | - | Stock changes, and the read before the conditional reservation update, which finds its row by the primary key (ADR-0001) | `IndexNames.StockItems.UniqueProduct` | Proposed, see note C |
 | 10 | StockMovements | ProductId, Status | Nonclustered | Quantity, DeletedAt | Sum of reserved quantity per product | `IndexNames.StockMovements.ByProductStatus` | Proposed |
-| 11 | StockMovements | Status, CreationTime | Filtered: Status = Reserved | ProductId, Quantity, DeletedAt | The 5-minute job finds reservations older than 15 minutes | `IndexNames.StockMovements.ReservedByCreationTime` | Proposed |
+| 11 | StockMovements | Status, CreationTime | Filtered: Status = Reserved | OrderId, StockItemId, DeletedAt | The 5-minute job finds the orders with reservations older than 15 minutes | `IndexNames.StockMovements.ReservedByCreationTime` | Proposed, see note K |
 | 12 | StockMovements | OrderId | Foreign key | Status, Quantity, DeletedAt | Movements of an order | `IndexNames.StockMovements.ByOrder` | Proposed |
 | 13 | Orders | CustomerId, CreationTime DESC | Nonclustered | Status, TotalAmount, Currency, OrderNumber, DeletedAt | "My orders" list, newest first | `IndexNames.Orders.ByCustomerCreated` | Proposed |
 | 14 | Orders | OrderNumber | Unique | - | Lookup by business number, keyset export | `IndexNames.Orders.UniqueOrderNumber` | Proposed |
-| 15 | Orders | Status, CreationTime | Filtered: `Status IN (1, 2)` (Placed, Confirmed) | CustomerId, DeletedAt | Operations queues (open orders) | `IndexNames.Orders.OpenByStatusCreated` | Proposed |
+| 15 | Orders | Status, CreationTime DESC | Filtered: `Status IN (1, 2)` (Placed, Confirmed) | CustomerId, DeletedAt | Operations queues (open orders), newest first | `IndexNames.Orders.OpenByStatusCreated` | Proposed, see note K |
 | 16 | Orders | Source, CreationTime | Only if reports need it | - | Reports by source (Source alone has too few values) | Phase 1 | Conditional |
 | 17 | OrderItems | OrderId | Foreign key | ProductId, Quantity, UnitPriceAmount, Currency, DeletedAt | Load the items of an order | `IndexNames.OrderItems.ByOrder` | Proposed |
 | 18 | OrderItems | ProductId | Foreign key | - | Sales per product | `IndexNames.OrderItems.ByProduct` | Proposed |
@@ -106,4 +105,7 @@ uniqueness, filter and INCLUDE. Change the row and the configuration class toget
   (ADR-0025, Karam, 2026-12-25).
 - **J. Row 37** came with the job that finishes abandoned payments (decided by Karam, 2026-12-27, ADR-0001). It holds only the
   payments with a missing answer, so it stays almost empty.
+- **K. Rows 11 and 15** were changed after the review of Milestone 16 (Karam, 2026-12-27). Row 11 included `ProductId` and
+  `Quantity`, which the job does not read, and missed `OrderId` and `StockItemId`, which it does. Row 15 held the oldest
+  order first, but the list shows the newest first, so SQL Server sorted all open orders of a status. `IndexPlanTests` reads both plans.
 - Every row: confirm against the real query and its execution plan, then set the status to Confirmed.

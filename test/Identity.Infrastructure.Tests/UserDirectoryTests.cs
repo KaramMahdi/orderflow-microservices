@@ -71,13 +71,13 @@ public sealed class UserDirectoryTests : IAsyncDisposable
     {
         var user = await _keycloak.CreateUserAsync();
 
-        await _directory.AssignRoleAsync(user.Id, role, Cancellation);
-        await _directory.AssignRoleAsync(user.Id, role, Cancellation);
+        Assert.True(await _directory.AssignRoleAsync(user.Id, role, Cancellation));
+        Assert.False(await _directory.AssignRoleAsync(user.Id, role, Cancellation));
         Assert.Equal([role, RoleNames.Customer], (await _directory.GetRolesAsync(user.Id, Cancellation)).OrderByDescending(name => name == role));
         Assert.Contains(role, await ReadRolesFromTokenAsync(user));
 
-        await _directory.RemoveRoleAsync(user.Id, role, Cancellation);
-        await _directory.RemoveRoleAsync(user.Id, role, Cancellation);
+        Assert.True(await _directory.RemoveRoleAsync(user.Id, role, Cancellation));
+        Assert.False(await _directory.RemoveRoleAsync(user.Id, role, Cancellation));
         Assert.Equal([RoleNames.Customer], await _directory.GetRolesAsync(user.Id, Cancellation));
         Assert.DoesNotContain(role, await ReadRolesFromTokenAsync(user));
     }

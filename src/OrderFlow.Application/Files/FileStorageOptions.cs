@@ -15,6 +15,9 @@ public sealed class FileStorageOptions : IValidatableObject
     // 25 MiB: the default StreamMaxLength of ClamAV, which refuses to scan more. Kestrel reads no body above 28.6 MiB.
     private const long HighestUploadLimit = 25 * 1024 * 1024;
 
+    // A week.
+    private const int HighestPendingTimeoutMinutes = 7 * 24 * 60;
+
     /// <summary>The largest file, in bytes.</summary>
     [Range(1, HighestUploadLimit)]
     public long MaxUploadBytes { get; init; }
@@ -25,8 +28,12 @@ public sealed class FileStorageOptions : IValidatableObject
     public IReadOnlyList<string> AllowedContentTypes { get; init; } = [];
 
     /// <summary>How long an upload may stay Pending. After that it is stale, and the cleanup job marks it as Failed.</summary>
-    [Range(1, 7 * 24 * 60)]
+    [Range(1, HighestPendingTimeoutMinutes)]
     public int PendingTimeoutMinutes { get; init; }
+
+    /// <summary>How many stale uploads one run of the cleanup job marks at most, the oldest first. The next run goes on.</summary>
+    [Range(1, 1000)]
+    public int StaleBatchSize { get; init; }
 
     /// <inheritdoc />
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>

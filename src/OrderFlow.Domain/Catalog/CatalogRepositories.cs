@@ -19,12 +19,20 @@ public interface IProductRepository : IRepository<Product>;
 public interface IStockItemRepository : IRepository<StockItem>
 {
     /// <summary>Reads the stock items of a set of products, in ProductId order, with the movements of one order only. Changing them saves nothing.</summary>
+    /// <remarks>
+    /// Indexes: <see cref="Shared.Persistence.IndexNames.StockItems.UniqueProduct"/>, and
+    /// <see cref="Shared.Persistence.IndexNames.StockMovements.UniqueStockItemOrder"/> for the movements.
+    /// </remarks>
     /// <param name="productIds">The products.</param>
     /// <param name="orderId">The order whose movements are loaded.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     Task<List<StockItem>> ListByProductsAsync(IReadOnlyCollection<Guid> productIds, Guid orderId, CancellationToken cancellationToken = default);
 
     /// <summary>Reads the stock items that hold a movement for an order, in ProductId order, with the movements of that order only. Changing them saves nothing.</summary>
+    /// <remarks>
+    /// Indexes: <see cref="Shared.Persistence.IndexNames.StockMovements.ByOrder"/>, and
+    /// <see cref="Shared.Persistence.IndexNames.StockMovements.UniqueStockItemOrder"/> for the movements.
+    /// </remarks>
     /// <param name="orderId">The order.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     Task<List<StockItem>> ListByOrderAsync(Guid orderId, CancellationToken cancellationToken = default);

@@ -22,7 +22,7 @@ public static class RequestContextExtensions
         return services;
     }
 
-    /// <summary>Fills the context of each request. It comes first, so that every error has its correlation id and language.</summary>
+    /// <summary>Fills the context of each request. It comes before the request log and the error handling, so that every error has its correlation id and language.</summary>
     /// <param name="app">The application.</param>
     public static IApplicationBuilder UseRequestContext(this IApplicationBuilder app) => app.UseMiddleware<RequestContextMiddleware>();
 }

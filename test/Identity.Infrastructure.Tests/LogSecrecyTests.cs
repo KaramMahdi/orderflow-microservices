@@ -40,6 +40,7 @@ public sealed partial class LogSecrecyTests(KeycloakFixture keycloak)
         // The log is not empty: it has the rejection, and the headers of the calls to Keycloak.
         Assert.Contains("Bearer was not authenticated", logs.Text, StringComparison.Ordinal);
         Assert.Contains("Authorization", logs.Text, StringComparison.Ordinal);
+        Assert.Contains("New access token for the service account", logs.Text, StringComparison.Ordinal);
         AssertNothingSecret(logs.Text, user);
         Assert.DoesNotContain(token.Split('.')[2], logs.Text, StringComparison.Ordinal);
     }

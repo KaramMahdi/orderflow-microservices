@@ -2,8 +2,8 @@ namespace Domain.Shared.Layer.DomainModel;
 
 /// <summary>
 /// Base type of every entity: a Guid identity (golden rule 13) and the six audit columns
-/// (golden rule 19). The audit setters are private; only the audit interceptor writes them
-/// (ADR-0016), through the names in <see cref="Constants.AuditColumns"/>.
+/// (golden rule 19). The audit setters are private: the persistence layer writes them (ADR-0016),
+/// in the audit interceptor or in a statement of its own, through the names in <see cref="Constants.AuditColumns"/>.
 /// </summary>
 public abstract class Entity : IFullAudited
 {

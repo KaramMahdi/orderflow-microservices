@@ -12,13 +12,16 @@ namespace Domain.Shared.Layer.ValueObjects;
 /// </summary>
 public sealed class Money : ValueObject
 {
+    /// <summary>The total number of digits (decimal(18,2), ADR-0003). <see cref="MaxAmount"/> follows from it.</summary>
+    public const int Precision = 18;
+
     /// <summary>The maximum number of decimal places (decimal(18,2), ADR-0003).</summary>
     public const int MaxDecimalPlaces = 2;
 
     /// <summary>The length of a currency code (ISO 4217).</summary>
     public const int CurrencyCodeLength = 3;
 
-    /// <summary>The largest amount that fits decimal(18,2).</summary>
+    /// <summary>The largest amount that fits <see cref="Precision"/> and <see cref="MaxDecimalPlaces"/>.</summary>
     public const decimal MaxAmount = 9_999_999_999_999_999.99m;
 
     private Money(decimal amount, string currency)
