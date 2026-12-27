@@ -1,6 +1,8 @@
+using System.Collections;
 using System.Reflection;
 using Domain.Shared.Layer.Constants;
 using Domain.Shared.Layer.DomainModel;
+using Domain.Shared.Layer.Dtos;
 using OrderFlow.Application.Validation;
 using OrderFlow.Domain.Orders;
 
@@ -45,6 +47,18 @@ public sealed class ContractTests
             .Select(type => type.GetGenericArguments()[0].Name);
 
         Assert.Equal(ContractTypes.Inputs.Select(type => type.Name).Order(), validated.Order());
+    }
+
+    /// <summary>ADR-0006: a list that is not a page would grow with the table until it fills the memory (golden rule 10).</summary>
+    [Fact]
+    public void EveryListIsAPage()
+    {
+        var results = ContractTypes.Methods.Select(method => (method, Type: method.ReturnType.GetGenericArguments().SingleOrDefault())).ToList();
+
+        Assert.Contains(results, result => result.Type?.Name == typeof(PagedResultDto<>).Name);
+        Assert.Empty(results
+            .Where(result => result.Type != typeof(string) && typeof(IEnumerable).IsAssignableFrom(result.Type))
+            .Select(result => $"{result.method.DeclaringType!.Name}.{result.method.Name}"));
     }
 
     private static bool IsForAdmin(Type type) => type.Name.EndsWith(AdminSuffix, StringComparison.Ordinal);

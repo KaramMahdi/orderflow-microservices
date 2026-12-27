@@ -22,9 +22,11 @@ public sealed class PackageReferenceTests
 
     [Theory]
     [InlineData(ProjectNames.DomainSharedLayer)]
+    [InlineData(ProjectNames.DomainShared)]
     [InlineData(ProjectNames.Domain)]
     [InlineData(ProjectNames.Application)]
     [InlineData(ProjectNames.ApplicationContracts)]
+    [InlineData(ProjectNames.HttpApiClient)]
     public void NeverReferencesEntityFrameworkCoreRedisRabbitMqOrAspNetCorePackages(string project)
     {
         Assert.Empty(MatchingPackages(project, ForbiddenDependencies.InfrastructurePackages));
@@ -32,13 +34,47 @@ public sealed class PackageReferenceTests
 
     [Theory]
     [InlineData(ProjectNames.DomainSharedLayer)]
+    [InlineData(ProjectNames.DomainShared)]
     [InlineData(ProjectNames.Domain)]
     [InlineData(ProjectNames.Application)]
     [InlineData(ProjectNames.ApplicationContracts)]
+    [InlineData(ProjectNames.HttpApiClient)]
     public void NeverReferencesTheAspNetCoreFramework(string project)
     {
         Assert.DoesNotContain(ForbiddenDependencies.AspNetCoreFramework, Solution.FrameworkReferenceClosure(project));
         Assert.Equal(SdkNames.Default, Solution[project].Sdk);
+    }
+
+    /// <summary>
+    /// A list of what is allowed, because a list of what is forbidden misses the next library. Transitive packages count for
+    /// the projects that need none.
+    /// </summary>
+    [Theory]
+    [InlineData(ProjectNames.DomainSharedLayer)]
+    [InlineData(ProjectNames.DomainShared)]
+    [InlineData(ProjectNames.Domain)]
+    [InlineData(ProjectNames.ApplicationContracts)]
+    [InlineData(ProjectNames.HttpApiClient)]
+    public void AnInnerProjectHasNoPackage(string project)
+    {
+        Assert.Empty(Solution[project].ResolvedPackages);
+    }
+
+    [Fact]
+    public void TheApplicationHasOnlyItsKnownPackages()
+    {
+        string[] allowed =
+        [
+            "Cronos",
+            ForbiddenDependencies.HangfireCorePackage,
+            ForbiddenDependencies.MapsterPackage,
+            "Mapster.DependencyInjection",
+            "Microsoft.Extensions.Logging.Abstractions",
+            "Microsoft.Extensions.Options.ConfigurationExtensions",
+            "Microsoft.Extensions.Options.DataAnnotations",
+        ];
+
+        Assert.Equal(allowed, Solution[ProjectNames.Application].PackageReferences.Order(StringComparer.Ordinal));
     }
 
     /// <summary>Golden rule 6: mapping only inside Application Services.</summary>

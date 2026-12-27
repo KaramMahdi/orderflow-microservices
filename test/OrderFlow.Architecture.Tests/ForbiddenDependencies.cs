@@ -11,9 +11,11 @@ internal static class ForbiddenDependencies
     public const string RedisCachePackage = "Microsoft.Extensions.Caching.StackExchangeRedis";
     public const string RabbitMqPackage = "RabbitMQ.Client";
     public const string AspNetCorePackage = "Microsoft.AspNetCore";
+    public const string SqlClientPackage = "Microsoft.Data.SqlClient";
     public const string MapsterPackage = "Mapster";
     public const string SerilogPackage = "Serilog";
     public const string HangfirePackage = "Hangfire";
+    public const string HangfireCorePackage = "Hangfire.Core";
     public const string HangfireSqlServerPackage = "Hangfire.SqlServer";
     public const string HangfireAspNetCorePackage = "Hangfire.AspNetCore";
 
@@ -25,6 +27,7 @@ internal static class ForbiddenDependencies
     public const string StackExchangeRedisNamespace = "StackExchange.Redis";
     public const string RabbitMqNamespace = "RabbitMQ.Client";
     public const string AspNetCoreNamespace = "Microsoft.AspNetCore";
+    public const string SqlClientNamespace = "Microsoft.Data.SqlClient";
 
     public static readonly string[] RedisAndRabbitMqPackages =
     [
@@ -40,6 +43,7 @@ internal static class ForbiddenDependencies
         RedisCachePackage,
         RabbitMqPackage,
         AspNetCorePackage,
+        SqlClientPackage,
     ];
 
     public static readonly string[] InfrastructureNamespaces =
@@ -48,5 +52,6 @@ internal static class ForbiddenDependencies
         StackExchangeRedisNamespace,
         RabbitMqNamespace,
         AspNetCoreNamespace,
+        SqlClientNamespace,
     ];
 }
