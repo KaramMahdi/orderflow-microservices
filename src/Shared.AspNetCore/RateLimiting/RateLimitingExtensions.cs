@@ -34,6 +34,7 @@ public static class RateLimitingExtensions
             options.OnRejected = OnRejectedAsync;
             options.AddPolicy(RateLimitPolicies.CreateOrder, httpContext => PartitionOf(httpContext, limits => (limits.CreateOrderPermitLimit, limits.CreateOrderWindow)));
             options.AddPolicy(RateLimitPolicies.UploadFile, httpContext => PartitionOf(httpContext, limits => (limits.UploadFilePermitLimit, limits.UploadFileWindow)));
+            options.AddPolicy(RateLimitPolicies.CollectPayment, httpContext => PartitionOf(httpContext, limits => (limits.CollectPaymentPermitLimit, limits.CollectPaymentWindow)));
         });
     }
 

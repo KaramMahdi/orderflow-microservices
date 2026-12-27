@@ -1,3 +1,4 @@
+using System.Globalization;
 using Domain.Shared.Layer.DomainModel;
 using Domain.Shared.Layer.Errors;
 using Domain.Shared.Layer.ValueObjects;
@@ -61,6 +62,18 @@ public sealed class Payment : AggregateRoot
         }
 
         return new Payment(Guid.CreateVersion7(), orderId, amount.Amount, amount.Currency);
+    }
+
+    /// <summary>
+    /// The key the next attempt sends to the provider. Only a recorded attempt changes it: when the provider did not answer,
+    /// the attempt is repeated with the same key, so the money is collected once (ADR-0001). Throws when the payment no
+    /// longer accepts attempts, so ask for it before calling the provider.
+    /// </summary>
+    public string GetNextAttemptKey()
+    {
+        EnsureOpen();
+
+        return string.Create(CultureInfo.InvariantCulture, $"{Id:N}-{_attempts.Count + 1}");
     }
 
     /// <summary>The provider collected the money. Raises <see cref="PaymentCompleted"/>. Prefer <see cref="PaymentManager.CompleteAsync"/>.</summary>

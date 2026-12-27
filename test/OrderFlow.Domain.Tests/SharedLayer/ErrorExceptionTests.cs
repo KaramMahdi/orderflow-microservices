@@ -55,6 +55,19 @@ public sealed class ErrorExceptionTests
         Assert.Equal(ListName, exception.Key.List);
     }
 
+    /// <summary>An adapter keeps the exception of the other system, for the log (golden rule 20).</summary>
+    [Fact]
+    public void KeepsTheOriginalException()
+    {
+        var original = new TimeoutException();
+
+        var exception = new ErrorException(original, ErrorCode.ServiceUnavailable, Key, 1);
+
+        Assert.Same(original, exception.InnerException);
+        Assert.Equal((ErrorCode.ServiceUnavailable, Key), (exception.Code, exception.Key));
+        Assert.Equal([1], exception.Args);
+    }
+
     [Fact]
     public void RejectsANullKey()
     {

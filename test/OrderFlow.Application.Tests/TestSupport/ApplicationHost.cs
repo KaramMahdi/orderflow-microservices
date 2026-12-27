@@ -22,6 +22,7 @@ using OrderFlow.EntityFrameworkCore.Payments;
 using OrderFlow.EntityFrameworkCore.Repositories;
 using OrderFlow.EntityFrameworkCore.Tests.TestSupport;
 using OrderFlow.Application.Identity;
+using OrderFlow.Application.Payments;
 using OrderFlow.Application.Tests.Integration;
 using Shared.Infrastructure;
 
@@ -68,6 +69,7 @@ internal sealed class ApplicationHost : IAsyncDisposable
         services.AddScoped<IOrderNumberGenerator, OrderNumberGenerator>();
         services.AddScoped<KeysetExport>();
         services.AddSingleton<IUserDirectory>(UserDirectory);
+        services.AddSingleton<IPaymentGateway>(PaymentGateway);
 
         // The real folder of the files. Only ClamAV is replaced: its adapter has tests of its own.
         services.AddSharedFileStorage(configuration);
@@ -92,6 +94,9 @@ internal sealed class ApplicationHost : IAsyncDisposable
 
     /// <summary>Stands for ClamAV.</summary>
     public FakeFileScanner Scanner { get; } = new();
+
+    /// <summary>Stands for the payment provider, whose adapter has tests of its own.</summary>
+    public FakePaymentGateway PaymentGateway { get; } = new();
 
     /// <summary>Stands for Keycloak, whose adapter has tests of its own.</summary>
     public FakeUserDirectory UserDirectory { get; } = new();

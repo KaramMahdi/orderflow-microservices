@@ -96,6 +96,9 @@ public static class ApiRoutes
         /// <summary>One payment of any customer.</summary>
         public const string Item = ById;
 
+        /// <summary>The attempts of one payment of the signed-in customer.</summary>
+        public const string Attempts = ById + "/attempts";
+
         /// <summary>The payments of an order of the signed-in customer.</summary>
         public const string Mine = "mine";
     }

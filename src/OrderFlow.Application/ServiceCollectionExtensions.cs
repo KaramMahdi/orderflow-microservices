@@ -49,7 +49,7 @@ public static class ServiceCollectionExtensions
     /// <summary>
     /// Registers the application services, the domain managers, the validators and the mappings. The caller also
     /// registers the repositories, the unit of work, the executer, the order number generator, the
-    /// user directory, the file storage, the file scanner, the clock and the request context.
+    /// user directory, the payment gateway, the file storage, the file scanner, the clock and the request context.
     /// </summary>
     /// <param name="services">The services.</param>
     public static IServiceCollection AddOrderFlowApplicationServices(this IServiceCollection services)
@@ -72,6 +72,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<PaymentManager>();
 
         services.AddScoped<IOrderTotalReader, OrderTotalReader>();
+        services.AddScoped<OrderPaymentRecorder>();
         services.AddScoped<OrderLineReader>();
         services.AddScoped<CurrentCustomerReader>();
         services.AddScoped<FileAccessGuard>();

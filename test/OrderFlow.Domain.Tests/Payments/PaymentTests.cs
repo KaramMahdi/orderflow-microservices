@@ -29,6 +29,23 @@ public sealed class PaymentTests
             domainEvent => Assert.IsType<PaymentCompleted>(domainEvent));
     }
 
+    /// <summary>ADR-0001: without a record of the attempt the provider gets the same key, so it collects the money once.</summary>
+    [Fact]
+    public void OnlyARecordedAttemptChangesTheKey()
+    {
+        var payment = Payment.Start(Guid.CreateVersion7(), Amount);
+        var first = payment.GetNextAttemptKey();
+        Assert.Equal(first, payment.GetNextAttemptKey());
+
+        payment.RecordFailedAttempt(null, "card declined");
+        var second = payment.GetNextAttemptKey();
+        payment.RecordSuccessfulAttempt("PSP-1", Amount);
+
+        Assert.NotEqual(first, second);
+        Assert.NotEqual(first, Payment.Start(Guid.CreateVersion7(), Amount).GetNextAttemptKey());
+        ErrorAssert.Throws(ErrorCode.Conflict, PaymentsMessageKeys.PaymentNotOpen, () => payment.GetNextAttemptKey());
+    }
+
     [Fact]
     public void NoAttemptAfterCompletion()
     {

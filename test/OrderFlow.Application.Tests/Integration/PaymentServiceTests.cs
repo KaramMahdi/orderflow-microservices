@@ -12,7 +12,7 @@ using OrderFlow.EntityFrameworkCore.Tests.TestSupport;
 
 namespace OrderFlow.Application.Tests.Integration;
 
-/// <summary>Payments on SQL Server. Collecting the money comes with the provider in Milestone 14.</summary>
+/// <summary>Starting and reading payments on SQL Server. What happens to the money is in <see cref="PaymentCollectionTests"/>.</summary>
 [Collection(SqlServerGroup.Name)]
 public sealed class PaymentServiceTests(SqlServerFixture sqlServer) : IAsyncDisposable
 {
@@ -36,10 +36,10 @@ public sealed class PaymentServiceTests(SqlServerFixture sqlServer) : IAsyncDisp
         var forAdmin = await Payments(service => service.GetAsync(started.Id, CancellationToken));
         var list = await Payments(service => service.GetListAsync(new GetOrderPaymentsDto { OrderId = order.Id }, CancellationToken));
 
-        Assert.Equal((order.Id, 5m, Shop.Currency, PaymentStatus.Pending), (started.OrderId, started.Amount, started.Currency, started.Status));
+        Assert.Equal((order.Id, 5m, Shop.Currency, PaymentStatus.Completed), (started.OrderId, started.Amount, started.Currency, started.Status));
         Assert.Equivalent(started, Assert.Single(mine.Items), strict: true);
         Assert.Equal((started.Id, 5m, _host.UserId), (forAdmin.Id, forAdmin.Amount, forAdmin.CreatorId));
-        Assert.Empty(forAdmin.Attempts);
+        Assert.Equal(PaymentAttemptResult.Succeeded, Assert.Single(forAdmin.Attempts).Result);
         Assert.Equal(started.Id, Assert.Single(list.Items).Id);
     }
 
@@ -48,6 +48,7 @@ public sealed class PaymentServiceTests(SqlServerFixture sqlServer) : IAsyncDisp
     {
         await _host.RegisterCustomerAsync();
         var order = await _host.PlaceOrderAsync((await _host.CreateProductForSaleAsync(onHand: 1), 1));
+        _host.PaymentGateway.Decline();
         await StartAsync(order.Id);
 
         await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, PaymentsMessageKeys.PaymentAlreadyStarted, () => StartAsync(order.Id));
@@ -64,6 +65,7 @@ public sealed class PaymentServiceTests(SqlServerFixture sqlServer) : IAsyncDisp
 
         var payments = await Payments(service => service.GetMyListAsync(new GetOrderPaymentsDto { OrderId = order.Id }, CancellationToken));
         Assert.Single(payments.Items);
+        Assert.Single(_host.PaymentGateway.Charges);
     }
 
     [Fact]

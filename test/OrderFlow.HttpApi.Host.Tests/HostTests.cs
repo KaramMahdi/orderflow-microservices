@@ -2,10 +2,13 @@ using System.Net;
 using System.Text;
 using Domain.Shared.Layer.Constants;
 using Domain.Shared.Layer.Context;
+using Domain.Shared.Layer.Errors;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using OrderFlow.Application.Contracts.Catalog;
+using OrderFlow.Domain.Shared.Orders;
+using OrderFlow.Domain.Shared.Payments;
 using OrderFlow.EntityFrameworkCore.Tests.TestSupport;
 using OrderFlow.HttpApi.Host.Tests.TestSupport;
 using Serilog.Core;
@@ -157,11 +160,82 @@ public sealed class HostTests(SeededDatabase database) : IClassFixture<SeededDat
 
         using var payment = await host.SendAsync(HttpMethod.Post, "/api/payments", customer, new { orderId });
         Assert.Equal(HttpStatusCode.Created, payment.StatusCode);
+        Assert.Equal((int)PaymentStatus.Completed, (await HostActions.ReadAsync(payment)).GetProperty("status").GetInt32());
+        using var paid = await host.SendAsync(HttpMethod.Get, created.Headers.Location.PathAndQuery, customer);
+        Assert.Equal((int)OrderStatus.Paid, (await HostActions.ReadAsync(paid)).GetProperty("status").GetInt32());
         using var payments = await host.SendAsync(HttpMethod.Get, payment.Headers.Location!.PathAndQuery, customer);
         Assert.Equal(1, (await HostActions.ReadAsync(payments)).GetProperty("totalCount").GetInt32());
 
         using var stranger = await host.SendAsync(HttpMethod.Get, $"/api/orders/mine/{orderId}", await host.RegisterCustomerAsync("web"));
         await ErrorAssert.IsErrorAsync(404, stranger);
+    }
+
+    /// <summary>
+    /// The real adapter with each outcome of its settings. The client of a provider without an answer gets a 503 and can go
+    /// on with the payment, and the log has the exception of the provider.
+    /// </summary>
+    [Fact]
+    public async Task ThePaymentFollowsTheConfiguredProvider()
+    {
+        await using var declining = new HostFactory(database.ConnectionString, ("Payments:SimulatedProvider:Outcome", "Failure"));
+        var productId = await declining.CreateProductAsync(onHand: 5);
+        var customer = await declining.RegisterCustomerAsync("web");
+        var orderId = await declining.CreateOrderAsync(customer, productId);
+        using var declined = await declining.SendAsync(HttpMethod.Post, "/api/payments", customer, new { orderId });
+        var payment = await HostActions.ReadAsync(declined);
+        Assert.Equal((HttpStatusCode.Created, (int)PaymentStatus.Failed), (declined.StatusCode, payment.GetProperty("status").GetInt32()));
+        var attempts = $"/api/payments/{payment.GetProperty("id").GetGuid()}/attempts";
+
+        var logs = new LogEventCollector();
+        await using var silent = new HostFactory(
+            database.ConnectionString, ("Payments:SimulatedProvider:Outcome", "Timeout"), ("Payments:SimulatedProvider:Timeout", "00:00:00.2"))
+        {
+            ConfigureServices = services => services.AddSingleton<ILogEventSink>(logs),
+        };
+        using var unanswered = await silent.SendAsync(HttpMethod.Post, attempts, customer);
+        Assert.Equal("The payment service did not answer. Try the same payment again: you will not be charged twice.", await ErrorAssert.IsErrorAsync(503, unanswered));
+        var logged = Assert.IsType<ErrorException>(Assert.Single(logs.Entries, entry => entry.Exception is not null).Exception);
+        Assert.Equal((ErrorCode.ServiceUnavailable, PaymentsMessageKeys.ProviderUnavailable), (logged.Code, logged.Key));
+        Assert.IsAssignableFrom<OperationCanceledException>(logged.InnerException);
+
+        await using var working = new HostFactory(database.ConnectionString);
+        using var completed = await working.SendAsync(HttpMethod.Post, attempts, customer);
+        Assert.Equal((HttpStatusCode.OK, (int)PaymentStatus.Completed), (completed.StatusCode, (await HostActions.ReadAsync(completed)).GetProperty("status").GetInt32()));
+    }
+
+    /// <summary>
+    /// Five attempts to pay in a minute for each user (ADR-0001). The first attempt and the later ones have one count, so
+    /// neither endpoint is a way around the other. Reading is not limited, and another user is not affected.
+    /// </summary>
+    [Fact]
+    public async Task TheSixthAttemptToPayOfAUserInAMinuteIsRefused()
+    {
+        await using var host = new HostFactory(database.ConnectionString, ("Payments:SimulatedProvider:Outcome", "Failure"));
+        var productId = await host.CreateProductAsync(onHand: 10);
+        var customer = await host.RegisterCustomerAsync("web");
+        var orderId = await host.CreateOrderAsync(customer, productId);
+        var paymentId = await host.CreateAsync("/api/payments", customer, new { orderId });
+        var attempts = $"/api/payments/{paymentId}/attempts";
+        var statuses = new List<HttpStatusCode>();
+
+        for (var attempt = 2; attempt <= 5; attempt++)
+        {
+            using var response = await host.SendAsync(HttpMethod.Post, attempts, customer);
+            statuses.Add(response.StatusCode);
+        }
+
+        using var sixth = await host.SendAsync(HttpMethod.Post, attempts, customer);
+        using var started = await host.SendAsync(HttpMethod.Post, "/api/payments", customer, new { orderId });
+        using var read = await host.SendAsync(HttpMethod.Get, $"/api/payments/mine?orderId={orderId}", customer);
+        var otherCustomer = await host.RegisterCustomerAsync("web");
+        using var other = await host.SendAsync(HttpMethod.Post, "/api/payments", otherCustomer, new { orderId = await host.CreateOrderAsync(otherCustomer, productId) });
+
+        Assert.All(statuses, status => Assert.Equal(HttpStatusCode.OK, status));
+        await ErrorAssert.IsErrorAsync(429, sixth);
+        Assert.InRange(sixth.Headers.RetryAfter!.Delta!.Value.TotalSeconds, 1, 60);
+        await ErrorAssert.IsErrorAsync(429, started);
+        Assert.Equal(HttpStatusCode.OK, read.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, other.StatusCode);
     }
 
     /// <summary>One order per user per minute (ADR-0002). Another user is not affected.</summary>
@@ -242,6 +316,8 @@ public sealed class HostTests(SeededDatabase database) : IClassFixture<SeededDat
     [InlineData("RateLimiting:CreateOrderWindow", "00:00:00")]
     [InlineData("RateLimiting:UploadFilePermitLimit", "0")]
     [InlineData("RateLimiting:UploadFileWindow", "00:00:00")]
+    [InlineData("RateLimiting:CollectPaymentPermitLimit", "0")]
+    [InlineData("RateLimiting:CollectPaymentWindow", "00:00:00")]
     [InlineData("ErrorHandling:MessageCacheSize", "0")]
     [InlineData("ErrorHandling:MessageLoadTimeout", "00:01:00")]
     [InlineData("Swagger:AuthorizationUrl", null)]
@@ -255,6 +331,7 @@ public sealed class HostTests(SeededDatabase database) : IClassFixture<SeededDat
     [InlineData("Hangfire:JobRetention", "00:00:00")]
     [InlineData("Hangfire:DashboardPort", "0")]
     [InlineData("Stock:ReleaseSchedule", "every five minutes")]
+    [InlineData("Payments:SimulatedProvider:Outcome", "0")]
     public async Task AWrongSettingStopsTheStart(string key, string? value)
     {
         await using var host = new HostFactory(database.ConnectionString, (key, value));

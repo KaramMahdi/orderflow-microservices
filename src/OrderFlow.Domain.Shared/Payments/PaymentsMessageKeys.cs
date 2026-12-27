@@ -38,4 +38,7 @@ public static class PaymentsMessageKeys
 
     /// <summary>An order is not Confirmed, so it cannot be paid. Arguments: the order id, its status.</summary>
     public static readonly MessageKey OrderNotAwaitingPayment = new(Modules.Payments, nameof(OrderNotAwaitingPayment));
+
+    /// <summary>The payment provider did not answer, so nobody knows yet whether it collected the money. No arguments.</summary>
+    public static readonly MessageKey ProviderUnavailable = new(Modules.Payments, nameof(ProviderUnavailable));
 }
