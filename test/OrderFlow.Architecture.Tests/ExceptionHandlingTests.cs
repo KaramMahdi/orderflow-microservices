@@ -18,8 +18,11 @@ public sealed partial class ExceptionHandlingTests
         // The money of a late payment goes back. Any other conflict goes on (ADR-0001).
         "PaymentAppService.cs: catch (ErrorException exception) when (exception.Code == ErrorCode.Conflict)",
 
+        // The job of the abandoned payments goes on with the next one (ADR-0001).
+        "PaymentAppService.cs: catch (Exception exception) when (IsAboutThePayment(exception))",
+
         // The expiry job skips an order that it cannot release and goes on with the next one (ADR-0001).
-        "StockAppService.cs: catch (Exception exception) when (IsRefusal(exception))",
+        "StockAppService.cs: catch (Exception exception) when (errorClassifier.IsRefusal(exception))",
 
         // The end of the process: the error becomes a log entry and an exit code.
         "MigratorRunner.cs: catch (Exception exception)",

@@ -7,6 +7,7 @@ using OrderFlow.Application.Exports;
 using OrderFlow.Application.Files;
 using OrderFlow.Application.Jobs;
 using OrderFlow.Application.Paging;
+using OrderFlow.Application.Payments;
 using OrderFlow.EntityFrameworkCore.Tests.TestSupport;
 
 namespace OrderFlow.Application.Tests;
@@ -39,6 +40,8 @@ public sealed class OptionsTests
 
         Assert.Equal("*/5 * * * *", host.Services.GetRequiredService<IOptions<StockOptions>>().Value.ReleaseSchedule);
         Assert.Equal(TimeSpan.FromMinutes(15), host.Services.GetRequiredService<IOptions<StockOptions>>().Value.ReservationLifetime);
+        Assert.Equal("*/5 * * * *", host.Services.GetRequiredService<IOptions<PaymentOptions>>().Value.FinishSchedule);
+        Assert.Equal(TimeSpan.FromMinutes(5), host.Services.GetRequiredService<IOptions<PaymentOptions>>().Value.AbandonedAfter);
         Assert.Equal(60, host.Services.GetRequiredService<IOptions<FileStorageOptions>>().Value.PendingTimeoutMinutes);
     }
 
@@ -51,6 +54,10 @@ public sealed class OptionsTests
     [InlineData("Stock:ReleaseBatchSize", "0")]
     [InlineData("Stock:ReleaseSchedule", "")]
     [InlineData("Stock:ReleaseSchedule", "61 * * * *")]
+    [InlineData("Payments:AbandonedAfter", "00:01:59")]
+    [InlineData("Payments:FinishSchedule", "")]
+    [InlineData("Payments:FinishSchedule", "often")]
+    [InlineData("Payments:FinishBatchSize", "0")]
     [InlineData("FileStorage:PendingTimeoutMinutes", "0")]
     [InlineData("FileStorage:MaxUploadBytes", "0")]
     [InlineData("FileStorage:MaxUploadBytes", "26214401")]

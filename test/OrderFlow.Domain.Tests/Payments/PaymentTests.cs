@@ -11,6 +11,7 @@ namespace OrderFlow.Domain.Tests.Payments;
 public sealed class PaymentTests
 {
     private static readonly Money Amount = Money.Create(25m, "USD");
+    private static readonly DateTime AskedAt = new(2026, 12, 27, 10, 0, 0, DateTimeKind.Unspecified);
 
     [Fact]
     public void AFailedAttemptLeavesThePaymentOpen()
@@ -34,16 +35,49 @@ public sealed class PaymentTests
     public void OnlyARecordedAttemptChangesTheKey()
     {
         var payment = Payment.Start(Guid.CreateVersion7(), Amount);
-        var first = payment.GetNextAttemptKey();
-        Assert.Equal(first, payment.GetNextAttemptKey());
+        var first = payment.BeginAttempt(AskedAt);
+        Assert.Equal(first, payment.BeginAttempt(AskedAt.AddMinutes(1)));
 
         payment.RecordFailedAttempt(null, "card declined");
-        var second = payment.GetNextAttemptKey();
+        var second = payment.BeginAttempt(AskedAt);
         payment.RecordSuccessfulAttempt("PSP-1", Amount);
 
         Assert.NotEqual(first, second);
-        Assert.NotEqual(first, Payment.Start(Guid.CreateVersion7(), Amount).GetNextAttemptKey());
-        ErrorAssert.Throws(ErrorCode.Conflict, PaymentsMessageKeys.PaymentNotOpen, () => payment.GetNextAttemptKey());
+        Assert.NotEqual(first, Payment.Start(Guid.CreateVersion7(), Amount).BeginAttempt(AskedAt));
+        ErrorAssert.Throws(ErrorCode.Conflict, PaymentsMessageKeys.PaymentNotOpen, () => payment.BeginAttempt(AskedAt));
+    }
+
+    /// <summary>The time stands as long as an answer is missing: the job finds the payment by it (ADR-0001).</summary>
+    [Fact]
+    public void AnAnswerOfTheProviderClearsTheTimeOfTheQuestion()
+    {
+        var payment = Payment.Start(Guid.CreateVersion7(), Amount);
+        Assert.Null(payment.ProviderAskedAt);
+
+        AssertClears(() => payment.BeginAttempt(AskedAt), payment.DropUnknownAttempt);
+        Assert.Empty(payment.Attempts);
+        AssertClears(() => payment.BeginAttempt(AskedAt), () => payment.RecordFailedAttempt(null, null));
+        AssertClears(() => payment.BeginAttempt(AskedAt), () => payment.RecordSuccessfulAttempt("PSP-1", Amount));
+        AssertClears(() => payment.BeginRefund(AskedAt), payment.Refund);
+
+        void AssertClears(Action ask, Action answer)
+        {
+            ask();
+            Assert.Equal(AskedAt, payment.ProviderAskedAt);
+            answer();
+            Assert.Null(payment.ProviderAskedAt);
+        }
+    }
+
+    [Fact]
+    public void OnlyACompletedPaymentBeginsARefund()
+    {
+        var payment = Payment.Start(Guid.CreateVersion7(), Amount);
+
+        ErrorAssert.Throws(ErrorCode.Conflict, PaymentsMessageKeys.PaymentNotCompleted, () => payment.BeginRefund(AskedAt));
+
+        payment.RecordSuccessfulAttempt("PSP-1", Amount);
+        ErrorAssert.Throws(ErrorCode.Conflict, PaymentsMessageKeys.PaymentNotOpen, payment.DropUnknownAttempt);
     }
 
     [Fact]

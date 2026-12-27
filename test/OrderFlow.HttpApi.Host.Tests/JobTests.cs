@@ -263,30 +263,34 @@ public sealed class JobTests(SeededDatabase database) : IClassFixture<SeededData
         Assert.Equal([1, 1], _logs.WithEventId(JobStarted).Select(line => line.Value("Attempt")));
     }
 
-    /// <summary>The two jobs of Milestone 11, with the schedules of appsettings.json, in the server local time (ADR-0004).</summary>
+    /// <summary>The recurring jobs, with the schedules of appsettings.json, in the server local time (ADR-0004).</summary>
     [Fact]
     public async Task TheRecurringJobsAreScheduledAndRun()
     {
         await using var host = CreateHost();
         using var connection = Storage(host).GetConnection();
-        await WaitUntilAsync(() => connection.GetRecurringJobs().Count == 2);
+        await WaitUntilAsync(() => connection.GetRecurringJobs().Count == 3);
 
         var jobs = connection.GetRecurringJobs().OrderBy(job => job.Id).ToList();
         Assert.Equal(
-            [(JobIds.MarkStalePendingFiles, "0 * * * *", TimeZoneInfo.Local.Id), (JobIds.ReleaseExpiredReservations, "*/5 * * * *", TimeZoneInfo.Local.Id)],
+            [
+                (JobIds.FinishAbandonedPayments, "*/5 * * * *", TimeZoneInfo.Local.Id),
+                (JobIds.MarkStalePendingFiles, "0 * * * *", TimeZoneInfo.Local.Id),
+                (JobIds.ReleaseExpiredReservations, "*/5 * * * *", TimeZoneInfo.Local.Id),
+            ],
             jobs.Select(job => (job.Id, job.Cron, job.TimeZoneId)));
 
         var manager = (IRecurringJobManagerV2)host.Services.GetRequiredService<IRecurringJobManager>();
-        string[] runs = [manager.TriggerJob(JobIds.MarkStalePendingFiles)!, manager.TriggerJob(JobIds.ReleaseExpiredReservations)!];
+        string[] runs = [manager.TriggerJob(JobIds.MarkStalePendingFiles)!, manager.TriggerJob(JobIds.ReleaseExpiredReservations)!, manager.TriggerJob(JobIds.FinishAbandonedPayments)!];
         await Task.WhenAll(runs.Select(run => WaitForStateAsync(host, run, SucceededState.StateName)));
 
         var history = runs.Select(run => Storage(host).GetMonitoringApi().JobDetails(run).History.Single(state => state.StateName == EnqueuedState.StateName).Data["Queue"]);
-        Assert.Equal([HangfireQueues.Low, HangfireQueues.Default], history);
+        Assert.Equal([HangfireQueues.Low, HangfireQueues.Default, HangfireQueues.Default], history);
 
         // One id for each run, on every line that the use case wrote.
         var ids = runs.Select(run => _logs.WithEventId(JobStarted).Single(line => Equals(line.Value("JobId"), run)).Value("CorrelationId")).ToList();
-        Assert.Equal(2, ids.Distinct().Count());
-        string[] useCases = ["OrderFlow.Application.Files.FileAppService", "OrderFlow.Application.Catalog.StockAppService"];
+        Assert.Equal(3, ids.Distinct().Count());
+        string[] useCases = ["OrderFlow.Application.Files.FileAppService", "OrderFlow.Application.Catalog.StockAppService", "OrderFlow.Application.Payments.PaymentAppService"];
         Assert.All(useCases.Zip(ids), pair =>
         {
             var lines = _logs.Entries.Where(line => line.Category() == pair.First).ToList();

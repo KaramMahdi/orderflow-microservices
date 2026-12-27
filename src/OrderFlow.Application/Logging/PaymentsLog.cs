@@ -41,4 +41,16 @@ internal static partial class PaymentsLog
 
     [LoggerMessage(EventId = LogEventRanges.Payments + 12, Level = LogLevel.Information, Message = "Payment {PaymentId} of order {OrderId} refunded")]
     public static partial void PaymentRefunded(this ILogger logger, Guid paymentId, Guid orderId);
+
+    [LoggerMessage(EventId = LogEventRanges.Payments + 13, Level = LogLevel.Information, Message = "Finishing the payments without an answer of the provider since {AskedBefore}")]
+    public static partial void FinishingAbandonedPayments(this ILogger logger, DateTime askedBefore);
+
+    [LoggerMessage(EventId = LogEventRanges.Payments + 14, Level = LogLevel.Information, Message = "{FinishedCount} abandoned payments finished")]
+    public static partial void AbandonedPaymentsFinished(this ILogger logger, int finishedCount);
+
+    [LoggerMessage(EventId = LogEventRanges.Payments + 15, Level = LogLevel.Error, Message = "Abandoned payment {PaymentId} could not be finished. A later run tries it again")]
+    public static partial void AbandonedPaymentNotFinished(this ILogger logger, Exception exception, Guid paymentId);
+
+    [LoggerMessage(EventId = LogEventRanges.Payments + 16, Level = LogLevel.Information, Message = "The provider knows no attempt {AttemptKey} of payment {PaymentId}, order {OrderId}: no money was collected")]
+    public static partial void AttemptUnknownToProvider(this ILogger logger, Guid paymentId, Guid orderId, string attemptKey);
 }

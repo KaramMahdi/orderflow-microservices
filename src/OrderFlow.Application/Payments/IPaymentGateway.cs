@@ -15,6 +15,14 @@ public interface IPaymentGateway
     /// <param name="cancellationToken">The cancellation token.</param>
     Task<ChargeResult> ChargeAsync(ChargeRequest request, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Returns what became of an attempt that had no answer, or null when the provider does not know its key: the call never
+    /// arrived. It never collects money, so it is safe for an order that nobody wants to pay any more.
+    /// </summary>
+    /// <param name="request">The attempt, as it was sent.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    Task<ChargeResult?> FindChargeAsync(ChargeRequest request, CancellationToken cancellationToken = default);
+
     /// <summary>Returns all the money of a collected payment. A second call for the same payment returns nothing more.</summary>
     /// <param name="request">The collected payment.</param>
     /// <param name="cancellationToken">The cancellation token.</param>

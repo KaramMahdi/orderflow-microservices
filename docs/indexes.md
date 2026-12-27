@@ -72,6 +72,7 @@ Every row is **Proposed** until Phase 1 confirms it against the real queries. Th
 | 34 | Orders | CreationTime DESC | Nonclustered | - | The administration list of all orders, newest first | `IndexNames.Orders.ByCreated` | Proposed, see note G |
 | 35 | OrderNumberCounters | Year | Unique | - | The next order number of a year (ADR-0024) | `IndexNames.OrderNumberCounters.UniqueYear` | Proposed, see note G |
 | 36 | Payments | OrderId | Unique, filtered: not refunded and not deleted | - | One payment per order (`PaymentManager`) | `IndexNames.Payments.UniqueOrder` | Proposed, see note H |
+| 37 | Payments | ProviderAskedAt | Filtered: not null | - | The job finds the payments whose provider did not answer (ADR-0001) | `IndexNames.Payments.ByProviderAskedAt` | Proposed, see note J |
 
 The "Name" column is the constant that holds the `IX_` or `UX_` name. A row that still says a phase has
 no index yet: its table does not exist (Identity, OutboxMessages), or it is conditional.
@@ -103,4 +104,6 @@ uniqueness, filter and INCLUDE. Change the row and the configuration class toget
   checks first; the index stops two concurrent requests.
 - **I. Rows 1 to 4** are not created: Keycloak keeps the users and the refresh tokens in its own database
   (ADR-0025, Karam, 2026-12-25).
+- **J. Row 37** came with the job that finishes abandoned payments (decided by Karam, 2026-12-27, ADR-0001). It holds only the
+  payments with a missing answer, so it stays almost empty.
 - Every row: confirm against the real query and its execution plan, then set the status to Confirmed.

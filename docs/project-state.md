@@ -12,15 +12,15 @@ Last updated: 2026-12-27
 |---|---|
 | Phase | 1, modular monolith |
 | Last finished milestone | 13, files module (pull request 12, merged) |
-| Current milestone | 14, payments with a simulated provider. Parts A and B are done and committed |
-| In progress | The job that finishes abandoned payments (Karam, 2026-12-27), as a change of its own after part B |
-| Next step | Karam reviews that job; then the pull request of Milestone 14 |
+| Current milestone | 14, payments with a simulated provider. Parts A and B and the job that finishes abandoned payments are done and committed |
+| In progress | Nothing |
+| Next step | The pull request of Milestone 14, when Karam asks for it |
 
 ## Branches
 
 | Role | Branch | State |
 |------|--------|-------|
-| Working branch | `phase-1-modular-monolith-Milestone14` | Created from `41c46e6`. One commit, Milestone 14. Local only, not pushed |
+| Working branch | `phase-1-modular-monolith-Milestone14` | Created from `41c46e6`. Two commits: Milestone 14, and the job. Local only, not pushed |
 | Base branch (milestone pull requests go here) | `phase-1-modular-monolith` | `41c46e6`, Milestone 13 |
 | Default branch (GitHub HEAD) | `main` | `6194c07`, Phase 0. Receives one pull request when Phase 1 ends (ADR-0019) |
 
@@ -84,8 +84,9 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
   per user per minute, both endpoints together. The prompt of part B said again that a failure makes the movement Failed: the
   decision stands, and only the expiry job does it.
 - **A job finishes abandoned payments** (Karam, 2026-12-27): without an answer of the provider, or with a refund that did not get
-  through. Not built yet.
-- **A catch only where something is handled** (golden rule 20): the nine places of the solution are listed, with their reasons, in
+  through. Built after part B (ADR-0001): every five minutes, for answers that are missing for five minutes. It asks the provider and
+  never collects. New column `Payments.ProviderAskedAt`, migration `AddPaymentProviderAskedAt`.
+- **A catch only where something is handled** (golden rule 20): the ten places of the solution are listed, with their reasons, in
   `ExceptionHandlingTests`, which fails for a new one. There is no listener loop yet.
 - **Orders and payments** (Karam, 2026-12-25): an order has no maximum number of items, and it has one payment
   (ADR-0001). Built after the Milestone 6 commit.
@@ -113,12 +114,9 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 
 - `AdjustOnHandAsync` still reads the stock and then writes `OnHand`. A reservation at the same moment is caught only by the
   CHECK constraint, and a payment that completes at the same moment loses its change of `OnHand`.
-- A payment without an answer whose order then expired cannot be tried again (409). If the provider had collected the money,
-  nobody refunds it: the gateway cannot ask for the state of a payment, and no job looks for such payments.
-- A late payment whose refund did not get through stays Completed with a Cancelled order until the customer tries again. The
-  log has the warning about the late payment and the error of the refund.
-- When the database fails after the money was collected, the payment stays as it was. The next attempt has the same key and
-  records it.
+- The job of the abandoned payments sends a refund that the provider refuses again and again, with an Error in the log each time.
+  Nobody is told, and there is no limit.
+- The simulated provider remembers nothing: asked about an attempt it answers with its setting, never that it does not know it.
 - The simulated provider also runs in every other environment: there is no other one. It says yes to everybody.
 - The architecture test sees `ExecuteUpdate` and `ExecuteDelete`, not raw SQL. The only raw statement, the counter of the order
   numbers, sets its audit columns itself.
@@ -182,6 +180,14 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 
 ## Last verified
 
+2026-12-27, the job of the abandoned payments: Release build with 0 warnings; 1148 tests passed (host 393, Application 143, EF Core
+114, Identity 49, shared infrastructure 25, payments infrastructure 12, domain 335, architecture 77). Five faults put into the
+code on purpose (failed change kept, job that collects, order asked as a customer, time saved after the call, provider error that
+ends the run) were each caught.
+Compose in a separate project, from empty volumes, with images built by their own Dockerfiles, the job every minute and a wait of
+two minutes (for this check only): while the provider was down the job logged an Error and the payment kept waiting; a decline was
+recorded and the order stayed Confirmed; collected money paid the order that still waited, and went back for the order that had
+expired. One more run changed nothing. No password, secret or token in the log of the host. Memory: host 123 MB of 512 MB.
 2026-12-27, Milestone 14 part B: Release build with 0 warnings; 1128 tests passed (host 393, Application 129, EF Core 112,
 Identity 49, shared infrastructure 25, payments infrastructure 10, domain 333, architecture 77). In the first full run disk C was
 full and Docker Desktop stopped: the host and the EF Core tests failed, and passed when they ran again. Eight faults put into
@@ -229,8 +235,10 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 ## Working notes
 
-- Disk C of Karam's machine was full on 2026-12-27 (1.6 GB free): the data file of Docker has 33 GB, 24 GB of it build cache.
-  Docker Desktop stops when the disk is full, and the tests then fail with a timeout of its pipe.
+- Disk C of Karam's machine was full on 2026-12-27. The build cache of Docker (24 GB) was deleted and its data file compacted, both with
+  his approval: 24 GB are free now. The next `docker compose up --build` downloads the packages again. When the disk is full, Docker
+  Desktop stops and the tests fail with a timeout. The data file does not shrink by itself: run `fstrim` in the Docker machine,
+  stop Docker and WSL, then `compact vdisk` in `diskpart` as administrator.
 - An existing `.env` needs `CLAMAV_IMAGE=clamav/clamav:1.5` and `CLAMAV_MEM_LIMIT=3g` (Milestone 13), or Compose stops with a
   message. Karam's local `.env` has them since 2026-12-27. The image is about 400 MB.
 - The answer of the payment provider is the setting `Payments:SimulatedProvider:Outcome`: `Success`, `Failure` or `Timeout`. Compose does
@@ -264,6 +272,8 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
+- 2026-12-27: the job checked on Docker Compose, after disk C got its space back, and committed.
+- 2026-12-27: the job that finishes abandoned payments built, with a new column and migration.
 - 2026-12-27: Milestone 14 part B: proof tests, a list of every catch, a Compose check, and the commit.
 - 2026-12-27: Karam decided that a job finishes abandoned payments. It comes after part B.
 - 2026-12-27: Karam decided the limit of the attempts to pay: five per user, as with uploads (ADR-0001). Built.
@@ -277,5 +287,3 @@ Newest first, one line per event. Keep the last 15; older history is in Git.
 - 2026-12-27: Karam approved Milestone 13 part A.
 - 2026-12-27: Karam decided the upload limit, the administration endpoints and who sets the product image. Built, not committed.
 - 2026-12-27: Milestone 13 part A built: upload, scan with ClamAV, download with the access rule, conditional cleanup. Not committed.
-- 2026-12-27: Karam decided who uploads and who downloads files (ADR-0011).
-- 2026-12-27: branch `phase-1-modular-monolith-Milestone13` created from `239cf0d`.

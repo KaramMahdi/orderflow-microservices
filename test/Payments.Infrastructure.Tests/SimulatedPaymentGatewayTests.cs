@@ -47,6 +47,17 @@ public sealed class SimulatedPaymentGatewayTests
         Assert.NotEqual(reference, (await GatewayOf(first).ChargeAsync(Charge with { AttemptKey = "key-2" }, CancellationToken)).ProviderReference);
     }
 
+    /// <summary>What the job of the abandoned payments asks.</summary>
+    [Theory]
+    [InlineData("Success")]
+    [InlineData("Failure")]
+    public async Task ALookupHasTheResultOfTheCharge(string outcome)
+    {
+        using var host = BuildHost((OutcomeSetting, outcome));
+
+        Assert.Equal(await GatewayOf(host).ChargeAsync(Charge, CancellationToken), await GatewayOf(host).FindChargeAsync(Charge, CancellationToken));
+    }
+
     [Fact]
     public async Task ADeclinedPaymentIsAResult()
     {
@@ -75,6 +86,7 @@ public sealed class SimulatedPaymentGatewayTests
 
         Assert.IsAssignableFrom<OperationCanceledException>(await AssertUnavailableAsync(() => GatewayOf(host).ChargeAsync(Charge, CancellationToken)));
         Assert.IsAssignableFrom<OperationCanceledException>(await AssertUnavailableAsync(() => GatewayOf(host).RefundAsync(Refund, CancellationToken)));
+        Assert.IsAssignableFrom<OperationCanceledException>(await AssertUnavailableAsync(() => GatewayOf(host).FindChargeAsync(Charge, CancellationToken)));
     }
 
     [Fact]

@@ -5,9 +5,11 @@ using Domain.Shared.Layer.ValueObjects;
 using Mapster;
 using MapsterMapper;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using OrderFlow.Application.Contracts.Orders;
 using OrderFlow.Application.Contracts.Payments;
 using OrderFlow.Application.Contracts.Payments.Dtos;
+using OrderFlow.Application.Errors;
 using OrderFlow.Application.Logging;
 using OrderFlow.Application.Orders;
 using OrderFlow.Application.Paging;
@@ -35,8 +37,13 @@ public sealed class PaymentAppService(
     IMapper mapper,
     IInputValidator<StartPaymentDto> startValidator,
     IInputValidator<GetOrderPaymentsDto> listValidator,
+    IOptions<PaymentOptions> paymentOptions,
+    ErrorClassifier errorClassifier,
+    TimeProvider timeProvider,
     ILogger<PaymentAppService> logger) : IPaymentAppService
 {
+    private DateTime Now => timeProvider.GetLocalNow().DateTime;
+
     /// <inheritdoc />
     public async Task<PaymentDto> StartAsync(StartPaymentDto input, CancellationToken cancellationToken = default)
     {
@@ -52,11 +59,12 @@ public sealed class PaymentAppService(
         }
 
         var payment = await paymentManager.StartAsync(order.Id, cancellationToken).ConfigureAwait(false);
+        var attemptKey = payment.BeginAttempt(Now);
         await paymentRepository.InsertAsync(payment, cancellationToken).ConfigureAwait(false);
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         logger.PaymentStarted(payment.Id, payment.OrderId, payment.AmountValue, payment.Currency);
 
-        return await CollectAsync(payment).ConfigureAwait(false);
+        return await CollectAsync(payment, attemptKey).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -79,7 +87,40 @@ public sealed class PaymentAppService(
             throw new ErrorException(ErrorCode.Conflict, PaymentsMessageKeys.OrderNotAwaitingPayment, payment.OrderId, orderStatus);
         }
 
-        return await CollectAsync(payment).ConfigureAwait(false);
+        // Saved before the call: of two requests at the same moment only one goes on, and the job can find the attempt.
+        var attemptKey = payment.BeginAttempt(Now);
+        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        return await CollectAsync(payment, attemptKey).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// Index: <see cref="Domain.Shared.Persistence.IndexNames.Payments.ByProviderAskedAt"/>. One batch per run, so a provider
+    /// that is down does not keep the run waiting for every payment. A payment that fails goes to the end of the queue.
+    /// </remarks>
+    public async Task FinishAbandonedAsync(CancellationToken cancellationToken = default)
+    {
+        var askedBefore = Now - paymentOptions.Value.AbandonedAfter;
+        logger.FinishingAbandonedPayments(askedBefore);
+
+        var abandoned = paymentRepository.GetQueryable()
+            .Where(new AbandonedPaymentsSpecification(askedBefore).ToExpression())
+            .OrderBy(payment => payment.ProviderAskedAt)
+            .Select(payment => payment.Id)
+            .Take(paymentOptions.Value.FinishBatchSize);
+
+        var finished = 0;
+
+        foreach (var id in await queryableExecuter.ToListAsync(abandoned, cancellationToken).ConfigureAwait(false))
+        {
+            if (await TryFinishAsync(id, askedBefore, cancellationToken).ConfigureAwait(false))
+            {
+                finished++;
+            }
+        }
+
+        logger.AbandonedPaymentsFinished(finished);
     }
 
     /// <inheritdoc />
@@ -120,14 +161,80 @@ public sealed class PaymentAppService(
     /// Collects the money and records the outcome. It takes no cancellation token: a client that goes away must not
     /// leave collected money without a record. The gateway has a time limit of its own.
     /// </summary>
-    private async Task<PaymentDto> CollectAsync(Payment payment)
+    private async Task<PaymentDto> CollectAsync(Payment payment, string attemptKey)
     {
-        var attemptKey = payment.GetNextAttemptKey();
         logger.CollectingPayment(payment.Id, payment.OrderId, attemptKey);
 
         // Without an answer it throws and nothing is recorded, so the next attempt has the same key (ADR-0001).
         var charge = await paymentGateway.ChargeAsync(new ChargeRequest(attemptKey, payment.Amount), CancellationToken.None).ConfigureAwait(false);
 
+        return await RecordAsync(payment, charge).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// One abandoned payment. Its error does not stop the others: a payment that cannot be finished is asked for again after
+    /// the same time. A database that does not answer ends the run, and Hangfire runs it again.
+    /// </summary>
+    private async Task<bool> TryFinishAsync(Guid id, DateTime askedBefore, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await FinishAsync(id, askedBefore, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (IsAboutThePayment(exception))
+        {
+            unitOfWork.DiscardChanges();
+            logger.AbandonedPaymentNotFinished(exception, id);
+
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Asks the provider what became of the attempt, or for the refund again. It never collects: the order may be cancelled,
+    /// and nobody waits for it. Returns false when somebody else took over after the batch was read.
+    /// </summary>
+    private async Task<bool> FinishAsync(Guid id, DateTime askedBefore, CancellationToken cancellationToken)
+    {
+        var payment = await paymentRepository.FindAsync(id, cancellationToken).ConfigureAwait(false);
+
+        if (payment?.ProviderAskedAt is not { } askedAt || askedAt > askedBefore)
+        {
+            return false;
+        }
+
+        // The money was collected, so the answer of a refund is missing.
+        if (payment.Status == PaymentStatus.Completed)
+        {
+            await RefundAsync(payment).ConfigureAwait(false);
+
+            return true;
+        }
+
+        var attemptKey = payment.BeginAttempt(Now);
+        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        if (await paymentGateway.FindChargeAsync(new ChargeRequest(attemptKey, payment.Amount), CancellationToken.None).ConfigureAwait(false) is { } charge)
+        {
+            await RecordAsync(payment, charge).ConfigureAwait(false);
+
+            return true;
+        }
+
+        payment.DropUnknownAttempt();
+        await unitOfWork.SaveChangesAsync(CancellationToken.None).ConfigureAwait(false);
+        logger.AttemptUnknownToProvider(payment.Id, payment.OrderId, attemptKey);
+
+        return true;
+    }
+
+    // The provider can refuse one refund and accept the next one, so its error is not about all of them.
+    private bool IsAboutThePayment(Exception exception) =>
+        errorClassifier.IsRefusal(exception) || (exception is ErrorException error && error.Key == PaymentsMessageKeys.ProviderUnavailable);
+
+    /// <summary>Records what the provider answered, with everything that follows for the order and its stock.</summary>
+    private async Task<PaymentDto> RecordAsync(Payment payment, ChargeResult charge)
+    {
         if (charge.CollectedAmount is not { } collectedAmount)
         {
             // The order keeps waiting and its stock stays reserved until the reservation expires (ADR-0001).
@@ -169,7 +276,7 @@ public sealed class PaymentAppService(
         catch (ErrorException exception) when (exception.Code == ErrorCode.Conflict)
         {
             // Handled, not hidden (golden rule 20): the money of a late payment goes back. Any other conflict goes on.
-            if (await orderPaymentRecorder.FindMyStatusAsync(payment.OrderId, CancellationToken.None).ConfigureAwait(false) != OrderStatus.Cancelled)
+            if (await orderPaymentRecorder.FindStatusAsync(payment.OrderId, CancellationToken.None).ConfigureAwait(false) != OrderStatus.Cancelled)
             {
                 throw;
             }
@@ -180,7 +287,7 @@ public sealed class PaymentAppService(
 
     /// <summary>
     /// Always refunds a late payment, also when the stock is available again (ADR-0001). The collected money is saved first,
-    /// so a refund that fails leaves a Completed payment of a Cancelled order, and <see cref="RetryAsync"/> finishes it.
+    /// so a refund that fails leaves a Completed payment of a Cancelled order. <see cref="RetryAsync"/> or the job finishes it.
     /// </summary>
     private async Task<PaymentDto> RefundLateAsync(Guid paymentId, string? providerReference, Money collectedAmount)
     {
@@ -189,13 +296,16 @@ public sealed class PaymentAppService(
         logger.LatePayment(payment.Id, payment.OrderId);
 
         await paymentManager.CompleteAsync(payment, providerReference, collectedAmount, CancellationToken.None).ConfigureAwait(false);
-        await unitOfWork.SaveChangesAsync(CancellationToken.None).ConfigureAwait(false);
 
         return await RefundAsync(payment).ConfigureAwait(false);
     }
 
+    /// <summary>Returns the collected money. The first save also stores a payment that was just completed.</summary>
     private async Task<PaymentDto> RefundAsync(Payment payment)
     {
+        payment.BeginRefund(Now);
+        await unitOfWork.SaveChangesAsync(CancellationToken.None).ConfigureAwait(false);
+
         await paymentGateway.RefundAsync(new RefundRequest(payment.ProviderReference!, payment.Amount), CancellationToken.None).ConfigureAwait(false);
         payment.Refund();
         await unitOfWork.SaveChangesAsync(CancellationToken.None).ConfigureAwait(false);

@@ -25,6 +25,13 @@ public interface IPaymentAppService
     /// <param name="cancellationToken">The cancellation token.</param>
     Task<PaymentDto> RetryAsync(Guid id, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Finishes the payments whose provider did not answer and whose customer did not come back: asks what became of the money
+    /// and records it, or returns the money of a cancelled order. Called by the job, not by a user.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    Task FinishAbandonedAsync(CancellationToken cancellationToken = default);
+
     /// <summary>Returns a page of the payments of an order of the signed-in customer, newest first.</summary>
     /// <param name="input">The order and the page.</param>
     /// <param name="cancellationToken">The cancellation token.</param>

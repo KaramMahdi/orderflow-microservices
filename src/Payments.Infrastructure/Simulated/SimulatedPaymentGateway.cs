@@ -25,9 +25,19 @@ internal sealed class SimulatedPaymentGateway(SimulatedPaymentProvider provider,
             token => provider.CreateChargeAsync(request.AttemptKey, request.Amount.Amount, request.Amount.Currency, token),
             cancellationToken).ConfigureAwait(false);
 
-        return charge.IsApproved
-            ? ChargeResult.Collected(charge.Id, Money.Create(charge.Amount, charge.Currency))
-            : ChargeResult.Declined(charge.Id, charge.DeclineCode);
+        return ToResult(charge);
+    }
+
+    /// <inheritdoc />
+    public async Task<ChargeResult?> FindChargeAsync(ChargeRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var charge = await CallAsync(
+            token => provider.GetChargeAsync(request.AttemptKey, request.Amount.Amount, request.Amount.Currency, token),
+            cancellationToken).ConfigureAwait(false);
+
+        return ToResult(charge);
     }
 
     /// <inheritdoc />
@@ -44,6 +54,10 @@ internal sealed class SimulatedPaymentGateway(SimulatedPaymentProvider provider,
             },
             cancellationToken).ConfigureAwait(false);
     }
+
+    private static ChargeResult ToResult(SimulatedCharge charge) => charge.IsApproved
+        ? ChargeResult.Collected(charge.Id, Money.Create(charge.Amount, charge.Currency))
+        : ChargeResult.Declined(charge.Id, charge.DeclineCode);
 
     /// <summary>
     /// One of the few places with a try/catch (golden rule 20): the exceptions of the provider stop here. The original stays

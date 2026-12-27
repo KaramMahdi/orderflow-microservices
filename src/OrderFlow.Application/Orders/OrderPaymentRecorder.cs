@@ -33,6 +33,16 @@ public sealed class OrderPaymentRecorder(
         return await queryableExecuter.FirstOrDefaultAsync(query, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Returns the status of any order. Only for work that follows a check of the customer, or that has none (a job).</summary>
+    /// <param name="orderId">The order.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public Task<OrderStatus?> FindStatusAsync(Guid orderId, CancellationToken cancellationToken = default)
+    {
+        var query = orderRepository.GetQueryable().Where(order => order.Id == orderId).Select(order => (OrderStatus?)order.Status);
+
+        return queryableExecuter.FirstOrDefaultAsync(query, cancellationToken);
+    }
+
     /// <summary>
     /// Completes the stock movements of the order and marks it as paid. Call it inside
     /// <see cref="IUnitOfWork.ExecuteInTransactionAsync"/>. Throws a conflict when the reservation expired or the order is

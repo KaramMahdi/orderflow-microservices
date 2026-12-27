@@ -111,6 +111,9 @@ public static class IndexNames
 
         /// <summary>One payment per order, unless the earlier one was refunded.</summary>
         public const string UniqueOrder = "UX_Payments_OrderId";
+
+        /// <summary>The payments whose provider did not answer (the job that finishes them).</summary>
+        public const string ByProviderAskedAt = "IX_Payments_ProviderAskedAt";
     }
 
     /// <summary>Indexes of the PaymentAttempts table.</summary>

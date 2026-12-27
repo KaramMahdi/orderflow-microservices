@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrderFlow.Application.Contracts.Catalog;
 using OrderFlow.Application.Contracts.Catalog.Dtos;
+using OrderFlow.Application.Errors;
 using OrderFlow.Application.Logging;
 using OrderFlow.Application.Validation;
 using OrderFlow.Domain.Catalog;
@@ -28,7 +29,7 @@ public sealed class StockAppService(
     IInputValidator<CreateStockItemDto> createValidator,
     IInputValidator<AdjustStockDto> adjustValidator,
     IOptions<StockOptions> stockOptions,
-    IEnumerable<IExceptionMapper> exceptionMappers,
+    ErrorClassifier errorClassifier,
     TimeProvider timeProvider,
     ILogger<StockAppService> logger) : IStockAppService
 {
@@ -144,7 +145,7 @@ public sealed class StockAppService(
                 async () => isCancelled = await ReleaseExpiredAsync(orderId, cancellationToken).ConfigureAwait(false),
                 cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception exception) when (IsRefusal(exception))
+        catch (Exception exception) when (errorClassifier.IsRefusal(exception))
         {
             logger.ReservationNotReleased(exception, orderId);
 
@@ -190,14 +191,6 @@ public sealed class StockAppService(
         }
 
         return isCancelled;
-    }
-
-    /// <summary>An error below 500 is about this order only: a rule, a concurrent change or a constraint.</summary>
-    private bool IsRefusal(Exception exception)
-    {
-        var error = exception as ErrorException ?? exceptionMappers.Select(mapper => mapper.Map(exception)).FirstOrDefault(mapped => mapped is not null);
-
-        return error is { Code: < ErrorCode.InternalServerError };
     }
 
     /// <summary>Index: <see cref="Domain.Shared.Persistence.IndexNames.StockItems.UniqueProduct"/>.</summary>

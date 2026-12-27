@@ -29,6 +29,17 @@ internal sealed class SimulatedPaymentProvider(IOptions<SimulatedProviderOptions
         return new SimulatedCharge(ChargeIdPrefix + idempotencyKey, isApproved, amount, currency, isApproved ? null : DeclineCode);
     }
 
+    /// <summary>
+    /// Returns what became of a payment. It remembers nothing, so it answers as if the first call had arrived, never that it
+    /// does not know the key.
+    /// </summary>
+    /// <param name="idempotencyKey">The key of the caller.</param>
+    /// <param name="amount">The amount. A real provider knows it.</param>
+    /// <param name="currency">The currency code. A real provider knows it.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public Task<SimulatedCharge> GetChargeAsync(string idempotencyKey, decimal amount, string currency, CancellationToken cancellationToken) =>
+        CreateChargeAsync(idempotencyKey, amount, currency, cancellationToken);
+
     /// <summary>Returns the money of a payment.</summary>
     /// <param name="chargeId">The provider id of the payment.</param>
     /// <param name="cancellationToken">The cancellation token.</param>

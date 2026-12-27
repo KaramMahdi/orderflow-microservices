@@ -201,31 +201,25 @@ public sealed class PaymentCollectionTests(SqlServerFixture sqlServer) : IAsyncD
         Assert.Empty(Gateway.Refunds);
     }
 
-    /// <summary>A double click. Both reach the provider with one key; one is recorded, and the other changes nothing.</summary>
+    /// <summary>A double click: the second request begins while the first one is with the provider. Both have one key, and one is recorded.</summary>
     [Fact]
-    public async Task TwoAttemptsAtOnceCollectOnce()
+    public async Task ASecondAttemptDuringTheFirstCollectsOnce()
     {
         var (product, order) = await PlaceOrderAsync();
         Gateway.Decline();
         var payment = await StartAsync(order);
         Gateway.Charges.Clear();
-        var bothAsked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Gateway.OnCharge = async request =>
         {
-            if (Gateway.Charges.Count == 2)
-            {
-                bothAsked.TrySetResult();
-            }
-
-            await bothAsked.Task.WaitAsync(TimeSpan.FromSeconds(30), CancellationToken);
+            Gateway.Collect();
+            Assert.Equal(PaymentStatus.Completed, (await RetryAsync(payment.Id)).Status);
 
             return await FakePaymentGateway.CollectAsync(request);
         };
 
-        var errors = await Task.WhenAll(Enumerable.Range(0, 2).Select(async _ => await Record.ExceptionAsync(() => RetryAsync(payment.Id))));
+        Assert.Equal(ErrorCode.Conflict, (await Assert.ThrowsAsync<ErrorException>(() => RetryAsync(payment.Id))).Code);
 
-        Assert.Single(errors, error => error is null);
-        Assert.Equal(ErrorCode.Conflict, Assert.IsType<ErrorException>(Assert.Single(errors, error => error is not null)).Code);
+        Assert.Equal(2, Gateway.Charges.Count);
         Assert.Single(Gateway.Charges.Select(charge => charge.AttemptKey).Distinct());
         Assert.Empty(Gateway.Refunds);
         Assert.Equal(2, (await ReadPaymentAsync(payment.Id)).Attempts.Count);

@@ -10,5 +10,7 @@ internal sealed class SecondAttemptGateway : IPaymentGateway
             ? ChargeResult.Declined(request.AttemptKey, "declined")
             : ChargeResult.Collected(request.AttemptKey, request.Amount));
 
+    public Task<ChargeResult?> FindChargeAsync(ChargeRequest request, CancellationToken cancellationToken = default) => Task.FromResult<ChargeResult?>(null);
+
     public Task RefundAsync(RefundRequest request, CancellationToken cancellationToken = default) => Task.CompletedTask;
 }

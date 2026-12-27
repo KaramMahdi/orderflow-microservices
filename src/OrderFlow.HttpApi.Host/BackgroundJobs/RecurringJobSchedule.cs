@@ -3,6 +3,7 @@ using Hangfire.Server;
 using Microsoft.Extensions.Options;
 using OrderFlow.Application.Catalog;
 using OrderFlow.Application.Jobs;
+using OrderFlow.Application.Payments;
 using OrderFlow.Domain.Shared.Jobs;
 
 namespace OrderFlow.HttpApi.Host.BackgroundJobs;
@@ -13,8 +14,13 @@ namespace OrderFlow.HttpApi.Host.BackgroundJobs;
 /// </summary>
 /// <param name="recurringJobs">Writes the schedules.</param>
 /// <param name="stockOptions">The schedule of the expiry job.</param>
+/// <param name="paymentOptions">The schedule of the job that finishes abandoned payments.</param>
 /// <param name="schedules">The schedules of the other jobs.</param>
-internal sealed class RecurringJobSchedule(IRecurringJobManager recurringJobs, IOptions<StockOptions> stockOptions, IOptions<JobScheduleOptions> schedules) : IBackgroundProcess
+internal sealed class RecurringJobSchedule(
+    IRecurringJobManager recurringJobs,
+    IOptions<StockOptions> stockOptions,
+    IOptions<PaymentOptions> paymentOptions,
+    IOptions<JobScheduleOptions> schedules) : IBackgroundProcess
 {
     // UTC is the default of Hangfire; ours is the server local time (ADR-0004).
     private static readonly RecurringJobOptions LocalTime = new() { TimeZone = TimeZoneInfo.Local };
@@ -25,6 +31,8 @@ internal sealed class RecurringJobSchedule(IRecurringJobManager recurringJobs, I
         // Hangfire gives a job its own token in place of this one.
         recurringJobs.AddOrUpdate<StockJobs>(
             JobIds.ReleaseExpiredReservations, job => job.ReleaseExpiredReservationsAsync(CancellationToken.None), stockOptions.Value.ReleaseSchedule, LocalTime);
+        recurringJobs.AddOrUpdate<PaymentJobs>(
+            JobIds.FinishAbandonedPayments, job => job.FinishAbandonedAsync(CancellationToken.None), paymentOptions.Value.FinishSchedule, LocalTime);
         recurringJobs.AddOrUpdate<FileJobs>(
             JobIds.MarkStalePendingFiles, job => job.MarkStalePendingAsync(CancellationToken.None), schedules.Value.MarkStalePendingFiles, LocalTime);
 

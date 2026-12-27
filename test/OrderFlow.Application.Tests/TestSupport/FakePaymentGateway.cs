@@ -15,6 +15,9 @@ internal sealed class FakePaymentGateway : IPaymentGateway
     /// <summary>The answer to a charge. A test can also do something in the middle of a payment here.</summary>
     public Func<ChargeRequest, Task<ChargeResult>> OnCharge { get; set; } = CollectAsync;
 
+    /// <summary>The answer to the question what became of a charge. The provider knows none, unless the test says so.</summary>
+    public Func<ChargeRequest, Task<ChargeResult?>> OnFind { get; set; } = _ => Task.FromResult<ChargeResult?>(null);
+
     public Func<Task> OnRefund { get; set; } = () => Task.CompletedTask;
 
     public static Task<ChargeResult> CollectAsync(ChargeRequest request) => Task.FromResult(ChargeResult.Collected($"psp-{request.AttemptKey}", request.Amount));
@@ -32,6 +35,8 @@ internal sealed class FakePaymentGateway : IPaymentGateway
 
         return OnCharge(request);
     }
+
+    public Task<ChargeResult?> FindChargeAsync(ChargeRequest request, CancellationToken cancellationToken = default) => OnFind(request);
 
     public Task RefundAsync(RefundRequest request, CancellationToken cancellationToken = default)
     {

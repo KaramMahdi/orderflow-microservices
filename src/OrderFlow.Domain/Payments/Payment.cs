@@ -45,6 +45,12 @@ public sealed class Payment : AggregateRoot
     /// <summary>The provider id of the successful attempt; unique when present.</summary>
     public string? ProviderReference { get; private set; }
 
+    /// <summary>
+    /// When the provider was last asked to collect or to return the money, while its answer is not on record. Null when no
+    /// answer is missing. The job that finishes abandoned payments finds them by it (ADR-0001).
+    /// </summary>
+    public DateTime? ProviderAskedAt { get; private set; }
+
     /// <summary>The tries, in order.</summary>
     public IReadOnlyList<PaymentAttempt> Attempts => _attempts.AsReadOnly();
 
@@ -65,13 +71,16 @@ public sealed class Payment : AggregateRoot
     }
 
     /// <summary>
-    /// The key the next attempt sends to the provider. Only a recorded attempt changes it: when the provider did not answer,
-    /// the attempt is repeated with the same key, so the money is collected once (ADR-0001). Throws when the payment no
-    /// longer accepts attempts, so ask for it before calling the provider.
+    /// Begins an attempt and returns the key it sends to the provider. Save it before calling the provider: whatever happens
+    /// then, somebody can find out what became of the money. Only a recorded attempt changes the key: when the provider did
+    /// not answer, the attempt is repeated with the same one, so the money is collected once (ADR-0001). Throws when the
+    /// payment no longer accepts attempts.
     /// </summary>
-    public string GetNextAttemptKey()
+    /// <param name="askedAt">The time, server local (ADR-0004).</param>
+    public string BeginAttempt(DateTime askedAt)
     {
         EnsureOpen();
+        ProviderAskedAt = askedAt;
 
         return string.Create(CultureInfo.InvariantCulture, $"{Id:N}-{_attempts.Count + 1}");
     }
@@ -92,6 +101,7 @@ public sealed class Payment : AggregateRoot
 
         _attempts.Add(new PaymentAttempt(Guid.CreateVersion7(), PaymentAttemptResult.Succeeded, reference, failureReason: null));
         ProviderReference = reference;
+        ProviderAskedAt = null;
         Status = PaymentStatus.Completed;
         AddDomainEvent(new PaymentCompleted(Id, OrderId, Amount));
     }
@@ -108,8 +118,24 @@ public sealed class Payment : AggregateRoot
             : null;
 
         _attempts.Add(new PaymentAttempt(Guid.CreateVersion7(), PaymentAttemptResult.Failed, reference, reason));
+        ProviderAskedAt = null;
         Status = PaymentStatus.Failed;
         AddDomainEvent(new PaymentFailed(Id, OrderId));
+    }
+
+    /// <summary>The provider knows nothing of the attempt that had no answer: no money moved, and there is no attempt to record.</summary>
+    public void DropUnknownAttempt()
+    {
+        EnsureOpen();
+        ProviderAskedAt = null;
+    }
+
+    /// <summary>Begins the refund of the collected money. Save it before calling the provider, as with <see cref="BeginAttempt"/>.</summary>
+    /// <param name="askedAt">The time, server local (ADR-0004).</param>
+    public void BeginRefund(DateTime askedAt)
+    {
+        EnsureCompleted();
+        ProviderAskedAt = askedAt;
     }
 
     /// <summary>
@@ -123,13 +149,18 @@ public sealed class Payment : AggregateRoot
             return;
         }
 
+        EnsureCompleted();
+        ProviderAskedAt = null;
+        Status = PaymentStatus.Refunded;
+        AddDomainEvent(new PaymentRefunded(Id, OrderId, Amount));
+    }
+
+    private void EnsureCompleted()
+    {
         if (Status != PaymentStatus.Completed)
         {
             throw new ErrorException(ErrorCode.Conflict, PaymentsMessageKeys.PaymentNotCompleted, Id, Status);
         }
-
-        Status = PaymentStatus.Refunded;
-        AddDomainEvent(new PaymentRefunded(Id, OrderId, Amount));
     }
 
     private void EnsureOpen()

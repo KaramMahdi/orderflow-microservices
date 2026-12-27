@@ -4,7 +4,7 @@ namespace OrderFlow.Application.Jobs;
 
 /// <summary>
 /// When the recurring jobs run that have no options of their own. The job of the stock is in
-/// <see cref="Catalog.StockOptions"/>. A missing or wrong value stops the start of the host.
+/// <see cref="Catalog.StockOptions"/> and the one of the payments in <see cref="Payments.PaymentOptions"/>. A missing or wrong value stops the start of the host.
 /// </summary>
 public sealed class JobScheduleOptions
 {
