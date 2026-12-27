@@ -11,6 +11,7 @@ using OrderFlow.Application.Contracts.Notifications;
 using OrderFlow.Application.Contracts.Orders;
 using OrderFlow.Application.Contracts.Payments;
 using OrderFlow.Application.Customers;
+using OrderFlow.Application.Errors;
 using OrderFlow.Application.Exports;
 using OrderFlow.Application.Files;
 using OrderFlow.Application.Identity;
@@ -40,6 +41,7 @@ public static class ServiceCollectionExtensions
         services.AddOptions<PagingOptions>().Bind(configuration.GetSection(PagingOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
         services.AddOptions<ExportOptions>().Bind(configuration.GetSection(ExportOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
         services.AddOptions<StockOptions>().Bind(configuration.GetSection(StockOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddOptions<PaymentOptions>().Bind(configuration.GetSection(PaymentOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
         services.AddOptions<FileStorageOptions>().Bind(configuration.GetSection(FileStorageOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
         services.AddOptions<JobScheduleOptions>().Bind(configuration.GetSection(JobScheduleOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
 
@@ -49,7 +51,7 @@ public static class ServiceCollectionExtensions
     /// <summary>
     /// Registers the application services, the domain managers, the validators and the mappings. The caller also
     /// registers the repositories, the unit of work, the executer, the order number generator, the
-    /// user directory, the file storage, the file scanner, the clock and the request context.
+    /// user directory, the payment gateway, the file storage, the file scanner, the clock and the request context.
     /// </summary>
     /// <param name="services">The services.</param>
     public static IServiceCollection AddOrderFlowApplicationServices(this IServiceCollection services)
@@ -72,6 +74,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<PaymentManager>();
 
         services.AddScoped<IOrderTotalReader, OrderTotalReader>();
+        services.AddScoped<OrderPaymentRecorder>();
+        services.AddScoped<ErrorClassifier>();
         services.AddScoped<OrderLineReader>();
         services.AddScoped<CurrentCustomerReader>();
         services.AddScoped<FileAccessGuard>();

@@ -13,6 +13,8 @@ internal sealed class SolutionProjects
     private const string SolutionFileName = "OrderFlow.sln";
     private const string SourceFolderName = "src";
     private const string ProjectFilePattern = "*.csproj";
+    private const string SourceFilePattern = "*.cs";
+    private const string BinFolderName = "bin";
     private const string ObjFolderName = "obj";
     private const string AssetsFileName = "project.assets.json";
     private const string IncludeAttribute = "Include";
@@ -36,6 +38,16 @@ internal sealed class SolutionProjects
     public IReadOnlyCollection<ProjectInfo> All => _projects.Values;
 
     public ProjectInfo this[string name] => _projects[name];
+
+    /// <summary>The C# files that we wrote. The build writes its own ones into bin and obj.</summary>
+    public static IEnumerable<string> SourceFiles()
+    {
+        var sourceFolder = Path.Combine(FindRepositoryRoot(), SourceFolderName);
+
+        return Directory
+            .EnumerateFiles(sourceFolder, SourceFilePattern, SearchOption.AllDirectories)
+            .Where(file => !Path.GetRelativePath(sourceFolder, file).Split(Path.DirectorySeparatorChar).Any(folder => folder is BinFolderName or ObjFolderName));
+    }
 
     /// <summary>Every project reachable through project references, direct or indirect.</summary>
     public IReadOnlySet<string> ReferenceClosure(string name)

@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using OrderFlow.Application.Contracts.Catalog;
 using OrderFlow.Application.Contracts.Catalog.Dtos;
 using OrderFlow.Application.Contracts.Orders;
+using OrderFlow.Application.Orders;
 using OrderFlow.Application.Tests.TestSupport;
 using OrderFlow.Domain.Catalog;
 using OrderFlow.Domain.Orders;
@@ -22,7 +23,7 @@ namespace OrderFlow.Application.Tests.Integration;
 
 /// <summary>
 /// Orders, payments and the expiry job that change the same stock at the same moment, on SQL Server (ADR-0001). A payment
-/// is what Milestone 14 will do: complete the reservation and mark the order as paid, in one transaction.
+/// here is its transaction only, without the provider: <see cref="PaymentCollectionTests"/> has the whole way.
 /// </summary>
 [Collection(SqlServerGroup.Name)]
 public sealed class StockReservationTests(SqlServerFixture sqlServer, ITestOutputHelper output) : IAsyncDisposable
@@ -128,7 +129,7 @@ public sealed class StockReservationTests(SqlServerFixture sqlServer, ITestOutpu
         Assert.Equal(new Stock(3, 2, 2, 2), await StockAsync(product));
     }
 
-    /// <summary>The other way round: the payment comes late, touches no row and changes nothing. Milestone 14 refunds it.</summary>
+    /// <summary>The other way round: the payment comes late, touches no row and changes nothing. The payment service refunds it.</summary>
     [Fact]
     public async Task ARunOfTheJobDuringThePaymentWins()
     {
@@ -340,15 +341,7 @@ public sealed class StockReservationTests(SqlServerFixture sqlServer, ITestOutpu
 
     private Task PayAsync(Guid orderId) => _host.CallAsync(async (IServiceProvider services) =>
         await services.GetRequiredService<IUnitOfWork>().ExecuteInTransactionAsync(
-            async () =>
-            {
-                var order = await services.GetRequiredService<IOrderRepository>().FindAsync(orderId, CancellationToken);
-
-                if ((await services.GetRequiredService<StockManager>().CompleteForOrderAsync(orderId, CancellationToken)).Count > 0)
-                {
-                    order!.MarkPaid();
-                }
-            },
+            () => services.GetRequiredService<OrderPaymentRecorder>().MarkPaidAsync(orderId, CancellationToken),
             CancellationToken));
 
     private static Task ReleaseAsync(ApplicationHost host) => host.CallAsync((IStockAppService service) => service.ReleaseExpiredReservationsAsync(CancellationToken));

@@ -27,6 +27,14 @@ public sealed class OpenPaymentsSpecification : Specification<Payment>
         payment => payment.Status == PaymentStatus.Pending || payment.Status == PaymentStatus.Failed;
 }
 
+/// <summary>The payments whose provider was asked at or before a time and whose answer is still not on record (the job, ADR-0001).</summary>
+/// <param name="askedBefore">The time.</param>
+public sealed class AbandonedPaymentsSpecification(DateTime askedBefore) : Specification<Payment>
+{
+    /// <inheritdoc />
+    public override Expression<Func<Payment, bool>> ToExpression() => payment => payment.ProviderAskedAt <= askedBefore;
+}
+
 /// <summary>The payment with a provider reference (provider callbacks).</summary>
 /// <param name="providerReference">The provider reference.</param>
 public sealed class PaymentByProviderReferenceSpecification(string providerReference) : Specification<Payment>

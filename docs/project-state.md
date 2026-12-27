@@ -11,17 +11,17 @@ Last updated: 2026-12-27
 | | |
 |---|---|
 | Phase | 1, modular monolith |
-| Last finished milestone | 12, stock reservation (pull request 11, merged) |
-| Current milestone | 13, files module. Parts A and B are done and committed |
-| In progress | Pull request 12 to the base branch is open |
-| Next step | Karam asks for the push of the second commit, reviews pull request 12 and asks for the merge |
+| Last finished milestone | 13, files module (pull request 12, merged) |
+| Current milestone | 14, payments with a simulated provider. Parts A and B and the job that finishes abandoned payments are done and committed |
+| In progress | Nothing |
+| Next step | The pull request of Milestone 14, when Karam asks for it |
 
 ## Branches
 
 | Role | Branch | State |
 |------|--------|-------|
-| Working branch | `phase-1-modular-monolith-Milestone13` | Created from `239cf0d`, two commits on top of it. The first (`f7e1062`) is pushed, the second (size and hash of a Rejected file) is not |
-| Base branch (milestone pull requests go here) | `phase-1-modular-monolith` | `239cf0d`, Milestone 12 |
+| Working branch | `phase-1-modular-monolith-Milestone14` | Created from `41c46e6`. Two commits: Milestone 14, and the job. Local only, not pushed |
+| Base branch (milestone pull requests go here) | `phase-1-modular-monolith` | `41c46e6`, Milestone 13 |
 | Default branch (GitHub HEAD) | `main` | `6194c07`, Phase 0. Receives one pull request when Phase 1 ends (ADR-0019) |
 
 Milestone pull requests are squash-merged. Start each milestone branch from the updated base branch, never
@@ -41,7 +41,7 @@ from the previous milestone branch, or the next pull request conflicts.
 - [x] 10. Logging: Serilog, `[LoggerMessage]`, request logging, Audit category (pull request 9)
 - [x] 11. Hangfire: server, internal dashboard, stock expiry job, stale files job (pull request 10)
 - [x] 12. Stock reservation: the conditional UPDATE and the last-unit concurrency test (pull request 11)
-- [x] 13. Files module: upload, scan, download, ClamAV (pull request 12, open)
+- [x] 13. Files module: upload, scan, download, ClamAV (pull request 12)
 - [ ] 14. Payments with a simulated provider
 - [ ] 15. Docker: Dockerfiles, Compose, `.env.example`
 - [ ] 16. Tests: the remaining integration, architecture and one-million-Guid tests
@@ -78,6 +78,16 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 - **Milestone 13** (Karam, 2026-12-27), built in part A: only an Admin or a Manager uploads; a download needs no login when
   everyone can see the record, as with a product; an Admin or a Manager reads the file records and sets the image of a
   product (ADR-0011); five uploads per user per minute, and 3 GB of memory for ClamAV (ADR-0012).
+- **Milestone 14** (Karam, 2026-12-27), built in part A (ADR-0001): a declined payment keeps the order and its reservation, although
+  the prompt said that the movement becomes Failed; without an answer of the provider no attempt is recorded, and the next one
+  has the same key; `POST /api/payments` collects at once, and `POST /api/payments/{id}/attempts` tries again; five attempts to pay
+  per user per minute, both endpoints together. The prompt of part B said again that a failure makes the movement Failed: the
+  decision stands, and only the expiry job does it.
+- **A job finishes abandoned payments** (Karam, 2026-12-27): without an answer of the provider, or with a refund that did not get
+  through. Built after part B (ADR-0001): every five minutes, for answers that are missing for five minutes. It asks the provider and
+  never collects. New column `Payments.ProviderAskedAt`, migration `AddPaymentProviderAskedAt`.
+- **A catch only where something is handled** (golden rule 20): the ten places of the solution are listed, with their reasons, in
+  `ExceptionHandlingTests`, which fails for a new one. There is no listener loop yet.
 - **Orders and payments** (Karam, 2026-12-25): an order has no maximum number of items, and it has one payment
   (ADR-0001). Built after the Milestone 6 commit.
 - **The seed only adds missing texts** and never changes an existing row (Karam, 2026-12-24, ADR-0021).
@@ -95,7 +105,7 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 | Pin the SDK in `global.json`? The machine has SDK 11, CI uses 10.0.x | Not set |
 | CI runs twice for a push with an open pull request (`phase-*` also matches milestone branches). Change it? | Not set |
 | Make "Build and test" a required status check on GitHub? | Not set |
-| Delete the merged branches of Milestones 1, 3, 5, 6, 7, 8, 9, 10, 11 and 12? | Not set |
+| Delete the merged branches of Milestones 1, 3, 5, 6, 7, 8, 9, 10, 11, 12 and 13? | Not set |
 | How does a production realm leave out the test users? | Phase 5 |
 | Does Phase 4 still build our own Identity service, when Keycloak does the work? | Phase 4 |
 | Record the "minimal CI before Phase 5" exception in the phase README? | Milestone 17 |
@@ -104,8 +114,10 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 
 - `AdjustOnHandAsync` still reads the stock and then writes `OnHand`. A reservation at the same moment is caught only by the
   CHECK constraint, and a payment that completes at the same moment loses its change of `OnHand`.
-- `StockManager.CompleteForOrderAsync` has no caller yet: the payment comes in Milestone 14. The tests of the races play the
-  payment themselves: they complete the reservation and mark the order as paid in one transaction.
+- The job of the abandoned payments sends a refund that the provider refuses again and again, with an Error in the log each time.
+  Nobody is told, and there is no limit.
+- The simulated provider remembers nothing: asked about an attempt it answers with its setting, never that it does not know it.
+- The simulated provider also runs in every other environment: there is no other one. It says yes to everybody.
 - The architecture test sees `ExecuteUpdate` and `ExecuteDelete`, not raw SQL. The only raw statement, the counter of the order
   numbers, sets its audit columns itself.
 - A deadlock (SQL Server error 1205) is not a known error: it answers 500, and it ends a run of the expiry job. The one
@@ -160,7 +172,7 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 - Anyone can read an inactive product by its id: `IProductAppService.GetAsync` returns it on purpose.
 - A duplicate value is no longer logged. Another database error is logged as a 500 with its exception, whose text can
   hold a value (R-023).
-- No service collects or refunds a payment (Milestone 14) or sends a notification.
+- No service sends a notification.
 - The realm file also brings the test users, one of them an Admin, to any environment that imports it (ADR-0025).
 - The registration page of Keycloak says when a user name exists. The login page does not.
 - The SQL login of the application (`www`) is in `dbcreator`, so it could also drop the Keycloak database.
@@ -168,6 +180,23 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 
 ## Last verified
 
+2026-12-27, the job of the abandoned payments: Release build with 0 warnings; 1148 tests passed (host 393, Application 143, EF Core
+114, Identity 49, shared infrastructure 25, payments infrastructure 12, domain 335, architecture 77). Five faults put into the
+code on purpose (failed change kept, job that collects, order asked as a customer, time saved after the call, provider error that
+ends the run) were each caught.
+Compose in a separate project, from empty volumes, with images built by their own Dockerfiles, the job every minute and a wait of
+two minutes (for this check only): while the provider was down the job logged an Error and the payment kept waiting; a decline was
+recorded and the order stayed Confirmed; collected money paid the order that still waited, and went back for the order that had
+expired. One more run changed nothing. No password, secret or token in the log of the host. Memory: host 123 MB of 512 MB.
+2026-12-27, Milestone 14 part B: Release build with 0 warnings; 1128 tests passed (host 393, Application 129, EF Core 112,
+Identity 49, shared infrastructure 25, payments infrastructure 10, domain 333, architecture 77). In the first full run disk C was
+full and Docker Desktop stopped: the host and the EF Core tests failed, and passed when they ran again. Eight faults put into
+copies of the code on purpose (stock not completed, order not marked as paid, late payment not refunded, closed payment that
+accepts attempts, retry that ignores the order, lost inner exception, timeout not translated, one more catch) were each caught.
+Compose in a separate project, from empty volumes, with images built by their own Dockerfiles: a payment completed the movement
+and paid the order, and a second one got 409; without an answer 503 in Arabic, with the original exception in the log; five
+declined attempts kept the order waiting, the sixth got 429, and after the reservation expired (one minute, for this check only)
+the movement was Failed and the order Cancelled. No password, secret or token in the log of the host.
 2026-12-27, Milestone 13 part B: Release build with 0 warnings; 1093 tests passed (host 383, Application 118, EF Core 112,
 Identity 49, shared infrastructure 25, domain 331, architecture 75), the last run after the change for Rejected files. 18 new tests go from the request to the disk and back with a
 real SQL Server and a real ClamAV. Faults put into two copies of the code on purpose (a hash of the first block only, a Rejected
@@ -206,8 +235,14 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 ## Working notes
 
+- Disk C of Karam's machine was full on 2026-12-27. The build cache of Docker (24 GB) was deleted and its data file compacted, both with
+  his approval: 24 GB are free now. The next `docker compose up --build` downloads the packages again. When the disk is full, Docker
+  Desktop stops and the tests fail with a timeout. The data file does not shrink by itself: run `fstrim` in the Docker machine,
+  stop Docker and WSL, then `compact vdisk` in `diskpart` as administrator.
 - An existing `.env` needs `CLAMAV_IMAGE=clamav/clamav:1.5` and `CLAMAV_MEM_LIMIT=3g` (Milestone 13), or Compose stops with a
   message. Karam's local `.env` has them since 2026-12-27. The image is about 400 MB.
+- The answer of the payment provider is the setting `Payments:SimulatedProvider:Outcome`: `Success`, `Failure` or `Timeout`. Compose does
+  not set it, so its host has `Success`. A new start of the host is needed after a change.
 - `dotnet run` of the host keeps the files in `src/OrderFlow.HttpApi.Host/data/files` and looks for ClamAV on
   `localhost:3310`. Compose does not publish that port, so an upload then answers 503.
 - The EICAR test virus exists only in memory in the tests, in two parts in the source: Windows Defender removes a file with it.
@@ -237,18 +272,18 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
-- 2026-12-27: Karam decided that a Rejected file keeps its size and hash (ADR-0012). Built and committed.
+- 2026-12-27: the job checked on Docker Compose, after disk C got its space back, and committed.
+- 2026-12-27: the job that finishes abandoned payments built, with a new column and migration.
+- 2026-12-27: Milestone 14 part B: proof tests, a list of every catch, a Compose check, and the commit.
+- 2026-12-27: Karam decided that a job finishes abandoned payments. It comes after part B.
+- 2026-12-27: Karam decided the limit of the attempts to pay: five per user, as with uploads (ADR-0001). Built.
+- 2026-12-27: Milestone 14 part A built: payment gateway, simulated provider, completion, retry and refund of a late payment. Not committed.
+- 2026-12-27: Karam decided what a declined payment and a missing answer do, and the endpoint of the next attempt (ADR-0001).
+- 2026-12-27: branch `phase-1-modular-monolith-Milestone14` created from `41c46e6`.
+- 2026-12-27: pull request 12 (Milestone 13) merged into `phase-1-modular-monolith`, both CI checks green.
+- 2026-12-27: Karam decided that a Rejected file keeps its size and hash (ADR-0012). Built and pushed to pull request 12.
 - 2026-12-27: Milestone 13 branch pushed and pull request 12 opened to `phase-1-modular-monolith`.
 - 2026-12-27: Milestone 13 part B: tests with SQL Server and ClamAV, a Compose check, and the commit.
 - 2026-12-27: Karam approved Milestone 13 part A.
 - 2026-12-27: Karam decided the upload limit, the administration endpoints and who sets the product image. Built, not committed.
 - 2026-12-27: Milestone 13 part A built: upload, scan with ClamAV, download with the access rule, conditional cleanup. Not committed.
-- 2026-12-27: Karam decided who uploads and who downloads files (ADR-0011).
-- 2026-12-27: branch `phase-1-modular-monolith-Milestone13` created from `239cf0d`.
-- 2026-12-27: pull request 11 (Milestone 12) merged into `phase-1-modular-monolith`, both CI checks green.
-- 2026-12-27: Milestone 12 branch pushed and pull request 11 opened to `phase-1-modular-monolith`.
-- 2026-12-27: Milestone 12 part B: tests of the races, a fix for a deadlock between orders and payments, and the commit.
-- 2026-12-27: Karam sent part B of Milestone 12.
-- 2026-12-26: Karam confirmed that the CHECK constraint on `StockItems` stays (ADR-0001).
-- 2026-12-26: Milestone 12 part A built: conditional reservation, completion and release, `StockOptions`.
-- 2026-12-26: Karam decided that the expiry job skips an order it cannot release (ADR-0001).

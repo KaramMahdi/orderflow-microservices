@@ -5,6 +5,7 @@ using OrderFlow.EntityFrameworkCore;
 using OrderFlow.HttpApi.Controllers;
 using OrderFlow.HttpApi.Host.BackgroundJobs;
 using OrderFlow.HttpApi.Host.HealthChecks;
+using Payments.Infrastructure;
 using Shared.AspNetCore.Authentication;
 using Shared.AspNetCore.BackgroundJobs;
 using Shared.AspNetCore.Constants;
@@ -31,6 +32,7 @@ builder.Services.AddOrderFlowApplicationOptions(builder.Configuration);
 builder.Services.AddOrderFlowApplicationServices();
 builder.Services.AddOrderFlowEntityFrameworkCore();
 builder.Services.AddIdentityInfrastructure(builder.Configuration);
+builder.Services.AddPaymentsInfrastructure(builder.Configuration);
 builder.Services.AddSharedFileStorage(builder.Configuration);
 
 // The actions keep their Async suffix, so nameof finds them when an action builds the address of a new record.

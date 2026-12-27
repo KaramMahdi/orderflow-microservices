@@ -16,4 +16,10 @@ public interface IUnitOfWork
     /// <param name="work">The work. It does not save.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     Task ExecuteInTransactionAsync(Func<Task> work, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Forgets every loaded aggregate and its unsaved changes. A loop over many records calls it after an error, or the next
+    /// save would try the failed change again.
+    /// </summary>
+    void DiscardChanges();
 }

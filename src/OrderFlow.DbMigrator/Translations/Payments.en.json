@@ -9,5 +9,6 @@
   "OrderAlreadyPaid": "The order {0} is already paid.",
   "PaymentAlreadyStarted": "The order {0} already has a payment. Continue with that payment.",
   "PaymentNotFound": "The payment {0} was not found.",
-  "OrderNotAwaitingPayment": "The order {0} is not waiting for payment. Its status is {1}."
+  "OrderNotAwaitingPayment": "The order {0} is not waiting for payment. Its status is {1}.",
+  "ProviderUnavailable": "The payment service did not answer. Try the same payment again: you will not be charged twice."
 }

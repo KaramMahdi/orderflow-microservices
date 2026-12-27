@@ -720,6 +720,9 @@ namespace OrderFlow.EntityFrameworkCore.Migrations
                     b.Property<Guid>("OrderId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("ProviderAskedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("ProviderReference")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -739,6 +742,10 @@ namespace OrderFlow.EntityFrameworkCore.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_Payments_OrderId")
                         .HasFilter("[Status] IN (1, 2, 3) AND [DeletedAt] IS NULL");
+
+                    b.HasIndex("ProviderAskedAt")
+                        .HasDatabaseName("IX_Payments_ProviderAskedAt")
+                        .HasFilter("[ProviderAskedAt] IS NOT NULL");
 
                     b.HasIndex("ProviderReference")
                         .IsUnique()

@@ -49,6 +49,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OrderFlow.HttpApi.Host.Test
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Shared.Infrastructure.Tests", "test\Shared.Infrastructure.Tests\Shared.Infrastructure.Tests.csproj", "{5B220D4C-17D6-489C-A05F-A6B2151B1429}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Payments.Infrastructure.Tests", "test\Payments.Infrastructure.Tests\Payments.Infrastructure.Tests.csproj", "{4AFFD372-4C48-44B1-8E2A-9634EB065970}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -311,6 +313,18 @@ Global
 		{5B220D4C-17D6-489C-A05F-A6B2151B1429}.Release|x64.Build.0 = Release|Any CPU
 		{5B220D4C-17D6-489C-A05F-A6B2151B1429}.Release|x86.ActiveCfg = Release|Any CPU
 		{5B220D4C-17D6-489C-A05F-A6B2151B1429}.Release|x86.Build.0 = Release|Any CPU
+		{4AFFD372-4C48-44B1-8E2A-9634EB065970}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4AFFD372-4C48-44B1-8E2A-9634EB065970}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4AFFD372-4C48-44B1-8E2A-9634EB065970}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{4AFFD372-4C48-44B1-8E2A-9634EB065970}.Debug|x64.Build.0 = Debug|Any CPU
+		{4AFFD372-4C48-44B1-8E2A-9634EB065970}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{4AFFD372-4C48-44B1-8E2A-9634EB065970}.Debug|x86.Build.0 = Debug|Any CPU
+		{4AFFD372-4C48-44B1-8E2A-9634EB065970}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4AFFD372-4C48-44B1-8E2A-9634EB065970}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4AFFD372-4C48-44B1-8E2A-9634EB065970}.Release|x64.ActiveCfg = Release|Any CPU
+		{4AFFD372-4C48-44B1-8E2A-9634EB065970}.Release|x64.Build.0 = Release|Any CPU
+		{4AFFD372-4C48-44B1-8E2A-9634EB065970}.Release|x86.ActiveCfg = Release|Any CPU
+		{4AFFD372-4C48-44B1-8E2A-9634EB065970}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -337,5 +351,6 @@ Global
 		{896DDDCB-30C4-4154-BB64-DAD4CB81FD37} = {0C88DD14-F956-CE84-757C-A364CCF449FC}
 		{A83A3FD9-5C09-4566-A57E-D1D289F03C1A} = {0C88DD14-F956-CE84-757C-A364CCF449FC}
 		{5B220D4C-17D6-489C-A05F-A6B2151B1429} = {0C88DD14-F956-CE84-757C-A364CCF449FC}
+		{4AFFD372-4C48-44B1-8E2A-9634EB065970} = {0C88DD14-F956-CE84-757C-A364CCF449FC}
 	EndGlobalSection
 EndGlobal

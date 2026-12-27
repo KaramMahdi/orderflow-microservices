@@ -18,17 +18,33 @@ internal sealed class CommandGate : DbCommandInterceptor
     public static bool IsUpdateOf(string statement, string table) =>
         statement.StartsWith("UPDATE [s]", StringComparison.Ordinal) && statement.Contains($"FROM [{table}]", StringComparison.Ordinal);
 
+    /// <summary>The update that SaveChanges writes for a changed row.</summary>
+    public static bool IsSaveOf(string statement, string table) => statement.Contains($"UPDATE [{table}] SET", StringComparison.Ordinal);
+
     public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
         DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
     {
         Statements.Enqueue(command.CommandText);
+        await RunActionAsync(command.CommandText);
 
+        return result;
+    }
+
+    // SaveChanges reads the new row version back, so its statement comes here.
+    public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+        DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+    {
+        await RunActionAsync(command.CommandText);
+
+        return result;
+    }
+
+    private async Task RunActionAsync(string statement)
+    {
         // Taken before it runs: the action uses the same host, and its statements pass here too.
-        if (_isExpected?.Invoke(command.CommandText) == true && Interlocked.Exchange(ref _action, null) is { } action)
+        if (_isExpected?.Invoke(statement) == true && Interlocked.Exchange(ref _action, null) is { } action)
         {
             await action();
         }
-
-        return result;
     }
 }

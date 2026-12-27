@@ -90,7 +90,10 @@ Rules:
 | Term | Meaning |
 |------|---------|
 | Payment | The collection of the total of one order. The aggregate root. An order has one payment; a failed one is tried again, not replaced (decided by Karam, 2026-12-25). |
-| Payment provider | The external system that moves the money. Simulated in Phase 1. |
+| Payment provider | The external system that moves the money. Simulated in Phase 1: its answer (success, failure, timeout) comes from the settings. |
+| Payment gateway | `IPaymentGateway`: the payment provider in our own terms. The provider adapter implements it. |
+| Attempt key | The name of an attempt for the provider, which collects the money of one key only once. An attempt without an answer is repeated with the same key (decided by Karam, 2026-12-27). |
+| Abandoned payment | A payment whose provider did not answer and whose customer did not come back. A job finds out what became of the money and finishes it (ADR-0001). |
 | Provider reference | The provider's id for a payment. Unique when present. |
 | Provider adapter | The anti-corruption layer in Payments.Infrastructure that translates the provider's model. |
 | Payment amount | Always the order total. Only `PaymentManager` starts a payment, and it reads the total through `IOrderTotalReader`; the caller never passes an amount. The amount the provider collected must equal it (decided by Karam, 2026-11-28). |

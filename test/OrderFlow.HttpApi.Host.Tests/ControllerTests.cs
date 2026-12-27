@@ -55,7 +55,7 @@ public sealed class ControllerTests
     }
 
     [Fact]
-    public void OnlyTheCreationOfAnOrderAndTheUploadAreLimited()
+    public void OnlyOrdersUploadsAndPaymentsAreLimited()
     {
         var limited = Actions.Where(action => action.IsDefined(typeof(EnableRateLimitingAttribute)))
             .ToDictionary(NameOf, action => action.GetCustomAttribute<EnableRateLimitingAttribute>()!.PolicyName);
@@ -65,6 +65,8 @@ public sealed class ControllerTests
             {
                 ["FilesController.UploadAsync"] = RateLimitPolicies.UploadFile,
                 ["OrdersController.CreateAsync"] = RateLimitPolicies.CreateOrder,
+                ["PaymentsController.StartAsync"] = RateLimitPolicies.CollectPayment,
+                ["PaymentsController.RetryAsync"] = RateLimitPolicies.CollectPayment,
             },
             limited);
     }

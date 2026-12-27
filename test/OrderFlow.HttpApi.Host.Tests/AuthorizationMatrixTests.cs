@@ -3,6 +3,7 @@ using Domain.Shared.Layer.Storage;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using OrderFlow.Application.Identity;
+using OrderFlow.Application.Payments;
 using OrderFlow.EntityFrameworkCore.Tests.TestSupport;
 using OrderFlow.HttpApi.Host.Tests.TestSupport;
 
@@ -62,6 +63,7 @@ public sealed class AuthorizationMatrixTests(AuthorizationMatrixTests.MatrixHost
         new("GET", "api/orders/by-number/{orderNumber}", Staff, 200, records => new($"/api/orders/by-number/{records.OrderNumber}")),
 
         new("POST", "api/payments", Customer, 201, records => new("/api/payments", new { orderId = records.UnpaidOrderId })),
+        new("POST", "api/payments/{id:guid}/attempts", Customer, 200, records => new($"/api/payments/{records.PaymentId}/attempts")),
         new("GET", "api/payments/mine", Customer, 200, records => new($"/api/payments/mine?orderId={records.OrderId}")),
         new("GET", "api/payments", Staff, 200, records => new($"/api/payments?orderId={records.OrderId}")),
         new("GET", "api/payments/{id:guid}", Staff, 200, records => new($"/api/payments/{records.PaymentId}")),
@@ -129,7 +131,7 @@ public sealed class AuthorizationMatrixTests(AuthorizationMatrixTests.MatrixHost
 
     private sealed record Request(string Path, object? Body = null);
 
-    /// <summary>The records that the requests of one case use: a customer with an order that has a payment, and one that has none.</summary>
+    /// <summary>The records that the requests of one case use: a customer with an order whose payment was declined, and one that has none.</summary>
     private sealed record Records(
         Guid CategoryId,
         Guid ProductId,
@@ -181,6 +183,7 @@ public sealed class AuthorizationMatrixTests(AuthorizationMatrixTests.MatrixHost
                 {
                     services.AddSingleton<IUserDirectory, InMemoryUserDirectory>();
                     services.AddSingleton<IFileScanner, CleanFileScanner>();
+                    services.AddSingleton<IPaymentGateway, SecondAttemptGateway>();
                 },
             };
         }

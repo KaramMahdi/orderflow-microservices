@@ -32,4 +32,7 @@ public sealed class UnitOfWork(OrderFlowDbContext dbContext) : IUnitOfWork
             }
         }
     }
+
+    /// <inheritdoc />
+    public void DiscardChanges() => dbContext.ChangeTracker.Clear();
 }

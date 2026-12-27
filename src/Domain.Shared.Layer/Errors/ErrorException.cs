@@ -13,7 +13,17 @@ public class ErrorException : Exception
     /// <param name="key">The key of the message in the Translations table.</param>
     /// <param name="args">The values formatted into the message.</param>
     public ErrorException(ErrorCode code, MessageKey key, params object?[] args)
-        : base(key?.ToString())
+        : this(innerException: null, code, key, args)
+    {
+    }
+
+    /// <summary>Creates the exception from the one of another system. The client sees only the code and the message; the log has both exceptions.</summary>
+    /// <param name="innerException">The original exception. It comes first, so it is never mistaken for a value of the message.</param>
+    /// <param name="code">The error code.</param>
+    /// <param name="key">The key of the message in the Translations table.</param>
+    /// <param name="args">The values formatted into the message.</param>
+    public ErrorException(Exception? innerException, ErrorCode code, MessageKey key, params object?[] args)
+        : base(key?.ToString(), innerException)
     {
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(args);

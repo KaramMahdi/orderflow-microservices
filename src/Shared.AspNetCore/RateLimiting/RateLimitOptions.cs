@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Shared.AspNetCore.RateLimiting;
 
-/// <summary>The numbers of the rate limiting policies (ADR-0002, ADR-0012).</summary>
+/// <summary>The numbers of the rate limiting policies (ADR-0001, ADR-0002, ADR-0012).</summary>
 public sealed class RateLimitOptions
 {
     /// <summary>The configuration section.</summary>
@@ -23,4 +23,12 @@ public sealed class RateLimitOptions
     /// <summary>The length of the window.</summary>
     [Range(typeof(TimeSpan), "00:00:01", "1.00:00:00")]
     public TimeSpan UploadFileWindow { get; init; }
+
+    /// <summary>How many attempts to pay one user has in a window. A declined or refused attempt counts too.</summary>
+    [Range(1, int.MaxValue)]
+    public int CollectPaymentPermitLimit { get; init; }
+
+    /// <summary>The length of the window.</summary>
+    [Range(typeof(TimeSpan), "00:00:01", "1.00:00:00")]
+    public TimeSpan CollectPaymentWindow { get; init; }
 }

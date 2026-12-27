@@ -94,6 +94,30 @@ One payment per order (decided by Karam on 2026-12-25): **an order never has a s
 - `PaymentManager` checks it, and a unique filtered index on `Payments` (row 36 of
   [docs/indexes.md](../indexes.md)) stops two concurrent requests.
 
+Collecting a payment (decided by Karam on 2026-12-27):
+
+- `POST /api/payments` starts the payment and collects it in the same request. The status of the returned payment is the
+  outcome: a declined payment is an answer with the status Failed, not an error.
+- `POST /api/payments/{id}/attempts` tries the same payment again.
+- A declined payment leaves the movement Reserved. Only the expiry job makes it Failed (confirmed by Karam: the prompt of
+  Milestone 14 said that a failed payment does it).
+- **A provider that does not answer: no attempt is recorded.** Nobody knows whether the money was collected, so the client
+  gets 503 (`Payments.ProviderUnavailable`) and the payment stays as it was. Every attempt has a key, made of the payment id
+  and the number of the attempt. The next try sends the same key, and the provider then answers with the result of the first
+  call instead of collecting twice (idempotency). A real provider must support such a key.
+- **Limit of the attempts:** five per user per minute, with the rate limiter of ADR-0002. Both endpoints share the count, and an
+  attempt counts whatever its result. The sixth gets 429 with `Retry-After`. The number and the window come from Options.
+- **Abandoned payments are finished by a job** (Karam, 2026-12-27). The time is saved in `Payments.ProviderAskedAt` before every
+  call to the provider, and an answer clears it. The job `finish-abandoned-payments` runs every five minutes and takes the
+  payments whose answer has been missing for five minutes, 100 in a run (`PaymentOptions`, section `Payments`). It asks the
+  provider what became of the attempt and never collects by itself:
+  - collected: the order is paid when it still waits, otherwise the payment is late and is refunded;
+  - declined: the attempt is recorded, and the order keeps waiting;
+  - unknown to the provider: nothing was collected, and the customer can still try again;
+  - a refund that did not get through is sent again.
+  A payment that cannot be finished is logged as an Error, does not stop the others, and gets its next turn after the same time.
+  A real provider must be able to look up a charge by its key.
+
 Late payment compensation (decided by Karam on 2026-11-24): **always refund.**
 
 - A late payment is a payment that arrives after its reservation expired: completing the movement
@@ -121,6 +145,11 @@ Why: no read-then-write gap, no retries, little memory, and the model matches re
 - Every transaction changes the stock items in the ProductId order of .NET. SQL Server sorts a `uniqueidentifier` in another
   order, so the repository sorts its lists itself. With the two orders mixed, orders and payments of the same two products
   blocked each other, and SQL Server ended them as deadlock victims (found by the tests of Milestone 12, part B).
+- Built in Milestone 14: the provider is called outside every transaction. Then one transaction completes the movements, marks the
+  order as paid and completes the payment. When it meets a conflict and the order is Cancelled, the payment is late: it is saved
+  as Completed first, then refunded. A refund without an answer leaves it Completed, and the job or the attempts
+  endpoint finishes it.
+- After the provider is called, a client that goes away does not cancel the work: collected money must be recorded.
 - The 15-minute cut-off uses the server clock, so a daylight-saving change can release reservations
   an hour early or late (accepted in ADR-0004).
 - Race to watch: a payment can arrive just as the job marks the movement Failed. It is handled by
