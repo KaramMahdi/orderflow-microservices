@@ -23,6 +23,7 @@ public sealed partial class SwaggerTests : IAsyncDisposable
     // Written here again on purpose: every other endpoint must ask for a token.
     private static readonly string[] PublicEndpoints =
     [
+        "GET /api/files/{id}/content",
         "GET /api/products",
         "GET /api/products/categories",
         "GET /api/products/categories/{id}",
@@ -130,6 +131,17 @@ public sealed partial class SwaggerTests : IAsyncDisposable
 
         Assert.Equal("number", document.GetProperty("components").GetProperty("schemas").GetProperty("MoneyDto").GetProperty("properties").GetProperty("amount").GetProperty("type").GetString());
         Assert.DoesNotContain("cancellation token", document.GetRawText(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>The form asks for the file and its record. The name and the type are parts of the file, not fields of their own.</summary>
+    [Fact]
+    public async Task TheUploadIsAFormWithAFile()
+    {
+        var content = (await ReadOperationsAsync())["POST /api/files"].GetProperty("requestBody").GetProperty("content");
+        var form = Assert.Single(content.EnumerateObject());
+
+        Assert.Equal("multipart/form-data", form.Name);
+        Assert.Equal(["EntityId", "EntityName", "File", "ModuleName"], form.Value.GetProperty("schema").GetProperty("properties").EnumerateObject().Select(property => property.Name).Order());
     }
 
     [Theory]

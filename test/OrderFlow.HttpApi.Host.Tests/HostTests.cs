@@ -240,6 +240,8 @@ public sealed class HostTests(SeededDatabase database) : IClassFixture<SeededDat
     [Theory]
     [InlineData("RateLimiting:CreateOrderPermitLimit", "0")]
     [InlineData("RateLimiting:CreateOrderWindow", "00:00:00")]
+    [InlineData("RateLimiting:UploadFilePermitLimit", "0")]
+    [InlineData("RateLimiting:UploadFileWindow", "00:00:00")]
     [InlineData("ErrorHandling:MessageCacheSize", "0")]
     [InlineData("ErrorHandling:MessageLoadTimeout", "00:01:00")]
     [InlineData("Swagger:AuthorizationUrl", null)]

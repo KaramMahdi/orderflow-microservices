@@ -68,9 +68,9 @@ Common projects:
 
 | Project | Holds |
 |---------|-------|
-| `Domain.Shared.Layer` | Base types (Entity with audit columns, AggregateRoot, ValueObject), abstractions (repositories, unit of work, IAsyncQueryableExecuter, IRequestContext, IFileStorage, ICacheService, IMessagePublisher, IFileOwnerAccessChecker), shared DTOs, integration events, constants, ErrorCode, ErrorDto, ErrorException, MessageKey |
+| `Domain.Shared.Layer` | Base types (Entity with audit columns, AggregateRoot, ValueObject), abstractions (repositories, unit of work, IAsyncQueryableExecuter, IRequestContext, IFileStorage, IFileScanner, ICacheService, IMessagePublisher, IFileOwnerAccessChecker), shared DTOs, integration events, constants, ErrorCode, ErrorDto, ErrorException, MessageKey |
 | `Shared.AspNetCore` | Shared middleware for every host: error handling, CorrelationId, request context, language |
-| `Shared.Infrastructure` | Redis, RabbitMQ and file storage adapters, written once |
+| `Shared.Infrastructure` | Redis, RabbitMQ, file storage and virus scanner adapters, written once |
 
 Per context, the same set: `.Domain.Shared`, `.Domain`, `.Application.Contracts`, `.Application`,
 `.EntityFrameworkCore`, `.HttpApi`, `.HttpApi.Client`, `.HttpApi.Host`, `.DbMigrator`.

@@ -2,6 +2,7 @@ using Domain.Shared.Layer.Context;
 using Domain.Shared.Layer.Errors;
 using Domain.Shared.Layer.Localization;
 using Domain.Shared.Layer.Repositories;
+using Domain.Shared.Layer.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OrderFlow.Domain.Catalog;
@@ -22,6 +23,7 @@ using OrderFlow.EntityFrameworkCore.Repositories;
 using OrderFlow.EntityFrameworkCore.Tests.TestSupport;
 using OrderFlow.Application.Identity;
 using OrderFlow.Application.Tests.Integration;
+using Shared.Infrastructure;
 
 namespace OrderFlow.Application.Tests.TestSupport;
 
@@ -38,6 +40,7 @@ internal sealed class ApplicationHost : IAsyncDisposable
         UserId = userId;
         var configuration = new ConfigurationBuilder()
             .AddJsonFile(Path.Combine(AppContext.BaseDirectory, nameof(RepositoryFiles), "host.appsettings.json"))
+            .AddInMemoryCollection([KeyValuePair.Create<string, string?>("FileStorage:RootPath", FilesRoot)])
             .AddInMemoryCollection(settings.ToDictionary(setting => setting.Key, setting => (string?)setting.Value))
             .Build();
 
@@ -47,7 +50,7 @@ internal sealed class ApplicationHost : IAsyncDisposable
         services.AddOrderFlowApplicationServices();
 
         services.AddSingleton<TimeProvider>(Clock);
-        services.AddSingleton<IRequestContext>(new UserRequestContext(userId));
+        services.AddSingleton<IRequestContext>(new UserRequestContext(this));
         services.AddScoped(provider => sqlServer.CreateContext(provider.GetRequiredService<IRequestContext>(), provider.GetRequiredService<TimeProvider>(), Gate));
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<AuditedUpdater>();
@@ -66,17 +69,29 @@ internal sealed class ApplicationHost : IAsyncDisposable
         services.AddScoped<KeysetExport>();
         services.AddSingleton<IUserDirectory>(UserDirectory);
 
+        // The real folder of the files. Only ClamAV is replaced: its adapter has tests of its own.
+        services.AddSharedFileStorage(configuration);
+        services.AddSingleton<IFileScanner>(Scanner);
+
         // Also proves that the registration of the layer is complete.
         _services = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }
 
+    /// <summary>One folder for every host, as every request has: a file of one user is opened by another one.</summary>
+    public static string FilesRoot { get; } = Path.Combine(AppContext.BaseDirectory, "files");
+
     public Guid? UserId { get; }
+
+    public string[] Roles { get; init; } = [];
 
     /// <summary>The clock of the application. A test sets it back to create old rows, instead of waiting.</summary>
     public ShiftedClock Clock { get; } = new();
 
     /// <summary>The statements of the host. A test uses it to put another transaction in the middle of one.</summary>
     public CommandGate Gate { get; } = new();
+
+    /// <summary>Stands for ClamAV.</summary>
+    public FakeFileScanner Scanner { get; } = new();
 
     /// <summary>Stands for Keycloak, whose adapter has tests of its own.</summary>
     public FakeUserDirectory UserDirectory { get; } = new();
@@ -115,17 +130,19 @@ internal sealed class ApplicationHost : IAsyncDisposable
         public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + Shift;
     }
 
-    private sealed class UserRequestContext(Guid? userId) : IRequestContext
+    private sealed class UserRequestContext(ApplicationHost host) : IRequestContext
     {
         public string CorrelationId => "test";
 
-        public Guid? UserId => userId;
+        public Guid? UserId => host.UserId;
 
         public RequestSource Source => RequestSource.Mobile;
 
         public string? ClientVersion => null;
 
         public string Language => Languages.Default;
+
+        public bool IsInRole(string role) => host.Roles.Contains(role);
     }
 }
 

@@ -1,4 +1,5 @@
 using Mapster;
+using OrderFlow.Application.Contracts.Files.Dtos;
 using OrderFlow.Application.Tests.Contracts;
 using OrderFlow.Domain.Catalog;
 
@@ -24,7 +25,8 @@ public sealed class MappingTests
     {
         var mapped = ServiceCollectionExtensions.CreateMappingConfig().RuleMap.Keys.Select(rule => rule.Destination);
 
-        Assert.Empty(ContractTypes.Outputs.Except(mapped));
+        // A download has an open stream, which no record has.
+        Assert.Equal([typeof(FileContentDto)], ContractTypes.Outputs.Except(mapped));
     }
 
     /// <summary>Proves that an invalid mapping does fail.</summary>

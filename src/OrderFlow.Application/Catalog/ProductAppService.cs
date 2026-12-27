@@ -1,3 +1,4 @@
+using Domain.Shared.Layer.Constants;
 using Domain.Shared.Layer.Dtos;
 using Domain.Shared.Layer.Errors;
 using Domain.Shared.Layer.Repositories;
@@ -6,12 +7,15 @@ using MapsterMapper;
 using Microsoft.Extensions.Logging;
 using OrderFlow.Application.Contracts.Catalog;
 using OrderFlow.Application.Contracts.Catalog.Dtos;
+using OrderFlow.Application.Contracts.Files;
+using OrderFlow.Application.Contracts.Files.Dtos;
 using OrderFlow.Application.Logging;
 using OrderFlow.Application.Paging;
 using OrderFlow.Application.Validation;
 using OrderFlow.Domain.Catalog;
 using OrderFlow.Domain.Catalog.Specifications;
 using OrderFlow.Domain.Shared.Catalog;
+using OrderFlow.Domain.Shared.Files;
 
 namespace OrderFlow.Application.Catalog;
 
@@ -19,6 +23,7 @@ namespace OrderFlow.Application.Catalog;
 public sealed class ProductAppService(
     ProductManager productManager,
     IProductRepository productRepository,
+    IFileAppService fileAppService,
     IUnitOfWork unitOfWork,
     IAsyncQueryableExecuter queryableExecuter,
     PagedQueryReader pagedQueryReader,
@@ -26,11 +31,15 @@ public sealed class ProductAppService(
     IInputValidator<CreateProductDto> createValidator,
     IInputValidator<RenameProductDto> renameValidator,
     IInputValidator<MoneyDto> priceValidator,
+    IInputValidator<SetProductImageDto> imageValidator,
     IInputValidator<GetProductsDto> listValidator,
     IInputValidator<SearchProductsDto> searchValidator,
     IInputValidator<PagedRequestDto> pageValidator,
     ILogger<ProductAppService> logger) : IProductAppService
 {
+    // What the content type of every image starts with.
+    private const string ImagePrefix = "image/";
+
     /// <inheritdoc />
     public async Task<ProductAdminDto> CreateAsync(CreateProductDto input, CancellationToken cancellationToken = default)
     {
@@ -65,6 +74,17 @@ public sealed class ProductAppService(
         priceValidator.Validate(input);
 
         return ChangeAsync(id, product => product.SetPrice(InputCheck.ToMoney(input, nameof(ProductPrice.Price))), nameof(SetPriceAsync), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>Files is another module: Catalog asks its application service and keeps only the id (ADR-0011).</remarks>
+    public async Task<ProductAdminDto> SetImageAsync(Guid id, SetProductImageDto input, CancellationToken cancellationToken = default)
+    {
+        imageValidator.Validate(input);
+
+        var file = await fileAppService.GetAsync(input.FileId, cancellationToken).ConfigureAwait(false);
+
+        return await ChangeAsync(id, product => product.SetImage(UsableImage(file, product.Id)), nameof(SetImageAsync), cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -156,6 +176,14 @@ public sealed class ProductAppService(
 
         return mapper.Map<ProductAdminDto>(product);
     }
+
+    /// <summary>An Active file never changes again, so the check stays true after it.</summary>
+    private static Guid UsableImage(FileRecordAdminDto file, Guid productId) =>
+        file.Status == FileStatus.Active
+        && (file.ModuleName, file.EntityName, file.EntityId) == (Modules.Catalog, nameof(Product), productId)
+        && file.ContentType.StartsWith(ImagePrefix, StringComparison.OrdinalIgnoreCase)
+            ? file.Id
+            : throw new ErrorException(ErrorCode.ValidationFailed, CatalogMessageKeys.ImageNotUsable, file.Id, productId);
 
     private static ErrorException NotFound(Guid id) => new(ErrorCode.NotFound, CatalogMessageKeys.ProductNotFound, id);
 }

@@ -20,6 +20,12 @@
     <None Include="..\..\.env.example" Link="RepositoryFiles\.env.example" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- The ClamAV container and the test virus, written once. -->
+  <ItemGroup>
+    <Compile Include="..\Shared.Infrastructure.Tests\TestSupport\ClamAvFixture.cs" Link="TestSupport\ClamAvFixture.cs" />
+    <Compile Include="..\Shared.Infrastructure.Tests\TestSupport\Eicar.cs" Link="TestSupport\Eicar.cs" />
+  </ItemGroup>
+
   <!-- The Keycloak container and the login of its tests, written once, with the real realm. -->
   <ItemGroup>
     <Compile Include="..\Identity.Infrastructure.Tests\TestSupport\BrowserLogin.cs" Link="TestSupport\BrowserLogin.cs" />

@@ -144,4 +144,7 @@ Rules:
 | Active | The content is saved and clean. The only status that is served. |
 | Rejected | Infected or not allowed. Never served. |
 | Failed | Stayed Pending too long; marked by the cleanup job. |
+| File type | A content type the system can recognize, with its extension and its signature. |
+| Signature | The first bytes that every file of a type has. They must agree with the declared content type. |
+| Scan | ClamAV reads the saved content and says whether it holds malware (IFileScanner). |
 | Owner access check | Asking the owning context whether the user may see the record (IFileOwnerAccessChecker). |

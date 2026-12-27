@@ -13,6 +13,7 @@ using Shared.AspNetCore.ErrorHandling;
 using Shared.AspNetCore.Logging;
 using Shared.AspNetCore.OpenApi;
 using Shared.AspNetCore.RateLimiting;
+using Shared.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -30,6 +31,7 @@ builder.Services.AddOrderFlowApplicationOptions(builder.Configuration);
 builder.Services.AddOrderFlowApplicationServices();
 builder.Services.AddOrderFlowEntityFrameworkCore();
 builder.Services.AddIdentityInfrastructure(builder.Configuration);
+builder.Services.AddSharedFileStorage(builder.Configuration);
 
 // The actions keep their Async suffix, so nameof finds them when an action builds the address of a new record.
 builder.Services.AddControllers(options => options.SuppressAsyncSuffixInActionNames = false)

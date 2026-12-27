@@ -56,4 +56,6 @@ internal sealed class FakeRequestContext(Guid? userId) : IRequestContext
     public string? ClientVersion => null;
 
     public string Language => Languages.Default;
+
+    public bool IsInRole(string role) => false;
 }

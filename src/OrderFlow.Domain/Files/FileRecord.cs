@@ -33,6 +33,9 @@ public sealed class FileRecord : AggregateRoot
     /// <summary>The relative folder: {Module}/{yyyy}/{MM}. The root comes from Options.</summary>
     public string StoragePath { get; private set; }
 
+    /// <summary>The folder and the name: what the file storage needs to find the content.</summary>
+    public string RelativePath => string.Join(FileConstants.PathSeparator, StoragePath, StorageName);
+
     /// <summary>The name the user uploaded; for display and downloads only, never in a path.</summary>
     public string OriginalName { get; private set; }
 

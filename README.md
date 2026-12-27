@@ -78,6 +78,16 @@ The orders made from Swagger have the source Api, because the token belongs to t
 itself is at `/openapi/v1.json`. Decisions: [ADR-0015](docs/decisions/ADR-0015-swagger-in-every-environment.md),
 [ADR-0025](docs/decisions/ADR-0025-keycloak-identity-server.md).
 
+## Files
+
+`POST /api/files` uploads a file for a record as an administrator or a manager: a multipart form with `ModuleName` (`Catalog`
+or `Orders`), `EntityName` (`Product` or `Order`), `EntityId` and `File`. PNG, JPEG and PDF are allowed, up to 5 MB
+(`FileStorage` in `appsettings.json`), and five uploads per user per minute. The answer comes after the virus scan. To show an
+image in the catalog, call `PUT /api/products/{id}/image` with the id of the file. `GET /api/files/{id}/content` downloads the file.
+While ClamAV loads its signatures, about a minute after the start, an upload answers 503: try again. Decisions:
+[ADR-0011](docs/decisions/ADR-0011-file-storage-naming-and-access.md),
+[ADR-0012](docs/decisions/ADR-0012-upload-safety-and-consistency.md).
+
 ## The background jobs
 
 Hangfire runs inside the host. Its dashboard is at <http://localhost:8082/hangfire> (the port is

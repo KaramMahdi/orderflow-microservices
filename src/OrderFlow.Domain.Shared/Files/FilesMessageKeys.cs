@@ -24,6 +24,21 @@ public static class FilesMessageKeys
     /// <summary>The file record is no longer pending. Arguments: the file id, its status.</summary>
     public static readonly MessageKey FileNotPending = new(Modules.Files, nameof(FileNotPending));
 
+    /// <summary>The declared content type is not in the allow-list. Arguments: the content type.</summary>
+    public static readonly MessageKey ContentTypeNotAllowed = new(Modules.Files, nameof(ContentTypeNotAllowed));
+
+    /// <summary>The content does not start as its declared type does. Arguments: the declared content type.</summary>
+    public static readonly MessageKey ContentTypeMismatch = new(Modules.Files, nameof(ContentTypeMismatch));
+
+    /// <summary>The file is larger than allowed. Arguments: the maximum size in bytes.</summary>
+    public static readonly MessageKey FileTooLarge = new(Modules.Files, nameof(FileTooLarge));
+
+    /// <summary>The antivirus found malware.</summary>
+    public static readonly MessageKey FileInfected = new(Modules.Files, nameof(FileInfected));
+
+    /// <summary>The record that the file should belong to does not exist. Arguments: the module, the entity, the id.</summary>
+    public static readonly MessageKey OwnerNotFound = new(Modules.Files, nameof(OwnerNotFound));
+
     /// <summary>A file record does not exist. Arguments: the file record id.</summary>
     public static readonly MessageKey FileNotFound = new(Modules.Files, nameof(FileNotFound));
 }

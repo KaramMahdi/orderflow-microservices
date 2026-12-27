@@ -31,6 +31,12 @@ public static class PolicyNames
     /// <summary>Reads the own notifications.</summary>
     public const string NotificationsOwn = "Notifications.Own";
 
+    /// <summary>Uploads files. Opening one has no policy: the record the file belongs to decides (ADR-0011).</summary>
+    public const string FilesUpload = "Files.Upload";
+
+    /// <summary>Reads the records of the files, whatever their status.</summary>
+    public const string FilesRead = "Files.Read";
+
     /// <summary>Lists users, changes their roles and disables them.</summary>
     public const string UsersManage = "Users.Manage";
 }

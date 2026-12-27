@@ -22,6 +22,7 @@ public sealed class FileRecordTests
         Assert.Equal(FileStatus.Pending, file.Status);
         Assert.Equal($"{file.Id}.pdf", file.StorageName);
         Assert.Equal("Orders/2026/03", file.StoragePath);
+        Assert.Equal($"Orders/2026/03/{file.Id}.pdf", file.RelativePath);
         Assert.Equal(0, file.SizeBytes);
         Assert.Null(file.Sha256);
     }

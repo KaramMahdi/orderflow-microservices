@@ -39,7 +39,7 @@ public sealed class OptionsTests
 
         Assert.Equal("*/5 * * * *", host.Services.GetRequiredService<IOptions<StockOptions>>().Value.ReleaseSchedule);
         Assert.Equal(TimeSpan.FromMinutes(15), host.Services.GetRequiredService<IOptions<StockOptions>>().Value.ReservationLifetime);
-        Assert.Equal(TimeSpan.FromHours(1), host.Services.GetRequiredService<IOptions<FileStorageOptions>>().Value.PendingTimeout);
+        Assert.Equal(60, host.Services.GetRequiredService<IOptions<FileStorageOptions>>().Value.PendingTimeoutMinutes);
     }
 
     [Theory]
@@ -51,7 +51,10 @@ public sealed class OptionsTests
     [InlineData("Stock:ReleaseBatchSize", "0")]
     [InlineData("Stock:ReleaseSchedule", "")]
     [InlineData("Stock:ReleaseSchedule", "61 * * * *")]
-    [InlineData("FileStorage:PendingTimeout", "00:00:59")]
+    [InlineData("FileStorage:PendingTimeoutMinutes", "0")]
+    [InlineData("FileStorage:MaxUploadBytes", "0")]
+    [InlineData("FileStorage:MaxUploadBytes", "26214401")]
+    [InlineData("FileStorage:AllowedContentTypes:0", "image/svg+xml")]
     [InlineData("JobSchedules:MarkStalePendingFiles", "")]
     [InlineData("JobSchedules:MarkStalePendingFiles", "hourly")]
     public async Task AWrongValueStopsTheStart(string key, string value)

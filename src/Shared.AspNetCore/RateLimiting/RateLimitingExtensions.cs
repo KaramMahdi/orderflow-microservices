@@ -32,18 +32,20 @@ public static class RateLimitingExtensions
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.OnRejected = OnRejectedAsync;
-            options.AddPolicy(RateLimitPolicies.CreateOrder, CreateOrderPartition);
+            options.AddPolicy(RateLimitPolicies.CreateOrder, httpContext => PartitionOf(httpContext, limits => (limits.CreateOrderPermitLimit, limits.CreateOrderWindow)));
+            options.AddPolicy(RateLimitPolicies.UploadFile, httpContext => PartitionOf(httpContext, limits => (limits.UploadFilePermitLimit, limits.UploadFileWindow)));
         });
     }
 
-    private static RateLimitPartition<string> CreateOrderPartition(HttpContext httpContext)
+    /// <summary>Counts per user. Every policy has its own count.</summary>
+    private static RateLimitPartition<string> PartitionOf(HttpContext httpContext, Func<RateLimitOptions, (int PermitLimit, TimeSpan Window)> read)
     {
-        var limits = httpContext.RequestServices.GetRequiredService<IOptions<RateLimitOptions>>().Value;
+        var (permitLimit, window) = read(httpContext.RequestServices.GetRequiredService<IOptions<RateLimitOptions>>().Value);
 
         return RateLimitPartition.GetFixedWindowLimiter(UserOrAddress(httpContext), _ => new FixedWindowRateLimiterOptions
         {
-            PermitLimit = limits.CreateOrderPermitLimit,
-            Window = limits.CreateOrderWindow,
+            PermitLimit = permitLimit,
+            Window = window,
         });
     }
 

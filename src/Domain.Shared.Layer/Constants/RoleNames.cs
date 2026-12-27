@@ -17,4 +17,7 @@ public static class RoleNames
 
     /// <summary>Every role. A token or a user can also carry roles of Keycloak itself; those are not ours.</summary>
     public static IReadOnlyList<string> All { get; } = [Admin, Manager, Customer];
+
+    /// <summary>The roles of the people who run the shop. They see the records of every customer.</summary>
+    public static IReadOnlyList<string> Staff { get; } = [Admin, Manager];
 }
