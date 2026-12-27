@@ -44,6 +44,17 @@ public sealed class ControllerTests
         Assert.Equal(PublicActions, Actions.Where(action => action.IsDefined(typeof(AllowAnonymousAttribute))).Select(NameOf).Order());
     }
 
+    /// <summary>
+    /// An [AllowAnonymous] on a controller opens every action in it, also one that has a policy, and the test above reads the
+    /// actions only.
+    /// </summary>
+    [Fact]
+    public void NoControllerDecidesForAllItsActions()
+    {
+        Assert.NotEmpty(Controllers);
+        Assert.All(Controllers, controller => Assert.DoesNotContain(controller.GetCustomAttributes(inherit: true), attribute => attribute is IAllowAnonymous or IAuthorizeData));
+    }
+
     [Fact]
     public void EveryActionCanBeCancelledAndNamesItsMethod()
     {

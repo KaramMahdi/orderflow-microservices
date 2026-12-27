@@ -6,7 +6,8 @@ namespace OrderFlow.Application.Tests.Contracts;
 /// <summary>The DTOs the application service interfaces receive and return, with the types nested in them.</summary>
 internal static class ContractTypes
 {
-    private static readonly MethodInfo[] Methods =
+    /// <summary>Every method of every application service interface.</summary>
+    public static IReadOnlyList<MethodInfo> Methods { get; } =
         [.. typeof(IOrderAppService).Assembly.GetTypes().Where(type => type.IsInterface && type.Name.EndsWith("AppService", StringComparison.Ordinal)).SelectMany(type => type.GetMethods())];
 
     /// <summary>The input DTOs, as the methods receive them.</summary>

@@ -6,14 +6,16 @@ namespace OrderFlow.Architecture.Tests.Infrastructure;
 /// <summary>
 /// Reads the src/*.csproj files and their restore output (obj/project.assets.json).
 /// Project references are checked on the project files because a compiled assembly only records
-/// the references it actually uses, and most assemblies are still empty.
+/// the references it actually uses.
 /// </summary>
 internal sealed class SolutionProjects
 {
     private const string SolutionFileName = "OrderFlow.sln";
     private const string SourceFolderName = "src";
+    private const string TestFolderName = "test";
     private const string ProjectFilePattern = "*.csproj";
     private const string SourceFilePattern = "*.cs";
+    private static readonly string[] BuildFileExtensions = [".csproj", ".props", ".targets"];
     private const string BinFolderName = "bin";
     private const string ObjFolderName = "obj";
     private const string AssetsFileName = "project.assets.json";
@@ -21,6 +23,7 @@ internal sealed class SolutionProjects
     private const string SdkAttribute = "Sdk";
     private const string ProjectReferenceElement = "ProjectReference";
     private const string FrameworkReferenceElement = "FrameworkReference";
+    private const string PackageReferenceElement = "PackageReference";
     private const string LibrariesProperty = "libraries";
     private const string TypeProperty = "type";
     private const string PackageType = "package";
@@ -43,14 +46,18 @@ internal sealed class SolutionProjects
     public static string ReadRepositoryFile(string path) => File.ReadAllText(Path.Combine(FindRepositoryRoot(), path)).ReplaceLineEndings("\n");
 
     /// <summary>The C# files that we wrote. The build writes its own ones into bin and obj.</summary>
-    public static IEnumerable<string> SourceFiles()
-    {
-        var sourceFolder = Path.Combine(FindRepositoryRoot(), SourceFolderName);
+    public static IEnumerable<string> SourceFiles() => FilesBelow(SourceFolderName, SourceFilePattern);
 
-        return Directory
-            .EnumerateFiles(sourceFolder, SourceFilePattern, SearchOption.AllDirectories)
-            .Where(file => !Path.GetRelativePath(sourceFolder, file).Split(Path.DirectorySeparatorChar).Any(folder => folder is BinFolderName or ObjFolderName));
-    }
+    /// <summary>The files that MSBuild reads: every project, tests included, and the shared files next to the solution.</summary>
+    public static IEnumerable<string> BuildFiles() =>
+        Directory.EnumerateFiles(FindRepositoryRoot())
+            .Concat(FilesBelow(SourceFolderName, "*"))
+            .Concat(FilesBelow(TestFolderName, "*"))
+            .Where(file => BuildFileExtensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>The names of the files of a folder of the repository. The path is relative to the folder of the solution.</summary>
+    public static IEnumerable<string> FileNames(string folder) =>
+        Directory.EnumerateFiles(Path.Combine(FindRepositoryRoot(), folder)).Select(file => Path.GetFileName(file));
 
     /// <summary>Every project reachable through project references, direct or indirect.</summary>
     public IReadOnlySet<string> ReferenceClosure(string name)
@@ -94,6 +101,15 @@ internal sealed class SolutionProjects
         return new SolutionProjects(projects);
     }
 
+    private static IEnumerable<string> FilesBelow(string folderName, string pattern)
+    {
+        var root = Path.Combine(FindRepositoryRoot(), folderName);
+
+        return Directory
+            .EnumerateFiles(root, pattern, SearchOption.AllDirectories)
+            .Where(file => !Path.GetRelativePath(root, file).Split(Path.DirectorySeparatorChar).Any(folder => folder is BinFolderName or ObjFolderName));
+    }
+
     private static string FindRepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
@@ -121,6 +137,11 @@ internal sealed class SolutionProjects
             .Select(IncludeOf)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
+        var packageReferences = root
+            .Descendants(PackageReferenceElement)
+            .Select(IncludeOf)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
         var projectDirectory = Path.GetDirectoryName(projectFile)
             ?? throw new InvalidDataException($"{projectFile} has no directory.");
 
@@ -129,6 +150,7 @@ internal sealed class SolutionProjects
             root.Attribute(SdkAttribute)?.Value ?? string.Empty,
             projectReferences,
             frameworkReferences,
+            packageReferences,
             ReadResolvedPackages(Path.Combine(projectDirectory, ObjFolderName, AssetsFileName)));
     }
 

@@ -27,6 +27,19 @@ internal static class IntermediateLanguage
     public static IEnumerable<MethodReference> CallsOf(MethodBody body) =>
         body.Instructions.Select(instruction => instruction.Operand).OfType<MethodReference>();
 
+    /// <summary>
+    /// The instructions that call a method or create an object. An expression tree only names its methods, and SQL Server
+    /// runs them, so they are not here.
+    /// </summary>
+    public static IEnumerable<(Instruction Instruction, MethodReference Method)> InvocationsOf(MethodBody body) =>
+        body.Instructions
+            .Where(instruction => instruction.OpCode.FlowControl == FlowControl.Call && instruction.Operand is MethodReference)
+            .Select(instruction => (instruction, (MethodReference)instruction.Operand));
+
+    /// <summary>Every method of a module that has code, nested and generated types included.</summary>
+    public static IEnumerable<MethodDefinition> MethodsOf(ModuleDefinition module) =>
+        module.GetTypes().SelectMany(type => type.Methods).Where(method => method.HasBody);
+
     /// <summary>The number of places where the code decides which way to go: if, ?:, ??, &amp;&amp;, switch and loops.</summary>
     public static int CountDecisions(MethodBody body) =>
         body.Instructions.Count(instruction => instruction.OpCode.FlowControl == FlowControl.Cond_Branch);

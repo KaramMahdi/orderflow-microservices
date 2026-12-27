@@ -9,6 +9,54 @@ public sealed class ProjectReferenceTests
 {
     private static readonly SolutionProjects Solution = SolutionProjects.Instance;
 
+    /// <summary>Every project with its direct references. A new project or a new reference needs a change here, on purpose.</summary>
+    private static readonly Dictionary<string, string[]> Allowed = new(StringComparer.Ordinal)
+    {
+        [ProjectNames.DomainSharedLayer] = [],
+        [ProjectNames.SharedAspNetCore] = [ProjectNames.DomainSharedLayer],
+        [ProjectNames.SharedInfrastructure] = [ProjectNames.DomainSharedLayer],
+        [ProjectNames.DomainShared] = [ProjectNames.DomainSharedLayer],
+        [ProjectNames.Domain] = [ProjectNames.DomainSharedLayer, ProjectNames.DomainShared],
+        [ProjectNames.ApplicationContracts] = [ProjectNames.DomainSharedLayer, ProjectNames.DomainShared],
+        [ProjectNames.Application] = [ProjectNames.ApplicationContracts, ProjectNames.Domain],
+        [ProjectNames.EntityFrameworkCore] = [ProjectNames.Domain],
+        [ProjectNames.HttpApi] = [ProjectNames.ApplicationContracts],
+        [ProjectNames.HttpApiClient] = [ProjectNames.ApplicationContracts],
+        [ProjectNames.DbMigrator] = [ProjectNames.EntityFrameworkCore],
+        [ProjectNames.IdentityInfrastructure] = [ProjectNames.Application, ProjectNames.Domain],
+        [ProjectNames.PaymentsInfrastructure] = [ProjectNames.Application, ProjectNames.Domain],
+        [ProjectNames.HttpApiHost] =
+        [
+            ProjectNames.Application,
+            ProjectNames.EntityFrameworkCore,
+            ProjectNames.HttpApi,
+            ProjectNames.IdentityInfrastructure,
+            ProjectNames.PaymentsInfrastructure,
+            ProjectNames.SharedAspNetCore,
+            ProjectNames.SharedInfrastructure,
+        ],
+    };
+
+    public static TheoryData<string> Projects => [.. Solution.All.Select(project => project.Name).Union(Allowed.Keys)];
+
+    [Theory]
+    [MemberData(nameof(Projects))]
+    public void AProjectHasItsReferencesAndNoOther(string project)
+    {
+        Assert.Equal(Allowed[project].Order(StringComparer.Ordinal), Solution[project].ProjectReferences.Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>The use cases, the database and the controllers meet in one project only.</summary>
+    [Fact]
+    public void OnlyTheHostKnowsEveryLayer()
+    {
+        string[] layers = [ProjectNames.Application, ProjectNames.EntityFrameworkCore, ProjectNames.HttpApi];
+
+        Assert.Equal(
+            [ProjectNames.HttpApiHost],
+            Solution.All.Select(project => project.Name).Where(name => layers.All(Solution.ReferenceClosure(name).Contains)));
+    }
+
     [Theory]
     [InlineData(ProjectNames.HttpApi)]
     [InlineData(ProjectNames.HttpApiClient)]

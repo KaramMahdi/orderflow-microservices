@@ -11,17 +11,17 @@ Last updated: 2026-12-27
 | | |
 |---|---|
 | Phase | 1, modular monolith |
-| Last finished milestone | 14, payments with a simulated provider and the job for abandoned payments (pull request 13, merged) |
-| Current milestone | 15, Docker |
-| In progress | Nothing. Milestone 15 is done and committed, parts A and B |
-| Next step | The pull request of Milestone 15, when Karam asks for it |
+| Last finished milestone | 16, the remaining tests (committed, no pull request yet) |
+| Current milestone | None in work. 17 is next |
+| In progress | Nothing |
+| Next step | Karam asks for the push and the pull request of Milestone 16, and decides about the findings of the review |
 
 ## Branches
 
 | Role | Branch | State |
 |------|--------|-------|
-| Working branch | `phase-1-modular-monolith-Milestone15` | Created from `1fc655c`. One commit, Milestone 15. Local only, not pushed |
-| Base branch (milestone pull requests go here) | `phase-1-modular-monolith` | `1fc655c`, Milestone 14 |
+| Working branch | `phase-1-modular-monolith-Milestone16` | Created from `b9fb96a`. One commit, Milestone 16. Local only, not pushed |
+| Base branch (milestone pull requests go here) | `phase-1-modular-monolith` | `b9fb96a`, Milestone 15 |
 | Default branch (GitHub HEAD) | `main` | `6194c07`, Phase 0. Receives one pull request when Phase 1 ends (ADR-0019) |
 
 Milestone pull requests are squash-merged. Start each milestone branch from the updated base branch, never
@@ -43,8 +43,8 @@ from the previous milestone branch, or the next pull request conflicts.
 - [x] 12. Stock reservation: the conditional UPDATE and the last-unit concurrency test (pull request 11)
 - [x] 13. Files module: upload, scan, download, ClamAV (pull request 12)
 - [x] 14. Payments with a simulated provider, and the job that finishes abandoned payments (pull request 13)
-- [ ] 15. Docker: Dockerfiles, Compose, `.env.example`
-- [ ] 16. Tests: the remaining integration, architecture and one-million-Guid tests
+- [x] 15. Docker: Dockerfiles, Compose, `.env.example` (pull request 14)
+- [x] 16. Tests: the remaining integration, architecture and one-million-Guid tests (no pull request yet)
 - [ ] 17. Phase README, proof from a clean clone, pull request to `main`, tag `v1-monolith`
 
 The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
@@ -92,6 +92,8 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
   folders that belong to an image of others, and switches such as "no TLS between the containers".
 - **A catch only where something is handled** (golden rule 20): the ten places of the solution are listed, with their reasons, in
   `ExceptionHandlingTests`, which fails for a new one. There is no listener loop yet.
+- **The one-million-Guid test runs only on demand** (Karam, 2026-12-27), not with `dotnet test` and not in CI. Its command is in
+  [golden-rule-tests.md](golden-rule-tests.md).
 - **Orders and payments** (Karam, 2026-12-25): an order has no maximum number of items, and it has one payment
   (ADR-0001). Built after the Milestone 6 commit.
 - **The seed only adds missing texts** and never changes an existing row (Karam, 2026-12-24, ADR-0021).
@@ -103,6 +105,8 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 | Question | Needed by |
 |----------|-----------|
 | No container has a restart policy, so after a restart of the machine or of Docker everything stays stopped. The plan says nothing about it. Add `unless-stopped` to the four that keep running? | Not set |
+| The review against the golden rules found 15 violations and 3 breaks of the code conventions, all small: [golden-rule-tests.md](golden-rule-tests.md). Which ones are fixed, and before which milestone? | Not set |
+| One million rows: the key of version 7 is as fragmented as a random one (both 99.3 %), see [golden-rule-tests.md](golden-rule-tests.md). Is that acceptable, or is ADR-0010 opened again (its options B and D)? | Not set |
 | Categories and stock have no controller in the plan. They are actions of `ProductsController` for now. Keep them there? | Not set |
 | An endpoint without `[Authorize]` is public: only the tests notice it. Add a fallback policy that asks for a token everywhere else? | Not set |
 | 405 and 415 have no `ErrorCode`, so their body is empty. Add codes? | Not set |
@@ -110,7 +114,7 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 | Pin the SDK in `global.json`? The machine has SDK 11, CI uses 10.0.x | Not set |
 | CI runs twice for a push with an open pull request (`phase-*` also matches milestone branches). Change it? | Not set |
 | Make "Build and test" a required status check on GitHub? | Not set |
-| Delete the merged branches of Milestones 1, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13 and 14? | Not set |
+| Delete the merged branches of Milestones 1, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 and 15? | Not set |
 | How does a production realm leave out the test users? | Phase 5 |
 | Does Phase 4 still build our own Identity service, when Keycloak does the work? | Phase 4 |
 | Record the "minimal CI before Phase 5" exception in the phase README? | Milestone 17 |
@@ -123,8 +127,8 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
   Nobody is told, and there is no limit.
 - The simulated provider remembers nothing: asked about an attempt it answers with its setting, never that it does not know it.
 - The simulated provider also runs in every other environment: there is no other one. It says yes to everybody.
-- The architecture test sees `ExecuteUpdate` and `ExecuteDelete`, not raw SQL. The only raw statement, the counter of the order
-  numbers, sets its audit columns itself.
+- Golden rule 18 has no test, and rules 2, 4, 8, 9, 10 and 15 are only partly covered: [golden-rule-tests.md](golden-rule-tests.md) says
+  what no test sees.
 - A deadlock (SQL Server error 1205) is not a known error: it answers 500, and it ends a run of the expiry job. The one
   known cause is fixed (ADR-0001).
 - When a payment wins against the expiry job in the same moment, the job logs the skipped order as an Error, although
@@ -186,6 +190,17 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 
 ## Last verified
 
+2026-12-27, Milestone 16 part B: the whole suite three times in a row, each time in a new folder with only the files that Git would
+have, restored and built from nothing (Release, 0 warnings): 1263 passed, 0 failed and 1 skipped (the Guid test) in every run, in
+7m 48s, 6m 38s and 7m 04s, with all eight test projects at the same time. No flaky test. The packages came from the NuGet cache of
+the machine, and the images of the containers were there already. The Guid test ran alone and passed: version 7 60.0 s and 99.29 %,
+random 56.4 s and 99.33 %. The code was read against the 20 rules; nothing in `src` changed. Docker Compose was not run.
+2026-12-27, Milestone 16 part A: Release build with 0 warnings; 1263 tests passed and 1 was skipped, the one-million-Guid test that runs
+on demand (host 394, Application 144, EF Core 114, Identity 49, shared infrastructure 25, payments infrastructure 12, domain 335,
+architecture 190). `dotnet ef migrations has-pending-model-changes` (tool 10.0.16) found no change. The Guid test ran on its own
+and passed. Faults put into a copy of the code on purpose were caught by every new kind of check: references, packages, versions,
+raw SQL, a query without the executer, DTOs, Mapster, literals, blocking calls, risks, ids, index names, an open controller. The
+authorization matrix was only run on the real code, not against a fault. Docker Compose was not run: nothing in `src` changed.
 2026-12-27, Milestone 15 part B, on a clean clone in its own folder, with the uncommitted changes of the commit, `.env` copied from the
 example and filled in, and other names for the two images: `docker compose up --build` ended with 0 after 561 seconds (every NuGet
 package was downloaded: the files of a clone on Windows have CRLF, so the build cache did not match). A job of 18 seconds finished
@@ -296,6 +311,11 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
+- 2026-12-27: Milestone 16 part B: the suite green three times in a row, the review against the golden rules, and the commit.
+- 2026-12-27: Milestone 16 part A built: table of the golden rules and their tests, the missing tests, the Guid measurement. Not committed.
+- 2026-12-27: branch `phase-1-modular-monolith-Milestone16` created from `b9fb96a`.
+- 2026-12-27: pull request 14 (Milestone 15) merged into `phase-1-modular-monolith`, both CI checks green.
+- 2026-12-27: Milestone 15 branch pushed and pull request 14 opened to `phase-1-modular-monolith`.
 - 2026-12-27: Milestone 15 part B: proof on a clean clone, the commands in the README draft, and the commit.
 - 2026-12-27: Milestone 15 part A built: limit of the container logs, no fixed port or folder in Compose, tests of the Docker files.
 - 2026-12-27: branch `phase-1-modular-monolith-Milestone15` created from `1fc655c`.
@@ -306,8 +326,3 @@ Newest first, one line per event. Keep the last 15; older history is in Git.
 - 2026-12-27: Milestone 14 part B: proof tests, a list of every catch, a Compose check, and the commit.
 - 2026-12-27: Karam decided that a job finishes abandoned payments. It comes after part B.
 - 2026-12-27: Karam decided the limit of the attempts to pay: five per user, as with uploads (ADR-0001). Built.
-- 2026-12-27: Milestone 14 part A built: payment gateway, simulated provider, completion, retry and refund of a late payment. Not committed.
-- 2026-12-27: Karam decided what a declined payment and a missing answer do, and the endpoint of the next attempt (ADR-0001).
-- 2026-12-27: branch `phase-1-modular-monolith-Milestone14` created from `41c46e6`.
-- 2026-12-27: pull request 12 (Milestone 13) merged into `phase-1-modular-monolith`, both CI checks green.
-- 2026-12-27: Karam decided that a Rejected file keeps its size and hash (ADR-0012). Built and pushed to pull request 12.
