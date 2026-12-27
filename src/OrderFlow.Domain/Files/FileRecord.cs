@@ -9,7 +9,7 @@ namespace OrderFlow.Domain.Files;
 /// <summary>
 /// The database record of a file: metadata only, never content (golden rule 14, ADR-0011, ADR-0012).
 /// Invariants: the storage name is the record id plus a validated extension and never changes; the
-/// storage path is {Module}/{yyyy}/{MM}; Pending becomes Active (with size and SHA-256), Rejected or
+/// storage path is {Module}/{yyyy}/{MM}; Pending becomes Active or Rejected (both with size and SHA-256) or
 /// Failed, and nothing leaves those three.
 /// </summary>
 public sealed class FileRecord : AggregateRoot
@@ -103,6 +103,33 @@ public sealed class FileRecord : AggregateRoot
     /// <param name="sha256">The SHA-256 measured while streaming.</param>
     public void MarkActive(long sizeBytes, string? sha256)
     {
+        SetContent(sizeBytes, sha256);
+        Status = FileStatus.Active;
+        AddDomainEvent(new FileStored(Id, ModuleName, EntityName, EntityId));
+    }
+
+    /// <summary>
+    /// The content is saved, and infected or not allowed. Never served; stays on disk (ADR-0005). The hash says which file it
+    /// was, also when an antivirus of the server removes it.
+    /// </summary>
+    /// <param name="sizeBytes">The size measured while streaming.</param>
+    /// <param name="sha256">The SHA-256 measured while streaming.</param>
+    public void Reject(long sizeBytes, string? sha256)
+    {
+        SetContent(sizeBytes, sha256);
+        Status = FileStatus.Rejected;
+    }
+
+    /// <summary>The record stayed Pending too long (the cleanup job). Nothing is deleted.</summary>
+    public void MarkFailed()
+    {
+        EnsurePending();
+        Status = FileStatus.Failed;
+    }
+
+    /// <summary>What was written, whatever the scan says about it (ADR-0012 step 3).</summary>
+    private void SetContent(long sizeBytes, string? sha256)
+    {
         EnsurePending();
 
         if (sizeBytes <= 0)
@@ -117,22 +144,6 @@ public sealed class FileRecord : AggregateRoot
 
         SizeBytes = sizeBytes;
         Sha256 = sha256;
-        Status = FileStatus.Active;
-        AddDomainEvent(new FileStored(Id, ModuleName, EntityName, EntityId));
-    }
-
-    /// <summary>The content is infected or not allowed. Never served; stays on disk (ADR-0005).</summary>
-    public void Reject()
-    {
-        EnsurePending();
-        Status = FileStatus.Rejected;
-    }
-
-    /// <summary>The record stayed Pending too long (the cleanup job). Nothing is deleted.</summary>
-    public void MarkFailed()
-    {
-        EnsurePending();
-        Status = FileStatus.Failed;
     }
 
     private static string ValidExtension(string? extension)

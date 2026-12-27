@@ -77,7 +77,7 @@ public sealed class FileServiceTests(SqlServerFixture sqlServer) : IAsyncDisposa
         await ErrorAssert.ThrowsAsync(ErrorCode.ValidationFailed, FilesMessageKeys.FileInfected, () => UploadAsync(productId));
 
         var record = Assert.Single(await ReadRecordsOfAsync(productId));
-        Assert.Equal((FileStatus.Rejected, 0L, null), (record.Status, record.SizeBytes, record.Sha256));
+        Assert.Equal((FileStatus.Rejected, (long)PdfContent.Length, Convert.ToHexStringLower(SHA256.HashData(PdfContent))), (record.Status, record.SizeBytes, record.Sha256));
         Assert.True(File.Exists(PathOf(await FindRecordAsync(record.Id))));
         await ErrorAssert.ThrowsAsync(ErrorCode.NotFound, FilesMessageKeys.FileNotFound, () => DownloadAsync(_host, record.Id));
     }

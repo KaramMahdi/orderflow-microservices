@@ -56,7 +56,8 @@ Built in Milestone 13.
 - **The declared type must be in the allow-list, and the first bytes of the saved file must be the signature of that type.**
   Known types: PNG, JPEG and PDF. A type that is not known cannot be allowed by configuration alone: the host does not start.
 - **What fails before the file is written leaves no record:** a type that is not allowed, an empty or too large file, a record
-  that does not exist. A wrong signature or malware leaves a Rejected record, and the file stays on disk.
+  that does not exist. A wrong signature or malware leaves a Rejected record with its
+  size and SHA-256 (confirmed by Karam, 2026-12-27), and the file stays on disk.
 - **`MaxUploadBytes` is 5 MB and can be at most 25 MB**, the `StreamMaxLength` of the daemon.
 - **No clear answer is never "clean":** when ClamAV is down, too slow or answers with an error, the upload gets 503. The
   record stays Pending, and the job marks it as Failed.

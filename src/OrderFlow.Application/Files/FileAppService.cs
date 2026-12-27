@@ -60,7 +60,7 @@ public sealed class FileAppService(
 
         if (await FindRefusalAsync(file, type, cancellationToken).ConfigureAwait(false) is { } refusal)
         {
-            file.Reject();
+            file.Reject(written.Size, written.Sha256);
             await LeavePendingAsync(file, cancellationToken).ConfigureAwait(false);
 
             throw refusal;

@@ -271,12 +271,15 @@ public sealed class FilesWithClamAvTests(SeededDatabase database, ClamAvFixture 
         return response.StatusCode;
     }
 
-    /// <summary>Nobody gets it, an administrator included, and it is still on the disk.</summary>
+    /// <summary>Nobody gets it, an administrator included. It is still on the disk, and the record has its size and hash.</summary>
     private async Task AssertRejectedAsync(HostFactory host)
     {
         var file = await ReadOnlyRecordAsync();
         Assert.Equal((FileStatus.Rejected, null), (file.Status, file.DeletedAt));
-        Assert.EndsWith(file.StorageName, Assert.Single(FilesOnDisk), StringComparison.Ordinal);
+        var path = Assert.Single(FilesOnDisk);
+        Assert.EndsWith(file.StorageName, path, StringComparison.Ordinal);
+        var content = await File.ReadAllBytesAsync(Path.Combine(_root, path), CancellationToken);
+        Assert.Equal((content.Length, Convert.ToHexStringLower(SHA256.HashData(content))), (file.SizeBytes, file.Sha256));
 
         foreach (var token in new[] { null, TestTokens.CreateAdmin() })
         {

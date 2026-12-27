@@ -13,14 +13,14 @@ Last updated: 2026-12-27
 | Phase | 1, modular monolith |
 | Last finished milestone | 12, stock reservation (pull request 11, merged) |
 | Current milestone | 13, files module. Parts A and B are done and committed |
-| In progress | The push and the pull request to the base branch, asked by Karam |
-| Next step | Karam reviews and merges the pull request |
+| In progress | Pull request 12 to the base branch is open |
+| Next step | Karam asks for the push of the second commit, reviews pull request 12 and asks for the merge |
 
 ## Branches
 
 | Role | Branch | State |
 |------|--------|-------|
-| Working branch | `phase-1-modular-monolith-Milestone13` | Created from `239cf0d`, one commit on top of it |
+| Working branch | `phase-1-modular-monolith-Milestone13` | Created from `239cf0d`, two commits on top of it. The first (`f7e1062`) is pushed, the second (size and hash of a Rejected file) is not |
 | Base branch (milestone pull requests go here) | `phase-1-modular-monolith` | `239cf0d`, Milestone 12 |
 | Default branch (GitHub HEAD) | `main` | `6194c07`, Phase 0. Receives one pull request when Phase 1 ends (ADR-0019) |
 
@@ -41,7 +41,7 @@ from the previous milestone branch, or the next pull request conflicts.
 - [x] 10. Logging: Serilog, `[LoggerMessage]`, request logging, Audit category (pull request 9)
 - [x] 11. Hangfire: server, internal dashboard, stock expiry job, stale files job (pull request 10)
 - [x] 12. Stock reservation: the conditional UPDATE and the last-unit concurrency test (pull request 11)
-- [x] 13. Files module: upload, scan, download, ClamAV
+- [x] 13. Files module: upload, scan, download, ClamAV (pull request 12, open)
 - [ ] 14. Payments with a simulated provider
 - [ ] 15. Docker: Dockerfiles, Compose, `.env.example`
 - [ ] 16. Tests: the remaining integration, architecture and one-million-Guid tests
@@ -95,7 +95,6 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 | Pin the SDK in `global.json`? The machine has SDK 11, CI uses 10.0.x | Not set |
 | CI runs twice for a push with an open pull request (`phase-*` also matches milestone branches). Change it? | Not set |
 | Make "Build and test" a required status check on GitHub? | Not set |
-| Save the size and the hash of a Rejected file too, as step 3 of ADR-0012 says? | Not set |
 | Delete the merged branches of Milestones 1, 3, 5, 6, 7, 8, 9, 10, 11 and 12? | Not set |
 | How does a production realm leave out the test users? | Phase 5 |
 | Does Phase 4 still build our own Identity service, when Keycloak does the work? | Phase 4 |
@@ -118,8 +117,6 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 - An upload above about 28.6 MB is stopped by Kestrel: it answers 400 with the general message, not 422 with the limit.
 - A large upload is kept in a temporary file of the container until the request ends: ASP.NET Core does it for every form.
 - An upload while ClamAV is down leaves a Pending record and its file. The job marks the record as Failed, and the file stays.
-- A Rejected record has no size and no hash, although step 3 of ADR-0012 saves them before the scan. The upload saves them only
-  with the status Active.
 - `RandomAccess.FlushToDisk` holds a thread until the disk has written the file: .NET has no asynchronous form. It runs once for
   each upload.
 - Rejected and Failed files stay on the volume for ever (ADR-0005), infected ones included. An antivirus on the server that
@@ -171,8 +168,8 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 
 ## Last verified
 
-2026-12-27, Milestone 13 part B: Release build with 0 warnings; 1092 tests passed (host 383, Application 118, EF Core 112,
-Identity 49, shared infrastructure 25, domain 330, architecture 75). 18 new tests go from the request to the disk and back with a
+2026-12-27, Milestone 13 part B: Release build with 0 warnings; 1093 tests passed (host 383, Application 118, EF Core 112,
+Identity 49, shared infrastructure 25, domain 331, architecture 75), the last run after the change for Rejected files. 18 new tests go from the request to the disk and back with a
 real SQL Server and a real ClamAV. Faults put into two copies of the code on purpose (a hash of the first block only, a Rejected
 file that is served, an owner without an answer that means yes, a job that is too early, no scan result, no signature check, the
 extension of the user, a higher size limit, an order for every customer, a byte[] in the record) were each caught by a test.
@@ -240,7 +237,8 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
-- 2026-12-27: Karam asked for the push of Milestone 13 and its pull request.
+- 2026-12-27: Karam decided that a Rejected file keeps its size and hash (ADR-0012). Built and committed.
+- 2026-12-27: Milestone 13 branch pushed and pull request 12 opened to `phase-1-modular-monolith`.
 - 2026-12-27: Milestone 13 part B: tests with SQL Server and ClamAV, a Compose check, and the commit.
 - 2026-12-27: Karam approved Milestone 13 part A.
 - 2026-12-27: Karam decided the upload limit, the administration endpoints and who sets the product image. Built, not committed.
@@ -254,4 +252,3 @@ Newest first, one line per event. Keep the last 15; older history is in Git.
 - 2026-12-26: Karam confirmed that the CHECK constraint on `StockItems` stays (ADR-0001).
 - 2026-12-26: Milestone 12 part A built: conditional reservation, completion and release, `StockOptions`.
 - 2026-12-26: Karam decided that the expiry job skips an order it cannot release (ADR-0001).
-- 2026-12-26: branch `phase-1-modular-monolith-Milestone12` created from `c25962d`.
