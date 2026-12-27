@@ -4,6 +4,14 @@
 # The migrator and the host use the same database and login.
 x-orderflow-connection: &orderflow-connection Server=sqlserver,${SQL_PORT};Database=${SQL_DATABASE};User Id=${SQL_APP_LOGIN};Password=${SQL_APP_PASSWORD};Encrypt=True;TrustServerCertificate=True
 
+# Docker keeps the output of every container and has no limit of its own with this driver: without one the disk fills up.
+# The oldest file is deleted, also the logins in the log of Keycloak (ADR-0025).
+x-limited-log: &limited-log
+  driver: json-file
+  options:
+    max-size: ${CONTAINER_LOG_MAX_SIZE:?CONTAINER_LOG_MAX_SIZE must be set in .env}
+    max-file: ${CONTAINER_LOG_MAX_FILE:?CONTAINER_LOG_MAX_FILE must be set in .env}
+
 services:
   sqlserver:
     image: ${SQL_SERVER_IMAGE}
@@ -11,14 +19,16 @@ services:
       ACCEPT_EULA: ${SQL_ACCEPT_EULA}
       MSSQL_PID: ${SQL_PRODUCT_ID}
       MSSQL_SA_PASSWORD: ${SQL_SA_PASSWORD:?SQL_SA_PASSWORD must be set in .env}
+      MSSQL_TCP_PORT: ${SQL_PORT}
       MSSQL_MEMORY_LIMIT_MB: ${SQL_MEMORY_LIMIT_MB}
       TZ: ${SERVER_TIMEZONE}
     mem_limit: ${SQL_MEM_LIMIT}
+    logging: *limited-log
     volumes:
       - sqldata:/var/opt/mssql
     healthcheck:
       # $$ keeps the variable for the container shell instead of Compose.
-      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" -b -o /dev/null || exit 1"]
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost,$$MSSQL_TCP_PORT -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" -b -o /dev/null || exit 1"]
       interval: ${HEALTHCHECK_INTERVAL}
       timeout: ${HEALTHCHECK_TIMEOUT}
       retries: ${HEALTHCHECK_RETRIES}
@@ -39,6 +49,7 @@ services:
       KeycloakPassword: ${KEYCLOAK_DB_PASSWORD:?KEYCLOAK_DB_PASSWORD must be set in .env}
       TZ: ${SERVER_TIMEZONE}
     mem_limit: ${SQL_INIT_MEM_LIMIT}
+    logging: *limited-log
     volumes:
       - ./docker/sqlserver:/scripts:ro
     restart: "no"
@@ -59,6 +70,7 @@ services:
       ConnectionStrings__Default: *orderflow-connection
       TZ: ${SERVER_TIMEZONE}
     mem_limit: ${MIGRATOR_MEM_LIMIT}
+    logging: *limited-log
     restart: "no"
     depends_on:
       sqlserver:
@@ -72,7 +84,7 @@ services:
     command: ["start", "--import-realm"]
     ports:
       # Only from this machine: there is no TLS in Phase 1.
-      - "127.0.0.1:${KEYCLOAK_HTTP_PORT}:8080"
+      - "127.0.0.1:${KEYCLOAK_HTTP_PORT}:${KEYCLOAK_CONTAINER_PORT}"
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:?KEYCLOAK_ADMIN_USER must be set in .env}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?KEYCLOAK_ADMIN_PASSWORD must be set in .env}
@@ -81,9 +93,11 @@ services:
       KC_DB_USERNAME: ${KEYCLOAK_DB_LOGIN}
       KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
       # The address of the browser. It is the issuer of every token; the host may call another address.
-      KC_HOSTNAME: http://localhost:${KEYCLOAK_HTTP_PORT}
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL:?KEYCLOAK_PUBLIC_URL must be set in .env}
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HTTP_ENABLED: "true"
+      KC_HTTP_PORT: ${KEYCLOAK_CONTAINER_PORT:?KEYCLOAK_CONTAINER_PORT must be set in .env}
+      KC_HTTP_MANAGEMENT_PORT: ${KEYCLOAK_MANAGEMENT_PORT:?KEYCLOAK_MANAGEMENT_PORT must be set in .env}
       KC_HEALTH_ENABLED: "true"
       # One instance: no cluster to search for.
       KC_CACHE: local
@@ -99,6 +113,7 @@ services:
       TEST_CUSTOMER_PASSWORD: ${TEST_CUSTOMER_PASSWORD:?TEST_CUSTOMER_PASSWORD must be set in .env}
       TZ: ${SERVER_TIMEZONE}
     mem_limit: ${KEYCLOAK_MEM_LIMIT}
+    logging: *limited-log
     volumes:
       - ./docker/keycloak:/opt/keycloak/data/import:ro
     depends_on:
@@ -109,7 +124,7 @@ services:
     healthcheck:
       # The image has no curl, so the shell asks the management port itself. Only the HTTP status counts: while
       # Keycloak starts, the answer is 503 and its body already has a check that is UP.
-      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/$$KC_HTTP_MANAGEMENT_PORT && printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
       interval: ${HEALTHCHECK_INTERVAL}
       timeout: ${HEALTHCHECK_TIMEOUT}
       retries: ${HEALTHCHECK_RETRIES}
@@ -123,6 +138,7 @@ services:
       CLAMD_CONF_ConcurrentDatabaseReload: "no"
       TZ: ${SERVER_TIMEZONE}
     mem_limit: ${CLAMAV_MEM_LIMIT:?CLAMAV_MEM_LIMIT must be set in .env}
+    logging: *limited-log
     volumes:
       # The signatures, so a new container downloads only what changed. The image has its own healthcheck.
       - clamdata:/var/lib/clamav
@@ -134,6 +150,9 @@ services:
       args:
         DOTNET_SDK_IMAGE: ${DOTNET_SDK_IMAGE}
         DOTNET_ASPNET_IMAGE: ${DOTNET_ASPNET_IMAGE}
+        # The image creates both folders for the app user.
+        HOST_LOG_PATH: ${HOST_LOG_PATH:?HOST_LOG_PATH must be set in .env}
+        FILES_ROOT_PATH: ${FILES_ROOT_PATH:?FILES_ROOT_PATH must be set in .env}
     image: ${HOST_IMAGE}
     ports:
       - "${HOST_HTTP_PORT}:${HOST_CONTAINER_PORT}"
@@ -144,26 +163,28 @@ services:
       ASPNETCORE_HTTP_PORTS: ${HOST_CONTAINER_PORT};${HANGFIRE_DASHBOARD_PORT}
       Hangfire__DashboardPort: ${HANGFIRE_DASHBOARD_PORT}
       ConnectionStrings__Default: *orderflow-connection
-      Identity__MetadataAddress: http://keycloak:8080/realms/orderflow/.well-known/openid-configuration
+      Identity__MetadataAddress: http://keycloak:${KEYCLOAK_CONTAINER_PORT}/realms/orderflow/.well-known/openid-configuration
       # The network between the containers has no TLS.
       Identity__RequireHttpsMetadata: "false"
       # The browser opens these, so they have the address of KC_HOSTNAME and not the name of the container.
-      Swagger__AuthorizationUrl: http://localhost:${KEYCLOAK_HTTP_PORT}/realms/orderflow/protocol/openid-connect/auth
-      Swagger__TokenUrl: http://localhost:${KEYCLOAK_HTTP_PORT}/realms/orderflow/protocol/openid-connect/token
-      KeycloakAdmin__BaseAddress: http://keycloak:8080/
+      Swagger__AuthorizationUrl: ${KEYCLOAK_PUBLIC_URL}/realms/orderflow/protocol/openid-connect/auth
+      Swagger__TokenUrl: ${KEYCLOAK_PUBLIC_URL}/realms/orderflow/protocol/openid-connect/token
+      KeycloakAdmin__BaseAddress: http://keycloak:${KEYCLOAK_CONTAINER_PORT}/
       KeycloakAdmin__ClientSecret: ${KEYCLOAK_USER_ADMIN_SECRET}
       # The volume of the uploaded files.
-      FileStorage__RootPath: /data/files
+      FileStorage__RootPath: ${FILES_ROOT_PATH}
       FileStorage__ClamAv__Host: clamav
+      FileStorage__ClamAv__Port: ${CLAMAV_PORT:?CLAMAV_PORT must be set in .env}
       # The folder that the image prepares for the app user. The date goes before the extension.
-      Serilog__WriteTo__File__Args__path: /var/log/orderflow/orderflow-.log
+      Serilog__WriteTo__File__Args__path: ${HOST_LOG_PATH}/orderflow-.log
       TZ: ${SERVER_TIMEZONE}
     mem_limit: ${HOST_MEM_LIMIT}
+    logging: *limited-log
     # The running jobs may finish first (ADR-0008).
     stop_grace_period: ${STOP_GRACE_PERIOD:?STOP_GRACE_PERIOD must be set in .env}
     volumes:
-      - hostlogs:/var/log/orderflow
-      - filesdata:/data/files
+      - hostlogs:${HOST_LOG_PATH}
+      - filesdata:${FILES_ROOT_PATH}
     # Not on clamav: only the uploads need it, and they answer 503 until it is ready (ADR-0012).
     depends_on:
       sqlserver:
