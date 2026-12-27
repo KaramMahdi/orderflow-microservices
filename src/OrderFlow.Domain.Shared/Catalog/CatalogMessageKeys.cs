@@ -33,8 +33,8 @@ public static class CatalogMessageKeys
     /// <summary>On hand would go below Reserved. Arguments: the requested on hand, the reserved quantity.</summary>
     public static readonly MessageKey OnHandBelowReserved = new(Modules.Catalog, nameof(OnHandBelowReserved));
 
-    /// <summary>Not enough available stock. Arguments: the product id, the available quantity, the requested quantity.</summary>
-    public static readonly MessageKey InsufficientStock = new(Modules.Catalog, nameof(InsufficientStock));
+    /// <summary>Not enough available stock. Arguments: the product id, the requested quantity.</summary>
+    public static readonly MessageKey OutOfStock = new(Modules.Catalog, nameof(OutOfStock));
 
     /// <summary>The order already has a reservation of this product. Arguments: the product id, the order id.</summary>
     public static readonly MessageKey ReservationAlreadyExists = new(Modules.Catalog, nameof(ReservationAlreadyExists));

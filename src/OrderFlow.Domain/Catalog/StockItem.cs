@@ -10,6 +10,8 @@ namespace OrderFlow.Domain.Catalog;
 /// Invariants: quantities never negative; Reserved never above OnHand; Reserved equals the sum of the
 /// Reserved movements; one reservation per order. Completing a movement lowers OnHand and Reserved;
 /// releasing it (Failed) lowers Reserved.
+/// The reservation methods decide on the state that was read; the conditional statements of
+/// <see cref="IStockItemRepository"/> write the change, and refuse it when the state is another one by then.
 /// </summary>
 public sealed class StockItem : AggregateRoot
 {
@@ -81,7 +83,7 @@ public sealed class StockItem : AggregateRoot
 
         if (quantity > Available)
         {
-            throw new ErrorException(ErrorCode.Conflict, CatalogMessageKeys.InsufficientStock, ProductId, Available, quantity);
+            throw new ErrorException(ErrorCode.Conflict, CatalogMessageKeys.OutOfStock, ProductId, quantity);
         }
 
         var movement = new StockMovement(Guid.CreateVersion7(), ProductId, orderId, quantity);
@@ -94,18 +96,18 @@ public sealed class StockItem : AggregateRoot
 
     /// <summary>
     /// The order was paid: the reserved quantity leaves the stock. Raises <see cref="StockCompleted"/>.
-    /// Completing twice does nothing (idempotent). A released reservation cannot be completed: the
+    /// Completing twice does nothing and returns null (idempotent). A released reservation cannot be completed: the
     /// payment is late and is refunded (ADR-0001).
     /// </summary>
     /// <param name="orderId">The order.</param>
-    public void CompleteReservation(Guid orderId)
+    public StockMovement? CompleteReservation(Guid orderId)
     {
         var movement = GetMovement(orderId);
 
         switch (movement.Status)
         {
             case StockMovementStatus.Completed:
-                return;
+                return null;
             case StockMovementStatus.Failed:
                 throw new ErrorException(ErrorCode.Conflict, CatalogMessageKeys.ReservationReleased, ProductId, orderId);
         }
@@ -114,25 +116,29 @@ public sealed class StockItem : AggregateRoot
         OnHand -= movement.Quantity;
         Reserved -= movement.Quantity;
         AddDomainEvent(new StockCompleted(Id, ProductId, orderId, movement.Quantity));
+
+        return movement;
     }
 
     /// <summary>
     /// Releases the reservation of an order (not paid in time): the movement becomes Failed and
-    /// <see cref="StockReleased"/> is raised. Does nothing when the movement is no longer Reserved (idempotent).
+    /// <see cref="StockReleased"/> is raised. Does nothing and returns null when the movement is no longer Reserved (idempotent).
     /// </summary>
     /// <param name="orderId">The order.</param>
-    public void ReleaseReservation(Guid orderId)
+    public StockMovement? ReleaseReservation(Guid orderId)
     {
         var movement = GetMovement(orderId);
 
         if (movement.Status != StockMovementStatus.Reserved)
         {
-            return;
+            return null;
         }
 
         movement.Fail();
         Reserved -= movement.Quantity;
         AddDomainEvent(new StockReleased(Id, ProductId, orderId, movement.Quantity));
+
+        return movement;
     }
 
     /// <summary>Returns true when the order holds a Reserved movement of this stock.</summary>

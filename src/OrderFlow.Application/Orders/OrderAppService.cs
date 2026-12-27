@@ -49,13 +49,16 @@ public sealed class OrderAppService(
         var order = await orderManager.PlaceAsync(customerId, input.Currency, address, requestContext.Source, lines, cancellationToken).ConfigureAwait(false);
 
         // Confirmed means the stock of every product is reserved. The order, its reservations and the counters are
-        // saved together: when one product cannot be reserved, nothing is saved (ADR-0001).
-        // TODO(Milestone 12): reserve with the conditional UPDATE. Until then two concurrent orders can oversell.
-        await stockManager.ReserveForOrderAsync(order.Id, order.Items.ToDictionary(item => item.ProductId, item => item.Quantity), cancellationToken).ConfigureAwait(false);
-        order.Confirm();
-
-        await orderRepository.InsertAsync(order, cancellationToken).ConfigureAwait(false);
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        // saved together: when one product cannot be reserved, nothing is saved (ADR-0001). The order has its number
+        // already: inside the transaction, the counter of the numbers would make every other order wait.
+        await unitOfWork.ExecuteInTransactionAsync(
+            async () =>
+            {
+                await stockManager.ReserveForOrderAsync(order.Id, order.Items.ToDictionary(item => item.ProductId, item => item.Quantity), cancellationToken).ConfigureAwait(false);
+                order.Confirm();
+                await orderRepository.InsertAsync(order, cancellationToken).ConfigureAwait(false);
+            },
+            cancellationToken).ConfigureAwait(false);
         logger.OrderCreated(order.Id, order.OrderNumber, customerId, order.TotalAmount, order.Currency);
 
         return mapper.Map<OrderDto>(order);

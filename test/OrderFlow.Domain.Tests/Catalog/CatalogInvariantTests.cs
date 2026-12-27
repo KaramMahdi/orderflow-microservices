@@ -121,9 +121,9 @@ public sealed class CatalogInvariantTests
         stock.Reserve(Guid.CreateVersion7(), 2);
         stock.Reserve(Guid.CreateVersion7(), 3);
 
-        var exception = ErrorAssert.Throws(ErrorCode.Conflict, CatalogMessageKeys.InsufficientStock, () => stock.Reserve(Guid.CreateVersion7(), 1));
+        var exception = ErrorAssert.Throws(ErrorCode.Conflict, CatalogMessageKeys.OutOfStock, () => stock.Reserve(Guid.CreateVersion7(), 1));
 
-        Assert.Equal([ProductId, 0, 1], exception.Args);
+        Assert.Equal([ProductId, 1], exception.Args);
         Assert.True(stock.Reserved <= stock.OnHand);
         Assert.Equal(2, stock.Movements.Count);
     }
@@ -133,7 +133,7 @@ public sealed class CatalogInvariantTests
     {
         var stock = StockItem.Create(ProductId, 2);
 
-        ErrorAssert.Throws(ErrorCode.Conflict, CatalogMessageKeys.InsufficientStock, () => stock.Reserve(Guid.CreateVersion7(), 3));
+        ErrorAssert.Throws(ErrorCode.Conflict, CatalogMessageKeys.OutOfStock, () => stock.Reserve(Guid.CreateVersion7(), 3));
 
         Assert.Equal(2, stock.OnHand);
         Assert.Equal(0, stock.Reserved);

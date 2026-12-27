@@ -1,4 +1,5 @@
 using Domain.Shared.Layer.Errors;
+using Domain.Shared.Layer.Localization;
 using OrderFlow.Domain.Catalog;
 using OrderFlow.Domain.Catalog.Events;
 using OrderFlow.Domain.Shared.Catalog;
@@ -31,7 +32,7 @@ public sealed class StockItemTests
         var stock = StockItem.Create(ProductId, 1);
         stock.Reserve(Guid.CreateVersion7(), 1);
 
-        ErrorAssert.Throws(ErrorCode.Conflict, CatalogMessageKeys.InsufficientStock, () => stock.Reserve(Guid.CreateVersion7(), 1));
+        ErrorAssert.Throws(ErrorCode.Conflict, CatalogMessageKeys.OutOfStock, () => stock.Reserve(Guid.CreateVersion7(), 1));
         Assert.Equal(1, stock.Reserved);
     }
 
@@ -143,7 +144,7 @@ public sealed class StockItemTests
         var manager = new StockManager(new InMemoryStockItemRepository([enough, tooLittle]), new InMemoryQueryableExecuter());
         var quantities = new Dictionary<Guid, int> { [enough.ProductId] = 2, [tooLittle.ProductId] = 2 };
 
-        await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CatalogMessageKeys.InsufficientStock, () => manager.ReserveForOrderAsync(Guid.CreateVersion7(), quantities, TestContext.Current.CancellationToken));
+        await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CatalogMessageKeys.OutOfStock, () => manager.ReserveForOrderAsync(Guid.CreateVersion7(), quantities, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -160,6 +161,50 @@ public sealed class StockItemTests
 
         Assert.Equal(4, first.OnHand);
         Assert.Equal(3, second.OnHand);
+    }
+
+    /// <summary>The stock was enough when it was read, and another order took it before the conditional statement.</summary>
+    [Fact]
+    public async Task ManagerIsOutOfStockWhenTheStatementTouchesNoRow()
+    {
+        var stock = StockItem.Create(ProductId, 5);
+        var manager = new StockManager(new InMemoryStockItemRepository([stock]) { AcceptsChanges = false }, new InMemoryQueryableExecuter());
+
+        var exception = await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CatalogMessageKeys.OutOfStock, () =>
+            manager.ReserveForOrderAsync(Guid.CreateVersion7(), new Dictionary<Guid, int> { [ProductId] = 2 }, TestContext.Current.CancellationToken));
+
+        Assert.Equal([ProductId, 2], exception.Args);
+    }
+
+    [Fact]
+    public async Task ManagerStopsWhenAPaymentAndTheJobChangeTheSameReservation()
+    {
+        var (paid, expired) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        var stock = StockItem.Create(ProductId, 5);
+        stock.Reserve(paid, 1);
+        stock.Reserve(expired, 1);
+        var manager = new StockManager(new InMemoryStockItemRepository([stock]) { AcceptsChanges = false }, new InMemoryQueryableExecuter());
+
+        await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CommonMessageKeys.Conflict, () => manager.CompleteForOrderAsync(paid, TestContext.Current.CancellationToken));
+        await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CommonMessageKeys.Conflict, () => manager.ReleaseForOrderAsync(expired, TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>A second payment event or a second run of the job finds nothing to change.</summary>
+    [Fact]
+    public async Task ManagerReturnsOnlyTheStockItemsThatChanged()
+    {
+        var stock = StockItem.Create(ProductId, 5);
+        var (paid, expired) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        stock.Reserve(paid, 1);
+        stock.Reserve(expired, 1);
+        var manager = new StockManager(new InMemoryStockItemRepository([stock]), new InMemoryQueryableExecuter());
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        Assert.Single(await manager.CompleteForOrderAsync(paid, cancellationToken));
+        Assert.Single(await manager.ReleaseForOrderAsync(expired, cancellationToken));
+
+        Assert.Empty(await manager.CompleteForOrderAsync(paid, cancellationToken));
+        Assert.Empty(await manager.ReleaseForOrderAsync(expired, cancellationToken));
     }
 
     [Fact]

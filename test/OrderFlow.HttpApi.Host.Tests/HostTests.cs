@@ -252,7 +252,7 @@ public sealed class HostTests(SeededDatabase database) : IClassFixture<SeededDat
     [InlineData("Hangfire:RetryDelays:0", "-00:00:01")]
     [InlineData("Hangfire:JobRetention", "00:00:00")]
     [InlineData("Hangfire:DashboardPort", "0")]
-    [InlineData("JobSchedules:ReleaseExpiredReservations", "every five minutes")]
+    [InlineData("Stock:ReleaseSchedule", "every five minutes")]
     public async Task AWrongSettingStopsTheStart(string key, string? value)
     {
         await using var host = new HostFactory(database.ConnectionString, (key, value));

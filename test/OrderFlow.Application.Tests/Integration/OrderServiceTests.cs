@@ -64,7 +64,7 @@ public sealed class OrderServiceTests(SqlServerFixture sqlServer) : IAsyncDispos
         await _host.RegisterCustomerAsync();
         var (enough, tooFew) = (await _host.CreateProductForSaleAsync(onHand: 5), await _host.CreateProductForSaleAsync(onHand: 1));
 
-        await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CatalogMessageKeys.InsufficientStock, () => _host.PlaceOrderAsync((enough, 1), (tooFew, 2)));
+        await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CatalogMessageKeys.OutOfStock, () => _host.PlaceOrderAsync((enough, 1), (tooFew, 2)));
 
         Assert.Equal((5, 0, 5), await StockAsync(enough));
         Assert.Equal(0, (await MyListAsync(new GetMyOrdersDto())).TotalCount);

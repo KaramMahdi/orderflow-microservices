@@ -10,8 +10,10 @@ using OrderFlow.Domain.Files;
 using OrderFlow.Domain.Notifications;
 using OrderFlow.Domain.Orders;
 using OrderFlow.Domain.Payments;
+using OrderFlow.EntityFrameworkCore.Auditing;
 using OrderFlow.EntityFrameworkCore.Catalog;
 using OrderFlow.EntityFrameworkCore.Customers;
+using OrderFlow.EntityFrameworkCore.Errors;
 using OrderFlow.EntityFrameworkCore.Files;
 using OrderFlow.EntityFrameworkCore.Notifications;
 using OrderFlow.EntityFrameworkCore.Orders;
@@ -46,8 +48,10 @@ internal sealed class ApplicationHost : IAsyncDisposable
 
         services.AddSingleton<TimeProvider>(Clock);
         services.AddSingleton<IRequestContext>(new UserRequestContext(userId));
-        services.AddScoped(provider => sqlServer.CreateContext(provider.GetRequiredService<IRequestContext>(), provider.GetRequiredService<TimeProvider>()));
+        services.AddScoped(provider => sqlServer.CreateContext(provider.GetRequiredService<IRequestContext>(), provider.GetRequiredService<TimeProvider>(), Gate));
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<AuditedUpdater>();
+        services.AddSingleton<IExceptionMapper, EfExceptionMapper>();
         services.AddSingleton<IAsyncQueryableExecuter, EfAsyncQueryableExecuter>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();
@@ -70,6 +74,9 @@ internal sealed class ApplicationHost : IAsyncDisposable
 
     /// <summary>The clock of the application. A test sets it back to create old rows, instead of waiting.</summary>
     public ShiftedClock Clock { get; } = new();
+
+    /// <summary>The statements of the host. A test uses it to put another transaction in the middle of one.</summary>
+    public CommandGate Gate { get; } = new();
 
     /// <summary>Stands for Keycloak, whose adapter has tests of its own.</summary>
     public FakeUserDirectory UserDirectory { get; } = new();

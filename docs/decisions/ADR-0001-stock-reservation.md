@@ -50,7 +50,7 @@ Option chosen: **R-001 D, made atomic by R-001b A.**
   product fails, everything rolls back.
 - Completing a movement updates only rows that are still Reserved.
 
-CHECK constraint (R-001 option G, decided by Karam on 2026-11-24): **added.**
+CHECK constraint (R-001 option G, decided by Karam on 2026-11-24, confirmed on 2026-12-26): **added.**
 
 - `StockItems` has `CHECK (Reserved >= 0 AND Reserved <= OnHand)`. This also guarantees
   `OnHand >= 0`.
@@ -81,6 +81,12 @@ Order status when the order is not paid (decided by Karam on 2026-11-24):
 - An expired reservation (the job marks the movement Failed) **cancels the order automatically**
   (OrderCancelled).
 
+An order that cannot be released (decided by Karam on 2026-12-26): **the job skips it and goes on.**
+
+- One order whose reservation cannot be released does not stop the expiry job. The job logs it as an Error with
+  the order id, skips it and releases the orders after it.
+- The skipped order stays as it is, so the next run tries it again.
+
 One payment per order (decided by Karam on 2026-12-25): **an order never has a second payment while it has one.**
 
 - Starting another payment is rejected with 409 (`Payments.PaymentAlreadyStarted`), also when the first one is
@@ -106,6 +112,15 @@ Why: no read-then-write gap, no retries, little memory, and the model matches re
   `Reserved` with the sum of the Reserved movements.
 - The conditional update uses `ExecuteUpdateAsync`, which skips the audit interceptor, so a helper
   sets `LastModifierId` and `LastModificationTime` there (see ADR-0005).
+- Built in Milestone 12: the stock item is read without tracking and its methods decide first; conditional statements write
+  the change inside `IUnitOfWork.ExecuteInTransactionAsync`. Completing and releasing change the movement only while it is
+  Reserved, then the counters, only when they hold the quantity. A statement that touches no row rolls the order back
+  (`Catalog.OutOfStock` for a reservation, `Common.Conflict` for the other two).
+- The lifetime, the schedule and the batch size of the job are in `StockOptions` (section `Stock`). One run reads the
+  expired orders in batches until none is left, and each order has a transaction of its own, so one can be skipped.
+- Every transaction changes the stock items in the ProductId order of .NET. SQL Server sorts a `uniqueidentifier` in another
+  order, so the repository sorts its lists itself. With the two orders mixed, orders and payments of the same two products
+  blocked each other, and SQL Server ended them as deadlock victims (found by the tests of Milestone 12, part B).
 - The 15-minute cut-off uses the server clock, so a daylight-saving change can release reservations
   an hour early or late (accepted in ADR-0004).
 - Race to watch: a payment can arrive just as the job marks the movement Failed. It is handled by

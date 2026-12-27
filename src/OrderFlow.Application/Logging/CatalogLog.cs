@@ -77,4 +77,7 @@ internal static partial class CatalogLog
 
     [LoggerMessage(EventId = LogEventRanges.Catalog + 24, Level = LogLevel.Information, Message = "Reservations of {OrderCount} orders released")]
     public static partial void ExpiredReservationsReleased(this ILogger logger, int orderCount);
+
+    [LoggerMessage(EventId = LogEventRanges.Catalog + 25, Level = LogLevel.Error, Message = "Reservation of order {OrderId} cannot be released: the order is skipped until the next run")]
+    public static partial void ReservationNotReleased(this ILogger logger, Exception exception, Guid orderId);
 }

@@ -40,6 +40,7 @@ public sealed class ExpiredReservationTests(SqlServerFixture sqlServer) : IAsync
 
         // The newer order of the same product keeps its reservation.
         Assert.Equal(OrderStatus.Confirmed, (await ReadAsync(fresh.Id)).Status);
+        Assert.Equal([StockMovementStatus.Reserved], await MovementsAsync(fresh.Id));
         Assert.Equal((5, 1), await StockAsync(first));
 
         // Again, as after a retry: nothing is released twice.
@@ -75,21 +76,19 @@ public sealed class ExpiredReservationTests(SqlServerFixture sqlServer) : IAsync
         });
     }
 
-    /// <summary>ADR-0006 also limits a job: one run takes the oldest orders, and the next run the rest.</summary>
+    /// <summary>The batch limits what is read at once, not what a run releases.</summary>
     [Fact]
-    public async Task OneRunTakesNoMoreOrdersThanTheLargestPage()
+    public async Task OneRunReleasesEveryBatch()
     {
         await _host.RegisterCustomerAsync();
         var product = await _host.CreateProductForSaleAsync(onHand: 5);
         var second = await PlaceOrderAsync(minutesAgo: 18, (product, 1));
         var first = await PlaceOrderAsync(minutesAgo: 20, (product, 1));
 
-        await using var limited = new ApplicationHost(sqlServer, userId: null, ("Paging:DefaultPageSize", "1"), ("Paging:MaxPageSize", "1"));
+        await using var limited = new ApplicationHost(sqlServer, userId: null, ("Stock:ReleaseBatchSize", "1"));
         await ReleaseAsync(limited);
-        Assert.Equal((OrderStatus.Cancelled, OrderStatus.Confirmed), ((await ReadAsync(first.Id)).Status, (await ReadAsync(second.Id)).Status));
 
-        await ReleaseAsync(limited);
-        Assert.Equal(OrderStatus.Cancelled, (await ReadAsync(second.Id)).Status);
+        Assert.Equal((OrderStatus.Cancelled, OrderStatus.Cancelled), ((await ReadAsync(first.Id)).Status, (await ReadAsync(second.Id)).Status));
         Assert.Equal((5, 0), await StockAsync(product));
     }
 

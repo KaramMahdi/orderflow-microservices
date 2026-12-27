@@ -50,15 +50,24 @@ internal class InMemoryRepository<TEntity>(List<TEntity> items) : IRepository<TE
     }
 }
 
-/// <summary>A stock item repository over a list.</summary>
+/// <summary>A stock item repository over a list. The stock items hold their changes already, so it only answers.</summary>
 /// <param name="stockItems">The stored stock items.</param>
 internal sealed class InMemoryStockItemRepository(List<StockItem> stockItems) : InMemoryRepository<StockItem>(stockItems), IStockItemRepository
 {
+    /// <summary>False when another transaction changed the rows after they were read.</summary>
+    public bool AcceptsChanges { get; set; } = true;
+
     public Task<List<StockItem>> ListByProductsAsync(IReadOnlyCollection<Guid> productIds, Guid orderId, CancellationToken cancellationToken = default) =>
         Task.FromResult(Items.Where(item => productIds.Contains(item.ProductId)).OrderBy(item => item.ProductId).ToList());
 
     public Task<List<StockItem>> ListByOrderAsync(Guid orderId, CancellationToken cancellationToken = default) =>
         Task.FromResult(Items.Where(item => item.Movements.Any(movement => movement.OrderId == orderId)).OrderBy(item => item.ProductId).ToList());
+
+    public Task<bool> TryReserveAsync(Guid stockItemId, StockMovement movement, CancellationToken cancellationToken = default) => Task.FromResult(AcceptsChanges);
+
+    public Task<bool> TryCompleteAsync(Guid stockItemId, StockMovement movement, CancellationToken cancellationToken = default) => Task.FromResult(AcceptsChanges);
+
+    public Task<bool> TryReleaseAsync(Guid stockItemId, StockMovement movement, CancellationToken cancellationToken = default) => Task.FromResult(AcceptsChanges);
 }
 
 /// <summary>Assertions for <see cref="ErrorException"/>.</summary>

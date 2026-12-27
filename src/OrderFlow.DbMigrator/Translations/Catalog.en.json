@@ -8,7 +8,7 @@
   "QuantityNegative": "The quantity {0} must not be negative.",
   "QuantityNotPositive": "The quantity {0} must be greater than zero.",
   "OnHandBelowReserved": "The quantity on hand ({0}) must not be less than the reserved quantity ({1}).",
-  "InsufficientStock": "There is not enough stock of the product {0}. Available: {1}, requested: {2}.",
+  "OutOfStock": "There is not enough stock of the product {0}. Requested: {1}.",
   "ReservationAlreadyExists": "The product {0} is already reserved for the order {1}.",
   "ReservationNotFound": "The product {0} has no reservation for the order {1}.",
   "ReservationReleased": "The reservation of the product {0} for the order {1} was already released.",

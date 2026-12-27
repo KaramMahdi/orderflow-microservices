@@ -10,7 +10,7 @@ namespace OrderFlow.EntityFrameworkCore.Auditing;
 /// <summary>
 /// Fills the six audit columns on every save and turns every delete into a soft delete (golden rule 19,
 /// ADR-0005, ADR-0016). The time is the server local time (ADR-0004); the user is null when there is
-/// none (a job, a seed). ExecuteUpdate does not pass through here and sets the columns itself.
+/// none (a job, a seed). ExecuteUpdate does not pass through here: <see cref="AuditedUpdater"/> sets the columns there.
 /// </summary>
 /// <param name="requestContext">The current user.</param>
 /// <param name="timeProvider">The clock.</param>
