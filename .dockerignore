@@ -1,0 +1,16 @@
+# Keep the build context small and free of secrets.
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+**/.idea/
+**/*.user
+**/TestResults/
+**/logs/
+src/*/data/
+.git/
+.env
+.env.*
+docs/
+docker/
+test/

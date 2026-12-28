@@ -34,7 +34,7 @@ service; the other adapters stay shared either way.
 ## Decision
 
 - **R-040:** a Docker named volume, owned by a dedicated Files context (a module in Phase 1, its own
-  service from Phase 4). Other contexts call it through its HttpApi.Client and keep at most a file Guid.
+  service from Phase 5). Other contexts call it through its HttpApi.Client and keep at most a file Guid.
 - **R-041:** the `FileRecord` holds `ModuleName`, `EntityName` and `EntityId`. The unique name is a
   Guid per upload (the FileRecord's own Id) plus an extension taken from the validated content type,
   never from the user's file name. Folders by module and date:
@@ -44,7 +44,17 @@ service; the other adapters stay shared either way.
   belongs to. Files asks the owning service through `IFileOwnerAccessChecker` (declared in
   Domain.Shared.Layer, implemented by each owning service). If the owning service cannot answer,
   access is denied. In Phase 1 the check is a direct call to the owning module.
-- **R-062:** `IFileStorage` stays in Shared.Infrastructure.
+- **R-062:** the `IFileStorage` implementation stays in Shared.Infrastructure. The interface is
+  declared in Domain.Shared.Layer with the other abstractions (ADR-0017). Wording clarified by Karam,
+  2026-11-26.
+- **Upload** (Karam, 2026-12-27): only an Admin or a Manager uploads (policy `Files.Upload`), and only for a record that
+  exists.
+- **Download without signing in** (Karam, 2026-12-27): the record decides. Everyone can read a product, so everyone can
+  open its files. The file of an order needs the customer of the order, or the staff.
+- **Administration** (Karam, 2026-12-27): an Admin or a Manager reads the file records, whatever their status (policy
+  `Files.Read`): the files of one business record, or one file by its id.
+- **Product image** (Karam, 2026-12-27): an Admin or a Manager sets it (policy `Products.Manage`). The file is an Active image
+  that was uploaded for the same product. The product keeps only its id, and the old image stays on disk.
 
 ## Consequences
 
@@ -54,9 +64,13 @@ service; the other adapters stay shared either way.
   `byte[]` or `MemoryStream` for a whole file. SHA-256 is computed while streaming.
 - Files are served through the API with authorization checks, `nosniff` and attachment downloads,
   never from a public static folder.
+- A download that is not allowed answers 401 without a token and 403 with one. A file that is not Active answers 404, for an
+  Admin too.
+- Catalog and Orders have an `IFileOwnerAccessChecker`. A module without one cannot answer: nobody uploads a file for it,
+  and only an Admin could open one.
 - Logs carry file ids, sizes and durations, never content or file names.
 - A model test forbids `VARBINARY(MAX)` and unbounded `byte[]` on entities.
-- Tests: the access rule (Admin, owner, another customer), across services from Phase 4.
+- Tests: the access rule (Admin, owner, another customer), across services from Phase 5.
 
 ## Revisit when
 

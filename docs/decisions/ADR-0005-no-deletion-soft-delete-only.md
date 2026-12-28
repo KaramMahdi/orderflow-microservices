@@ -40,7 +40,8 @@ Option chosen: **nothing is deleted for now. Soft delete only.**
 - The database and the files disk only grow. The volume size and the backups (R-044, open) must
   plan for it.
 - Unique indexes are filtered on `DeletedAt IS NULL`, so a deleted value (for example a SKU) can be
-  reused.
+  reused. Exception (decided by Karam, 2026-12-23): `StockItems.ProductId`, `Orders.OrderNumber`,
+  `Payments.ProviderReference` and `FileRecords.StorageName` are unique across deleted rows too.
 - The audit columns show who and when, last time only. They are not a full history.
 - Tests: the soft-delete integration test (a delete sets the columns and the row is hidden), and a test
   that the reservation helper sets the audit columns.

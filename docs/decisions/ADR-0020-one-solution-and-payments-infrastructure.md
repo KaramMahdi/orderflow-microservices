@@ -10,7 +10,7 @@ Risks: R-054, R-060
 
 ## Context
 
-From Phase 4 each service has its own set of projects. It must be decided whether they live in one
+From Phase 5 each service has its own set of projects. It must be decided whether they live in one
 solution or several (R-054), and where an adapter that belongs to one service lives, for example the
 payment provider (R-060).
 

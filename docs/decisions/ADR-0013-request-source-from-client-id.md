@@ -33,14 +33,19 @@ Option chosen: **A. Anonymous calls are Unknown.**
 
 ## Consequences
 
+- Since 2026-12-25 Keycloak is the Identity of this decision (ADR-0025): it puts the client id in the token and
+  rejects unknown clients on its login page.
 - A middleware fills a per-request `IRequestContext` (CorrelationId, UserId, Source, ClientVersion,
   Language). Application Services read it through the interface; the Domain never sees it and gets
   the source as a plain value.
+- `CorrelationId` is a string, not a Guid (decided by Karam, 2026-11-25), so any `X-Correlation-ID`
+  header value a client sends is accepted. This is an accepted exception to golden rule 13: it is a
+  tracing value, not the identifier of a record.
 - The source flows into every log line, orders, audit rows, integration events and Hangfire jobs.
 - Calls made from Swagger carry a token issued for the Api client, so they are recorded as Api.
 - The source is never used for authorization or pricing unless it comes from the token.
 - Tests: a token per client id gives the right source; an anonymous call is Unknown; an unknown
-  client id is rejected at login; a missing `client_id` claim is tested in Phase 6.
+  client id is rejected at login; a missing `client_id` claim is tested in Phase 7.
 
 ## Revisit when
 

@@ -3,13 +3,35 @@
 Instructions for AI tools working in this repository. Read this file first, every session. Detail lives
 in `docs/`; this file links to it instead of copying it.
 
+## Project state
+
+[docs/project-state.md](docs/project-state.md) is the open book of the project: the working branch, the base
+branch, the last finished milestone, the next step and the questions waiting for Karam. Its content is
+imported here:
+
+@docs/project-state.md
+
+- **Start of a session:** if the content is not shown above, read the file before anything else. Compare its
+  branches with `git status` and `git log`. If they differ, Git is right: correct the file and tell Karam.
+- **When Karam asks where we are** (for example "وين كنا؟", "أين كنت؟", "ما آخر ما وصلنا إليه؟", "ما المرحلة؟"):
+  read the file again, check it with `git status` and `git log`, then answer at once in Arabic, without asking
+  back. Say, in this order: the phase and the current milestone, the last thing finished, what is in progress
+  or not committed, the working branch and its base branch, the next step, and what waits for Karam.
+- **During the work:** update the file in the same turn as the change, not at the end of the session. Update it
+  when a branch, commit, push or pull request changes, when a step or milestone starts or finishes, when Karam
+  decides something, when a question or a gap appears or closes, and after a full build and test run.
+- Write only what is verified. Keep it short: replace old text, and keep 15 lines in the log.
+- Never put secrets in it. A decision still needs its ADR; this file only points to it.
+- It is committed with the work it describes, not in commits of its own.
+
 ## Project summary and current phase
 
 OrderFlow is an order-management reference system built with full DDD on .NET 10, SQL Server and
 Docker, delivered phase by phase (see [README.md](README.md)).
 
-- **Current phase: 0 (foundation).** Architecture documents and this file only. No source code.
-- **Next phase: 1 (modular monolith).** Not started. It starts only when Karam says so.
+- **Current phase: 1 (modular monolith).** Started by Karam. Branch `phase-1-modular-monolith`.
+  Phase 0 (foundation: architecture documents and this file) is done.
+- **Next phase: 2 (Vue.js frontend).** Not started. It starts only when Karam says so.
 - Bounded contexts: Orders, Catalog, Customers, Payments, Notifications, Identity, Files
   ([context map](docs/context-map.md), [glossary](docs/glossary.md)).
 
@@ -46,16 +68,17 @@ Common projects:
 
 | Project | Holds |
 |---------|-------|
-| `Domain.Shared.Layer` | Base types (Entity with audit columns, AggregateRoot, ValueObject), abstractions (repositories, unit of work, IAsyncQueryableExecuter, IRequestContext, IFileStorage, ICacheService, IMessagePublisher, IFileOwnerAccessChecker), shared DTOs, integration events, constants, ErrorCode, ErrorDto, ErrorException, MessageKey |
+| `Domain.Shared.Layer` | Base types (Entity with audit columns, AggregateRoot, ValueObject), abstractions (repositories, unit of work, IAsyncQueryableExecuter, IRequestContext, IFileStorage, IFileScanner, ICacheService, IMessagePublisher, IFileOwnerAccessChecker), shared DTOs, integration events, constants, ErrorCode, ErrorDto, ErrorException, MessageKey |
 | `Shared.AspNetCore` | Shared middleware for every host: error handling, CorrelationId, request context, language |
-| `Shared.Infrastructure` | Redis, RabbitMQ and file storage adapters, written once |
+| `Shared.Infrastructure` | Redis, RabbitMQ, file storage and virus scanner adapters, written once |
 
 Per context, the same set: `.Domain.Shared`, `.Domain`, `.Application.Contracts`, `.Application`,
 `.EntityFrameworkCore`, `.HttpApi`, `.HttpApi.Client`, `.HttpApi.Host`, `.DbMigrator`.
 
 - Phase 1 uses the prefix `OrderFlow.*` for one set, with the contexts as modules (folders).
-- Phase 4 splits it into Identity, Catalog, Orders, Payments, Notifications and Files, plus `Gateway`.
-- Payments also has `Payments.Infrastructure` (the payment provider adapter).
+- Phase 5 splits it into Identity, Catalog, Orders, Payments, Notifications and Files, plus `Gateway`.
+- Payments also has `Payments.Infrastructure` (the payment provider adapter), and Identity has
+  `Identity.Infrastructure` (the Keycloak Admin API adapter, ADR-0025).
 - `OrderFlow.Domain.Shared` (per context) is not `Domain.Shared.Layer` (common). Do not mix them.
 
 Project reference rules (checked by architecture tests):
@@ -72,7 +95,8 @@ Enforced by [.editorconfig](.editorconfig) where possible.
 
 - File-scoped namespaces. Nullable reference types enabled (set in `Directory.Build.props`, Phase 1).
 - PascalCase for types, methods and properties. camelCase for locals and parameters.
-  `_camelCase` for private fields. `I` prefix for interfaces. `Async` suffix for async methods.
+  `_camelCase` for private fields, except `private static readonly` fields, which are PascalCase like
+  constants. `I` prefix for interfaces. `Async` suffix for async methods.
 - Suffixes: `AppService` (Application Service), `Manager` (Domain Manager), `Repository`,
   `Dto`, `IntegrationEvent`, `Options` (configuration classes, each with a `SectionName` constant).
 - Constants classes instead of literals: `MessageKeys`, `Modules`, `IndexNames`, `RateLimitPolicies`,
@@ -104,7 +128,7 @@ All Accepted, decided by Karam. Full register: [docs/risks.md](docs/risks.md).
 - [ADR-0011](docs/decisions/ADR-0011-file-storage-naming-and-access.md): files on a volume, Files service, Guid names, module/date folders, owner access check (R-040, R-041, R-061, R-062).
 - [ADR-0012](docs/decisions/ADR-0012-upload-safety-and-consistency.md): size limit, signature allow-list, ClamAV; Pending, then Active (R-042, R-043).
 - [ADR-0013](docs/decisions/ADR-0013-request-source-from-client-id.md): request source from the client_id claim; anonymous is Unknown (R-045).
-- [ADR-0014](docs/decisions/ADR-0014-product-search-like-prefix.md): product search with LIKE 'abc%' and an index (R-046).
+- [ADR-0014](docs/decisions/ADR-0014-product-search-like-prefix.md): product search with LIKE 'abc%' on an indexed NormalizedName column (R-046).
 - [ADR-0015](docs/decisions/ADR-0015-swagger-in-every-environment.md): Swagger in every environment; built-in OpenAPI document with Swagger UI (R-048).
 - [ADR-0016](docs/decisions/ADR-0016-nullable-audit-columns.md): all six audit columns nullable (R-049).
 - [ADR-0017](docs/decisions/ADR-0017-shared-projects.md): Shared.Infrastructure and Shared.AspNetCore (R-051, R-055).
@@ -113,14 +137,24 @@ All Accepted, decided by Karam. Full register: [docs/risks.md](docs/risks.md).
 - [ADR-0020](docs/decisions/ADR-0020-one-solution-and-payments-infrastructure.md): one big solution; Payments.Infrastructure (R-054, R-060).
 - [ADR-0021](docs/decisions/ADR-0021-errors-translations-and-errordto.md): Translations table per service; ErrorDto code + message; memory or empty fallback (R-056, R-057, R-058).
 - [ADR-0022](docs/decisions/ADR-0022-naming-and-solution-layout.md): Domain.Shared.Layer and the DealerOperations-style split; no Hangfire project.
-- [ADR-0023](docs/decisions/ADR-0023-phase-order.md): security (6) and performance (7) tests before the Vue.js frontend (8).
+- [ADR-0023](docs/decisions/ADR-0023-phase-order.md): superseded by ADR-0033.
+- [ADR-0024](docs/decisions/ADR-0024-order-number-format.md): order number `ORD-2026-000123`: the year and a six-digit number that starts again every year.
+- [ADR-0025](docs/decisions/ADR-0025-keycloak-identity-server.md): Keycloak is the identity server from Milestone 7; Authorization Code with PKCE, a database in the existing SQL Server, registration on the Keycloak page, plus an admin endpoint for users and roles (R-021).
+- [ADR-0026](docs/decisions/ADR-0026-categories-and-active-products.md): one category per product, unique names; an inactive product cannot be ordered.
+- [ADR-0027](docs/decisions/ADR-0027-order-and-customer-rules.md): items only when the order is placed, no maximum; nobody cancels by hand; one customer per user.
+- [ADR-0028](docs/decisions/ADR-0028-own-input-validators.md): input validators are our own classes, without a package.
+- [ADR-0029](docs/decisions/ADR-0029-sql-login-of-the-application.md): the application has its own SQL login, not `sa`.
+- [ADR-0030](docs/decisions/ADR-0030-log-files-of-the-host.md): the host keeps 31 log files of at most 100 MB (R-022 stays Open).
+- [ADR-0031](docs/decisions/ADR-0031-test-tools-and-minimal-ci.md): xUnit v3, ArchUnitNET and a minimal CI; the one-million-Guid test on demand.
+- [ADR-0032](docs/decisions/ADR-0032-choices-made-while-building-phase-1.md): the choices made while building Phase 1 (Q-01 to Q-24), for example the fallback policy, the restart policy and the values.
+- [ADR-0033](docs/decisions/ADR-0033-vue-frontend-is-phase-2.md): the Vue.js frontend is Phase 2, with five screens; every later phase moves back by one.
 
-Open points inside decided ADRs are listed at the end of [docs/risks.md](docs/risks.md).
+Open points are at the end of [docs/risks.md](docs/risks.md).
 
 ## Workflow
 
-Phases: 1 modular monolith, 2 Redis, 3 RabbitMQ, 4 services, 5 production and Seq, 6 security tests,
-7 performance tests, 8 Vue.js frontend (later).
+Phases (ADR-0033): 1 modular monolith, 2 Vue.js frontend, 3 Redis, 4 RabbitMQ, 5 services, 6 production and Seq,
+7 security tests, 8 performance tests. From Phase 3 on, a phase also builds the frontend changes that it needs.
 
 The loop for every phase:
 
@@ -130,7 +164,7 @@ The loop for every phase:
 4. **Document:** the phase README, the ADRs, `docs/indexes.md`, the glossary, the context map.
 5. **Prove it:** clone the branch into a new folder and follow the README literally. Fix every failing step.
 6. **Merge:** one Pull Request, reviewed against the checklist, squashed into `main`.
-7. **Tag:** `v1-monolith`, `v2-redis`, `v3-rabbitmq`, `v4-services`, `v5-production`, `v6-security`, `v7-performance`.
+7. **Tag:** `v1-monolith`, `v2-frontend`, `v3-redis`, `v4-rabbitmq`, `v5-services`, `v6-production`, `v7-security`, `v8-performance`.
 
 README per phase: each phase branch has its own root README (what the phase adds, architecture
 diagram in Mermaid, how to run it, URLs, test users from `.env`, Swagger steps, links to the phase's
@@ -156,6 +190,36 @@ Pull Request checklist:
 - Reply to Karam in Arabic. Write every file in the repository in English.
 - Push, add remotes, create branches or create tags only when Karam asks. Never force push.
 
+## Session rules
+
+These rules apply to every working session. "Me" and "my" mean Karam.
+
+- Reply to me in Arabic. Write every file in English.
+- Do only the current prompt. Do not add features outside the plan.
+- Never decide an open risk yourself. If something is Open or not covered by AGENTS.md, docs/risks.md or the ADRs, stop and ask me.
+- If AGENTS.md, the ADRs and the PDFs disagree, list the disagreement and ask me.
+- Do not guess package versions or library APIs. Check the current documentation. If you cannot check, say so and leave a TODO.
+- Keep every golden rule. Nothing hard-coded: Options, constants, enums.
+- Write the tests together with the code of each milestone.
+- NuGet versions only in Directory.Packages.props.
+- Small commits with clear messages. Never push. Never force push.
+- Finish with the real output of dotnet build, dotnet test, and docker compose up --build when it applies. No summaries of output.
+- Every prompt ends with a report in Arabic: what you built, what you did not do, every deviation from the plan, every assumption, and what you need from me. Then stop.
+- A prompts (Build) stop for my review and do not commit. B prompts (Prove) end with a commit.
+- Phase branch: phase-1-modular-monolith (the working branch is in docs/project-state.md). Plan: docs/orderflow-phases-plan.pdf. Reference: docs/docker-learning-project-plan.pdf (read only the section you need).
+
 ## Commands
 
-To be filled in Phase 1 (build, test, run with Docker Compose, add a migration).
+Run them in the folder of the repository. More, such as one test class or a log: [docs/commands.md](docs/commands.md).
+
+| What | Command |
+|------|---------|
+| Build | `dotnet build OrderFlow.sln --configuration Release` |
+| Test (Docker must run) | `dotnet test --solution OrderFlow.sln --configuration Release` |
+| Test one project | `dotnet test --project test/OrderFlow.Domain.Tests --configuration Release` |
+| Run | `docker compose up --build --detach --wait` |
+| Stop, keep the data | `docker compose down` |
+| Install the EF tool | `dotnet tool install dotnet-ef --version 10.0.16 --tool-path <folder>` |
+| Add a migration | `<folder>/dotnet-ef migrations add <Name> --project src/OrderFlow.EntityFrameworkCore --startup-project src/OrderFlow.EntityFrameworkCore` |
+
+Never run `docker compose down --volumes` without asking Karam: it deletes the data.

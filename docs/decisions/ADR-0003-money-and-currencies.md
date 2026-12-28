@@ -39,8 +39,21 @@ Why: exact arithmetic, and no exchange-rate data to maintain.
 - A product without a price in the order's currency cannot be added to that order.
 - Totals are summed in one currency only, which keeps the Order invariant simple
   ("all items in the order's one currency").
-- **Not decided here:** the exact precision and scale of the money columns. They are set and
-  recorded in Phase 1.
+- **Precision and scale (decided by Karam, 2026-11-25):** every money amount column is
+  `decimal(18,2)`: 18 digits in total, 2 of them after the decimal point.
+- **More than 2 decimal places (decided by Karam, 2026-11-27): rejected, never rounded.**
+  `Money.Create` throws an `ErrorException` with `ErrorCode.ValidationFailed` and
+  `Common.MoneyAmountTooPrecise`.
+- **Currencies with 3 minor units (decided by Karam, 2026-11-27): not supported for now.** Every
+  currency uses 2 decimal places, matching `decimal(18,2)`. Supporting KWD, BHD, JOD or OMR needs a new
+  decision (a wider scale or a scale per currency).
+- **Currency code (decided by Karam, 2026-11-27): format only.** The domain accepts three letters
+  (ISO 4217) and stores them in upper case. A list of allowed currencies, if one is needed, is checked
+  in the Application layer from Options, not in the domain.
+- **Storage (decided by Karam, 2026-12-23): plain columns in the entity.** The entity stores the amount
+  and the currency as simple properties (`TotalAmount` and `Currency` on an Order) and builds the `Money`
+  property from them. EF Core 10 cannot put a member of a value object in an index, and four indexes
+  need the amount or the currency. Queries filter and project on the stored properties.
 - Tests: domain unit tests for `Money` (equality, arithmetic, currency mismatch) and for the Order
   currency invariant.
 

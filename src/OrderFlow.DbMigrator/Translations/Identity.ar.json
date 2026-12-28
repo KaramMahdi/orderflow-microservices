@@ -1,0 +1,5 @@
+{
+  "UserNotFound": "المستخدم {0} غير موجود.",
+  "RoleNotAssignable": "لا يمكن إسناد الدور '{0}' أو إزالته.",
+  "OwnAdminAccessIsKept": "لا يمكنك تعطيل حسابك أو إزالة دور Admin عن نفسك."
+}
