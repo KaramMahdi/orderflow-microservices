@@ -37,7 +37,7 @@ Legend: **Command** (an intent, blue sticky), **Event** (a fact in the past tens
 | 10 | Hangfire job, every 5 minutes | Mark expired reservations Failed (older than 15 minutes), then cancel their orders | StockItem, Order | StockReleased, OrderCancelled | Catalog, Orders |
 | 11 | Policy: when a payment arrives after the reservation expired (the order is already Cancelled) | Refund payment (simulated in Phase 1). The order stays Cancelled | Payment | PaymentRefunded | Payments |
 | 12 | Policy: when an order or payment event happens | Send notification | Notification | NotificationSent or NotificationFailed | Notifications |
-| 13 | Hangfire job (Phase 3) | Generate invoice PDF | FileRecord | FileStored | Orders, Files |
+| 13 | Hangfire job (Phase 4) | Generate invoice PDF | FileRecord | FileStored | Orders, Files |
 
 ## Timeline: supporting flows
 
@@ -51,7 +51,7 @@ Legend: **Command** (an intent, blue sticky), **Event** (a fact in the past tens
 | Hangfire job | Mark stale Pending files Failed | FileRecord | *(no event listed yet)* | Files |
 | Policy: when a notification failed and attempts remain | Retry notification | Notification | NotificationSent or NotificationFailed | Notifications |
 
-## Integration events (Phase 3, contracts in Domain.Shared.Layer)
+## Integration events (Phase 4, contracts in Domain.Shared.Layer)
 
 | Integration event | Published by | Consumed by |
 |-------------------|-------------|-------------|
@@ -75,13 +75,13 @@ Catalog also publishes product changes so Orders can keep its product snapshot (
 
 - **H1. Resolved (ADR-0001):** Placed, then Confirmed when the stock is reserved, then Paid or
   Cancelled. A failed payment does not cancel the order; an expired reservation cancels it; Cancelled
-  is final and is never reopened. (Phase 4: a Placed order that Catalog cannot reserve is decided
+  is final and is never reopened. (Phase 5: a Placed order that Catalog cannot reserve is decided
   with R-016.)
 - **H2. Resolved (ADR-0001):** a payment that arrives after the reservation expired is always
   refunded. The order stays Cancelled. The refund event is `PaymentRefunded` (decided by Karam,
   2026-11-27).
-- **H3.** The cart: does it exist in Phase 1, and which context owns it?
-- **H4.** Customers: its own service in Phase 4, or inside Orders? (Partly resolved: the Customer keeps
+- **H3.** The cart: which context owns it? Phase 1 is built without one. Needed for Phase 3, which caches it (R-010).
+- **H4.** Customers: its own service in Phase 5, or inside Orders? (Partly resolved: the Customer keeps
   the Identity user id, one customer per user, decided by Karam on 2026-11-27. The user
   creates the Customer through our API after the first login, ADR-0025.)
 - **H5.** Naming: the domain event is `OrderPlaced` but the integration event is `OrderCreated`.

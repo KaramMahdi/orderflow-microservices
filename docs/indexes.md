@@ -59,9 +59,9 @@ constants class is in `OrderFlow.Domain.Shared`. The words of the last column:
 | 18 | OrderItems | ProductId | Foreign key | - | Sales per product | - | Conditional: dropped, see note M |
 | 19 | Payments | OrderId, Status | Nonclustered | Amount, Currency, DeletedAt | Payments of an order | `IndexNames.Payments.ByOrderStatus` | Confirmed |
 | 20 | Payments | ProviderReference | Unique, filtered: not null | - | Provider callbacks, duplicate protection | `IndexNames.Payments.UniqueProviderReference` | Confirmed, uniqueness |
-| 21 | Notifications | RecipientId, CreationTime DESC | Nonclustered | Status, DeletedAt | A user's notifications | `IndexNames.Notifications.ByRecipientCreated` | Proposed: its query has no endpoint until Phase 3, see note M |
-| 22 | Notifications | NextAttemptAt | Filtered: Status = Pending | - | Selecting notifications to retry | `IndexNames.Notifications.PendingByNextAttempt` | Proposed: no query until Phase 3, see note M |
-| 23 | OutboxMessages | CreationTime | Filtered: ProcessedAt is null | - | Publisher reads unprocessed messages in order | Phase 3 | Conditional on R-012 |
+| 21 | Notifications | RecipientId, CreationTime DESC | Nonclustered | Status, DeletedAt | A user's notifications | `IndexNames.Notifications.ByRecipientCreated` | Proposed: its query has no endpoint until Phase 4, see note M |
+| 22 | Notifications | NextAttemptAt | Filtered: Status = Pending | - | Selecting notifications to retry | `IndexNames.Notifications.PendingByNextAttempt` | Proposed: no query until Phase 4, see note M |
+| 23 | OutboxMessages | CreationTime | Filtered: ProcessedAt is null | - | Publisher reads unprocessed messages in order | Phase 4 | Conditional on R-012 |
 | 24 | FileRecords | ModuleName, EntityName, EntityId | Nonclustered, filtered: not deleted | StorageName, ContentType, SizeBytes, Status, DeletedAt | Files of a business record | `IndexNames.FileRecords.ByOwner` | Confirmed |
 | 25 | FileRecords | StorageName | Unique | - | The unique name on disk is never duplicated | `IndexNames.FileRecords.UniqueStorageName` | Confirmed, uniqueness |
 | 26 | FileRecords | Status, CreationTime | Filtered: Status = Pending | - | The cleanup job finds stale Pending records | `IndexNames.FileRecords.PendingByCreationTime` | Confirmed |
@@ -123,4 +123,4 @@ uniqueness, filter and INCLUDE. Change the row and the configuration class toget
   - With 51 categories, the check of a unique name reads the table. The list of the categories uses row 33.
 - **M. Rows without a reader (decided by Karam, 2026-12-28, ADR-0032).** Rows 10 and 18 were dropped with the migration
   `DropUnusedIndexes`: no query read them, every order wrote both, and with the data of note L they took 25.5 MB and 20.4 MB. The
-  query that needs one brings it back. Rows 21 and 22 stay: they belong to Notifications, which nothing fills before Phase 3.
+  query that needs one brings it back. Rows 21 and 22 stay: they belong to Notifications, which nothing fills before Phase 4.

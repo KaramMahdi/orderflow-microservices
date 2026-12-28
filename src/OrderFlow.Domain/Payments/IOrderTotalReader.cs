@@ -5,7 +5,7 @@ namespace OrderFlow.Domain.Payments;
 /// <summary>
 /// Reads the total of an order for Payments, so a payment amount always equals the order total
 /// (decided by Karam, 2026-11-28). Payments never loads the Order aggregate. In Phase 1 the Orders
-/// module implements it in process; from Phase 4 the source is revisited with R-016 and R-017.
+/// module implements it in process; from Phase 5 the source is revisited with R-016 and R-017.
 /// </summary>
 public interface IOrderTotalReader
 {

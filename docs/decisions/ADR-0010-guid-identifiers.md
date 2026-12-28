@@ -42,9 +42,14 @@ in the domain.
   the real fragmentation must be measured, not assumed.
 - Test: a one-million-row test with `CreateVersion7` on a real SQL Server container verifies the
   insert behavior and fragmentation.
+- **The measured fragmentation is accepted (decided by Karam, 2026-12-27).** With one million rows the clustered index of
+  version 7 is as fragmented as that of a random Guid (both about 99.3 %, pages 66.6 % full), and the inserts take about the
+  same time: see [golden-rule-tests.md](../golden-rule-tests.md). The decision stays as it is. The maintenance of the
+  indexes is R-047, which is still Open.
 - Without typed ids, the compiler does not stop an `OrderId` being passed where a `ProductId` is
   expected. Parameter names and tests must cover it.
 
 ## Revisit when
 
-The one-million-row test shows unacceptable fragmentation (then reconsider option B or D of R-038).
+The fragmentation costs too much in real use, for example in the performance tests of Phase 8 (then reconsider option B or D of
+R-038).

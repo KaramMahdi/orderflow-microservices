@@ -68,5 +68,5 @@ R-058 (fallback when a message cannot be loaded): embedded minimal messages in t
 
 ## Revisit when
 
-Phase 2 (Redis caching of translations, R-059 open), or clients need to tell two errors with the same
+Phase 3 (Redis caching of translations, R-059 open), or clients need to tell two errors with the same
 code apart.

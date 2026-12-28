@@ -50,12 +50,12 @@ Tooling (decided by Karam on 2026-11-24): **the built-in OpenAPI document with S
   Bearer and has the type OAuth2, with the Authorization Code flow and PKCE.
 - Built with (checked on 2026-12-25): `Microsoft.AspNetCore.OpenApi` 10.0.16, which writes OpenAPI 3.1, and
   `Swashbuckle.AspNetCore.SwaggerUI` 11.0.1.
-- From Phase 4 each service publishes its own OpenAPI document, and the gateway shows one Swagger
+- From Phase 5 each service publishes its own OpenAPI document, and the gateway shows one Swagger
   page listing them all.
-- Phase 6 re-confirms this decision with evidence (R-066).
+- Phase 7 re-confirms this decision with evidence (R-066).
 - The built-in generator follows Microsoft's direction for .NET 9 and 10 and supports OpenAPI 3.1.
   It has fewer examples than Swashbuckle, and its customization uses transformers, not filters.
 
 ## Revisit when
 
-Phase 6 security findings show the exposure is not acceptable.
+Phase 7 security findings show the exposure is not acceptable.

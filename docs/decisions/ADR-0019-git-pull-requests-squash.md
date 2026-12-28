@@ -28,13 +28,20 @@ Option chosen: **B with squash, through Pull Requests.**
   is merged, and its own root README.
 - Each phase reaches `main` through one Pull Request, squashed into one commit.
 - A phase is finished in this order: the README is written and tested from a clean clone, the Pull
-  Request is merged, then the tag is created (`v1-monolith`, `v2-redis`, `v3-rabbitmq`,
-  `v4-services`, `v5-production`, `v6-security`, `v7-performance`).
+  Request is merged, then the tag is created (`v1-monolith`, `v2-frontend`, `v3-redis`,
+  `v4-rabbitmq`, `v5-services`, `v6-production`, `v7-security`, `v8-performance`).
 
 ## Consequences
 
 - `main`'s README always describes the latest merged phase. Earlier READMEs stay in the tags.
 - The history of `main` has one commit per phase. The detailed history lives in the Pull Requests.
+- **Milestones inside a phase (decided by Karam, 2026-11-27):** each milestone has its own branch
+  (`phase-1-modular-monolith-Milestone5`) from the branch of the phase, and reaches it through a squashed Pull Request.
+  Only the finished phase goes to `main`.
+- **GitHub (decided by Karam, 2026-12-28):** the check "Build and test" must be green before a merge into `main` or into the branch of
+  a phase, and a merged branch is deleted. Its commits stay readable in its Pull Request. The ruleset is
+  called "Require CI". It has no exception, so a direct push of a commit without a green check is refused too. A new phase adds its
+  branch to it.
 - Pull Request checklist: the golden rules hold, the tests are green, the README was tested from a
   clean clone, the ADRs of the phase are updated (see AGENTS.md).
 

@@ -1,7 +1,6 @@
 # Glossary (ubiquitous language)
 
-**Status: first draft (Phase 0), aligned with the domain model in Phase 1 (Milestone 3).** Refined
-after the event storming answers and during Phase 1.
+**Status: aligned with the code of Phase 1 (Milestone 17).** Refined again in every phase.
 
 Rules:
 
@@ -30,9 +29,13 @@ Rules:
 | ErrorDto | What the client receives on error: a code and a message. |
 | MessageKey | The module, name and optional list that identify a text in the Translations table. |
 | Translation | One text in one language (ar or en) for one message key. |
-| Message provider | `IMessageProvider`: reads the text of a message key. In Phase 1 from the Translations table, in Phase 2 through Redis. |
-| Integration event | A message sent between contexts (through RabbitMQ from Phase 3). Its contract lives in Domain.Shared.Layer. |
-| Domain event | Something that happened inside an aggregate, raised by the aggregate and dispatched after a successful save. |
+| Unit of work | `IUnitOfWork`: the only one that saves. It also runs several steps in one transaction. |
+| Application service | A use case of one context (`...AppService`), called by a controller or a job. It loads, calls the domain, saves and maps to a DTO. |
+| Input validator | `IInputValidator<T>`: checks one input DTO and throws at the first rule that fails (ADR-0028). |
+| Background job | A class with one call to an application service, run by Hangfire on a schedule (ADR-0008). |
+| Message provider | `IMessageProvider`: reads the text of a message key. In Phase 1 from the Translations table, in Phase 3 through Redis. |
+| Integration event | A message sent between contexts (through RabbitMQ from Phase 4). Its contract lives in Domain.Shared.Layer. |
+| Domain event | Something that happened inside an aggregate, raised by the aggregate. In Phase 1 the aggregates raise them and the unit tests check them, but nothing dispatches them: one use case calls the next one directly. |
 
 ## Orders (core)
 
@@ -49,7 +52,7 @@ Rules:
 | Placed at | When the order was placed (`PlacedAt`), shown to the customer. It is the creation time of the order; the customer sees no audit column (decided by Karam, 2026-12-24). |
 | Total | The sum of the order items, in the order's currency. |
 | Address | The delivery address of an order (value object). |
-| Product snapshot | Orders' own small read model of a product (name, price at order time), updated from Catalog events. Not the Catalog Product. |
+| Product snapshot | *(from Phase 5)* Orders' own small read model of a product (name, price at order time), updated from Catalog events. In Phase 1 the use case reads the price from Catalog and the order item keeps it as its unit price. |
 | Source | The request source stored on the order. |
 | Cancel | Ending an order before it is completed. Decided (ADR-0001): an expired reservation cancels the order; a failed payment does not. Cancelled is final: never reopened. Nobody cancels by hand for now (decided by Karam, 2026-12-24). |
 | My orders | The orders of the customer of the signed-in user. The order of another customer is reported as not found. |
@@ -83,7 +86,7 @@ Rules:
 | Email | A validated email address (value object), stored in lower case. Unique among customers. |
 | Address | A customer's address (the shared Address value object). |
 | Register | Becoming a customer. The Customer keeps the Identity user id (`UserId`); one customer per user (decided by Karam, 2026-11-27). |
-| Cart | *(to confirm: Phase 2 mentions a cart, but its owner context is not decided)* |
+| Cart | *(to confirm: Phase 3 mentions a cart, but its owner context is not decided)* |
 
 ## Payments (supporting)
 
@@ -97,8 +100,9 @@ Rules:
 | Provider reference | The provider's id for a payment. Unique when present. |
 | Provider adapter | The anti-corruption layer in Payments.Infrastructure that translates the provider's model. |
 | Payment amount | Always the order total. Only `PaymentManager` starts a payment, and it reads the total through `IOrderTotalReader`; the caller never passes an amount. The amount the provider collected must equal it (decided by Karam, 2026-11-28). |
-| Order total reader | `IOrderTotalReader`: how Payments reads an order total without loading the Order. Implemented by the Orders module in Phase 1; its source is revisited in Phase 4 (R-016, R-017). |
+| Order total reader | `IOrderTotalReader`: how Payments reads an order total without loading the Order. Implemented by the Orders module in Phase 1; its source is revisited in Phase 5 (R-016, R-017). |
 | Payment status | `Pending` (1), `Completed` (2), `Failed` (3, another attempt may follow), `Refunded` (4, final). |
+| Collect | Asking the provider for the money of a payment. It happens when the payment starts, and again with every new attempt. |
 | Attempt | One try to pay (`PaymentAttempt`), inside the Payment: `Succeeded` or `Failed`. |
 | Payment completed | The money was collected. |
 | Payment failed | The money was not collected. |
@@ -109,7 +113,7 @@ Rules:
 
 | Term | Meaning |
 |------|---------|
-| Notification | A message (email or SMS style) sent to a recipient after an event. The aggregate root. |
+| Notification | A message (email or SMS style) sent to a recipient after an event. The aggregate root. In Phase 1 nothing creates one yet. |
 | Channel | How a notification is sent: `Email` (1) or `Sms` (2). |
 | Recipient | Who receives the notification: the user (`RecipientId`) and where it goes (`RecipientAddress`, an email or a phone number). |
 | Notification status | `Pending` (1), `Sent` (2), `Failed` (3). Sent and Failed are final. |
@@ -121,10 +125,11 @@ Rules:
 | Term | Meaning |
 |------|---------|
 | User | An account that can sign in. Kept in Keycloak (ADR-0025), not in our database. |
-| Role | A set of permissions: Admin, Manager, Customer (and Service for machine-to-machine calls, from Phase 4). |
+| Role | A set of permissions: Admin, Manager, Customer (and Service for machine-to-machine calls, from Phase 5). |
 | Admin | Full system control, including users and roles. |
 | Manager | Operations staff: manage products, view all orders and payments. |
 | Policy | A named authorization rule used on controllers. Names are constants. |
+| Test user | `test-admin`, `test-manager`, `test-customer`: one user for each role, from the realm file. For development only. |
 | Client | A client application (web, mobile, api). Identified by its client_id. |
 | client_id | The claim in the token that names the client app. The source of the request source. |
 | Access token | A short-lived JWT. |

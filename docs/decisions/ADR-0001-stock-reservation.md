@@ -69,7 +69,7 @@ Order lifecycle (decided by Karam on 2026-11-24):
 - The path is: Placed, then Confirmed (stock held, waiting for payment), then Paid or Cancelled.
 - In Phase 1 the reservation runs in the same transaction as placing the order, so `OrderPlaced` and
   `OrderConfirmed` happen together. If the stock is not enough, the order is not created (409).
-- From Phase 4 the reservation is asynchronous (Orders waits for Catalog's `StockReserved`), so an
+- From Phase 5 the reservation is asynchronous (Orders waits for Catalog's `StockReserved`), so an
   order can stay Placed for a while. What happens to a Placed order when Catalog has no stock is
   decided with R-016.
 - The exact status enum names and numbers are set in Phase 1, following these states.
@@ -134,6 +134,7 @@ Why: no read-then-write gap, no retries, little memory, and the model matches re
 
 - The counter is a second source of truth. A test (and optionally a periodic check) compares
   `Reserved` with the sum of the Reserved movements.
+- The repository loads only the movements that a use case needs, never all of a stock item (decided by Karam, 2026-11-28).
 - The conditional update uses `ExecuteUpdateAsync`, which skips the audit interceptor, so a helper
   sets `LastModifierId` and `LastModificationTime` there (see ADR-0005).
 - Built in Milestone 12: the stock item is read without tracking and its methods decide first; conditional statements write
@@ -175,5 +176,5 @@ Why: no read-then-write gap, no retries, little memory, and the model matches re
 
 ## Revisit when
 
-Phase 4, when the stock moves to the Catalog service and orders to the Orders service, so one
+Phase 5, when the stock moves to the Catalog service and orders to the Orders service, so one
 database transaction can no longer cover both (R-016).

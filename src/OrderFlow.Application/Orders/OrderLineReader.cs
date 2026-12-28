@@ -11,7 +11,7 @@ namespace OrderFlow.Application.Orders;
 
 /// <summary>
 /// Turns the products of a new order into order lines with the price of the catalog. The only place where Orders
-/// reads Catalog products, so Phase 4 replaces this class with the product snapshot of Orders (context map).
+/// reads Catalog products, so Phase 5 replaces this class with the product snapshot of Orders (context map).
 /// </summary>
 /// <param name="productRepository">The products.</param>
 /// <param name="queryableExecuter">Executes the query.</param>

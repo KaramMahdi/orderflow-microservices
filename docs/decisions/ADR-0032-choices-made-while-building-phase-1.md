@@ -28,7 +28,7 @@ Karam accepted the proposal for every point.
 | Q-03 | An endpoint without an attribute needs a token (fallback policy, ADR-0025). `/health` says that it is anonymous |
 | Q-04 | `ErrorCode` has 405 and 415, with their texts in both languages (ADR-0021) |
 | Q-06 | `restart: unless-stopped` for the four containers that keep running. The two that do one job stay ended |
-| Q-08 | The indexes of rows 10 and 18 of [indexes.md](../indexes.md) are dropped until a query needs them. Rows 21 and 22 stay for Phase 3 |
+| Q-08 | The indexes of rows 10 and 18 of [indexes.md](../indexes.md) are dropped until a query needs them. Rows 21 and 22 stay for Phase 4 |
 | Q-21 | The .NET SDK is pinned to 10.0 in `global.json`: any 10.0 SDK works, a newer major version is not used |
 | Q-22 | CI runs for a push only on `main` and on the branch of the phase (ADR-0031) |
 | Q-23 | "Build and test" is a required check on GitHub (ADR-0019) |
@@ -55,15 +55,15 @@ Karam accepted the proposal for every point.
 | Q-17 | Jobs: 100 orders and 100 payments in a batch; a payment is abandoned after 5 minutes; an upload is stale after 60 minutes, checked every hour |
 | Q-18 | Files: at most 5 MB; PNG, JPEG and PDF |
 | Q-19 | The lengths of the texts, for example 200 for a name and 64 for a SKU |
-| Q-20 | Compose runs the host in `Development`, without TLS between the containers, until Phase 5 |
+| Q-20 | Compose runs the host in `Development`, without TLS between the containers, until Phase 6 |
 
 ### Left to a later phase
 
 | ID | Decision |
 |----|----------|
-| Q-01 | No CORS code before Phase 8. It is decided there, with R-033 (ADR-0023 is corrected) |
-| Q-02 | Domain events are raised and not dispatched. Phase 3 decides it, with the outbox (R-012) |
-| Q-14 | Orders and Catalog keep the direct calls to each other until R-016 is decided, before Phase 4 |
+| Q-01 | No CORS code before Phase 2. It is decided there, with R-033 (ADR-0023 is corrected) |
+| Q-02 | Domain events are raised and not dispatched. Phase 4 decides it, with the outbox (R-012) |
+| Q-14 | Orders and Catalog keep the direct calls to each other until R-016 is decided, before Phase 5 |
 
 ## Consequences
 

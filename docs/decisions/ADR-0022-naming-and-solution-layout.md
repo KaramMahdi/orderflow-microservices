@@ -30,7 +30,7 @@ Option chosen: **A.**
 - Every context uses the same set: `.Domain.Shared`, `.Domain`, `.Application.Contracts`,
   `.Application`, `.EntityFrameworkCore`, `.HttpApi`, `.HttpApi.Client`, `.HttpApi.Host`, `.DbMigrator`.
 - Phase 1 uses one set with the prefix `OrderFlow.*`, with the contexts as modules (folders).
-  Phase 4 splits it into Identity, Catalog, Orders, Payments, Notifications and Files, plus the Gateway.
+  Phase 5 splits it into Identity, Catalog, Orders, Payments, Notifications and Files, plus the Gateway.
 - No separate Hangfire project: the Hangfire server runs inside `HttpApi.Host` (ADR-0008).
 
 ## Consequences

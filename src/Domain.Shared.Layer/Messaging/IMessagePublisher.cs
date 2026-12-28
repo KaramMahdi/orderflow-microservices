@@ -1,14 +1,14 @@
 namespace Domain.Shared.Layer.Messaging;
 
 /// <summary>
-/// Publishes integration events to other contexts (Phase 3). Implemented once in Shared.Infrastructure
+/// Publishes integration events to other contexts (Phase 4). Implemented once in Shared.Infrastructure
 /// (ADR-0017), so no inner layer references a RabbitMQ package. Integration event contracts live in
 /// Domain.Shared.Layer.
 /// </summary>
 /// <remarks>
-/// TODO(Phase 3): duplicates (R-011), an event saved but not published (R-012, outbox or not) and
+/// TODO(Phase 4): duplicates (R-011), an event saved but not published (R-012, outbox or not) and
 /// ordering (R-014) are Open risks. The event type constraint narrows to the integration event base
-/// type when Phase 3 adds the contracts.
+/// type when Phase 4 adds the contracts.
 /// </remarks>
 public interface IMessagePublisher
 {

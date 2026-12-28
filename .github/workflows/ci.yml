@@ -1,5 +1,5 @@
 # Continuous integration: restore, build (Release, warnings as errors) and run every test project.
-# Phase 1 keeps it to build and test. Phase 5 extends it (migrations, images, registry, secrets).
+# Phase 1 keeps it to build and test. Phase 6 extends it (migrations, images, registry, secrets).
 name: CI
 
 on:

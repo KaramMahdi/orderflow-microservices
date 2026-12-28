@@ -6,6 +6,8 @@ Status: Accepted
 
 Decided by: Karam
 
+Superseded by: [ADR-0033](ADR-0033-vue-frontend-is-phase-2.md), 2026-12-28. The phase numbers below are the old ones.
+
 Risks: none (a planning decision)
 
 ## Context
@@ -32,8 +34,10 @@ Both test phases run on the Compose stack.
 - The frontend is built on a backend that has already been attacked and measured.
 - The README of `main` describes Phase 7 until Phase 8 starts.
 - RabbitMQ stays in Phase 3, before the split into services.
-- The backend prepares for Phase 8 from the start: an OpenAPI document, CORS from Options, every
-  error as an `ErrorDto`, the CorrelationId in the response header.
+- The backend prepares for Phase 8 from the start: an OpenAPI document, every error as an `ErrorDto`, the
+  CorrelationId in the response header.
+- **No CORS code before Phase 8 (corrected by Karam, 2026-12-28).** This ADR first said "CORS from Options" here. Whether CORS is
+  needed at all depends on R-033: the frontend and the API can have the same origin.
 
 ## Revisit when
 

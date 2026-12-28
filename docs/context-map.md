@@ -14,10 +14,13 @@ Source: section 2.21 of `docker-learning-project-plan.pdf`. Refined after the ev
 | Identity | Generic | Keycloak does the work (ADR-0025) | User, Role |
 | Files | Generic | A commodity | FileRecord |
 
-Each context owns its model and (from Phase 4) its database. Nothing is shared except the small
+Each context owns its model and (from Phase 5) its database. Nothing is shared except the small
 Domain.Shared.Layer kernel.
 
 ## Relationships
+
+The target picture, reached step by step: the events between contexts come in Phase 4, the calls over HTTP in Phase 5. What Phase 1
+does instead is in [the next section](#how-the-contexts-talk-in-phase-1).
 
 | Relationship | Pattern | How |
 |--------------|---------|-----|
@@ -41,7 +44,9 @@ flowchart LR
     NOT[Notifications<br/>generic]
     FIL[Files<br/>generic]
     PSP[(Payment provider)]
+    KC[(Keycloak)]
 
+    ID -- "ACL (Identity.Infrastructure)" --> KC
     ID -- "OHS + PL (JWT claims)" --> ORD
     ID -- "OHS + PL" --> CAT
     ID -- "OHS + PL" --> PAY
@@ -58,14 +63,37 @@ flowchart LR
 The Customers to Orders relationship is not described in the plan. It is shown as a question
 (see [event-storming.md](event-storming.md)).
 
+## How the contexts talk in Phase 1
+
+Everything is in one process and one database. A context keeps only the ids of another one, and there is no foreign key between the
+tables of two aggregates. Orders and Catalog still use the manager or the repository of each other directly (the rows in bold).
+Phase 5 must replace those calls.
+
+| From | To | What for | Through |
+|------|----|----------|---------|
+| Orders | Customers | The customer of the signed-in user | `CurrentCustomerReader` |
+| **Orders** | **Catalog** | The price of each product, and whether it is active | `OrderLineReader`, which reads `IProductRepository` |
+| **Orders** | **Catalog** | Reserve the stock, in the transaction of the order | `StockManager` |
+| Payments | Orders | Does the order belong to the user, and does it wait for payment? | `IOrderAppService` |
+| Payments | Orders | The total of the order | `IOrderTotalReader` |
+| Payments | Orders | Mark the order as paid, in the transaction of the payment | `OrderPaymentRecorder` |
+| **Orders** | **Catalog** | Complete the movements of a paid order, in the same transaction | `StockManager`, called by `OrderPaymentRecorder` |
+| **Catalog** | **Orders** | An expired reservation cancels its order, in one transaction | `StockAppService`, which loads through `IOrderRepository` |
+| Catalog | Files | Check the file that becomes the image of a product | `IFileAppService` |
+| Files | Catalog, Orders | May this user see the record of the file? | `IFileOwnerAccessChecker` |
+| Every context | Identity | Who is calling, and with which role | The token, through `IRequestContext` and the policies |
+
+The three transactions that cover several contexts (placing, paying, expiring) are the reason for R-016: in Phase 5 they are no longer possible. Nothing sends a
+notification yet, and the domain events are raised but not dispatched.
+
 ## How the contexts are deployed, phase by phase
 
 | Phase | Deployment |
 |-------|-----------|
-| 1 to 3 | One modular monolith: one set of `OrderFlow.*` projects, the contexts are modules (folders). Phase 1 talks in-process; Phase 3 turns domain events into integration events through RabbitMQ, still before the split. |
-| 4 onward | Six services in one solution, each with its own set of projects and its own database: Identity, Catalog, Orders, Payments, Notifications, Files. A YARP gateway is the only public entry point. |
+| 1 to 4 | One modular monolith: one set of `OrderFlow.*` projects, the contexts are modules (folders). Phase 2 adds the website in front of it. Phase 1 talks in-process; Phase 4 turns domain events into integration events through RabbitMQ, still before the split. |
+| 5 onward | Six services in one solution, each with its own set of projects and its own database: Identity, Catalog, Orders, Payments, Notifications, Files. A YARP gateway is the only public entry point. |
 
-Note from the phases plan: in Phase 4, Customers lives inside the Orders service, unless the event
+Note from the phases plan: in Phase 5, Customers lives inside the Orders service, unless the event
 storming says otherwise. This is an open question (see [event-storming.md](event-storming.md)).
 
 ## Rules

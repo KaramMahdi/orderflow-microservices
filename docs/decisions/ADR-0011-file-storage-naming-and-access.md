@@ -34,7 +34,7 @@ service; the other adapters stay shared either way.
 ## Decision
 
 - **R-040:** a Docker named volume, owned by a dedicated Files context (a module in Phase 1, its own
-  service from Phase 4). Other contexts call it through its HttpApi.Client and keep at most a file Guid.
+  service from Phase 5). Other contexts call it through its HttpApi.Client and keep at most a file Guid.
 - **R-041:** the `FileRecord` holds `ModuleName`, `EntityName` and `EntityId`. The unique name is a
   Guid per upload (the FileRecord's own Id) plus an extension taken from the validated content type,
   never from the user's file name. Folders by module and date:
@@ -70,7 +70,7 @@ service; the other adapters stay shared either way.
   and only an Admin could open one.
 - Logs carry file ids, sizes and durations, never content or file names.
 - A model test forbids `VARBINARY(MAX)` and unbounded `byte[]` on entities.
-- Tests: the access rule (Admin, owner, another customer), across services from Phase 4.
+- Tests: the access rule (Admin, owner, another customer), across services from Phase 5.
 
 ## Revisit when
 

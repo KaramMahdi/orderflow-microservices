@@ -25,15 +25,15 @@ Option chosen: **A.**
 
 - The dashboard listens on its own internal port, bound to `127.0.0.1`. Normal users never see it.
 - Job history retention (in hours or days) comes from Options.
-- Each service has its own Hangfire schema (from Phase 4).
+- Each service has its own Hangfire schema (from Phase 5).
 - The deletion of Hangfire's own data by its retention is the accepted exception to the
   no-delete rule (ADR-0005).
 
 ## Consequences
 
 - The dashboard port is never published by Compose on a public interface.
-- Phase 6 checks it: the dashboard must be unreachable from the public port.
-- Tests: an exposure check in Phase 6 security tests.
+- Phase 7 checks it: the dashboard must be unreachable from the public port.
+- Tests: an exposure check in Phase 7 security tests.
 
 ## Implementation notes (Milestone 11)
 
