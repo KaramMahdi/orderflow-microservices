@@ -129,6 +129,24 @@ public sealed partial class DockerFilesTests
         Assert.Equal(SolutionProjects.Instance.ReferenceClosure(project).Append(project).Order(StringComparer.Ordinal), copied.Order(StringComparer.Ordinal));
     }
 
+    /// <summary>
+    /// Without the cache, a connection that breaks during the restore loses every package, and the next build starts from nothing. Publish
+    /// needs the same folder, and it restores again when Docker cleaned it.
+    /// </summary>
+    [Theory]
+    [InlineData(ProjectNames.HttpApiHost)]
+    [InlineData(ProjectNames.DbMigrator)]
+    public void TheBuildKeepsItsPackagesInACache(string project)
+    {
+        const string cache = "RUN --mount=type=cache,id=orderflow-nuget,target=/root/.nuget/packages,sharing=locked \\\n    dotnet ";
+        var dockerfile = ReadDockerfile(project);
+
+        // The same configuration in both, or publish restores everything again and waits for the network.
+        Assert.Contains($"{cache}restore src/{project}/{project}.csproj -p:Configuration=Release\n", dockerfile, StringComparison.Ordinal);
+        Assert.Contains($"{cache}publish src/{project}/{project}.csproj \\\n    --configuration Release \\\n", dockerfile, StringComparison.Ordinal);
+        Assert.DoesNotContain("--no-restore", dockerfile, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(ProjectNames.HttpApiHost)]
     [InlineData(ProjectNames.DbMigrator)]
