@@ -1,12 +1,12 @@
 namespace Domain.Shared.Layer.Caching;
 
 /// <summary>
-/// The cache Application code sees (Phase 2). Implemented once in Shared.Infrastructure (ADR-0017), so
+/// The cache Application code sees (Phase 3). Implemented once in Shared.Infrastructure (ADR-0017), so
 /// no inner layer references a Redis package. Every entry has a time to live; keys come from a CacheKeys
 /// class and times to live from Options.
 /// </summary>
 /// <remarks>
-/// TODO(Phase 2): the behavior when the cache is unavailable (R-007), stale entries (R-008) and
+/// TODO(Phase 3): the behavior when the cache is unavailable (R-007), stale entries (R-008) and
 /// stampede protection (R-009) are Open risks; their ADRs may extend this contract.
 /// </remarks>
 public interface ICacheService

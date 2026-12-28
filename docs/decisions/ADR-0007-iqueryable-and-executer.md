@@ -38,6 +38,8 @@ Option chosen: **A, the executer abstraction.**
 - One class applies the migrations and receives the `DbContext` for that only. It lives in
   EntityFrameworkCore; the `DbMigrator` project calls it. Seeding goes through the repositories and the
   unit of work (decided by Karam, 2026-12-24).
+- The health check of SQL Server opens its own connection and reads nothing but `SELECT 1`. It is a technical check, not an
+  access to data (exception to golden rule 3, decided by Karam, 2026-11-25).
 
 ## Consequences
 

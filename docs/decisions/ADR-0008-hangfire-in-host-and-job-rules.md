@@ -70,5 +70,5 @@ Option chosen: **R-029 A, and the R-030 rules below.**
 
 ## Revisit when
 
-Jobs need more resources than the API process can give (Phase 7 measurements), or Phase 4 when
+Jobs need more resources than the API process can give (Phase 8 measurements), or Phase 5 when
 each service hosts its own Hangfire server.

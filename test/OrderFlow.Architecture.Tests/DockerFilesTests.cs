@@ -27,6 +27,16 @@ public sealed partial class DockerFilesTests
         Assert.Contains("\n    logging: *limited-log\n", settings, StringComparison.Ordinal);
     }
 
+    /// <summary>What keeps running comes back after a restart of the machine. The containers that do one job stay ended (ADR-0032).</summary>
+    [Theory]
+    [MemberData(nameof(Services))]
+    public void OnlyTheContainersThatKeepRunningStartAgain(string service)
+    {
+        var expected = service is "sqlserver-init" or "migrator" ? "\"no\"" : "unless-stopped";
+
+        Assert.Contains($"\n    restart: {expected}\n", ReadServices()[service], StringComparison.Ordinal);
+    }
+
     [Fact]
     public void TheLogOfAContainerIsRotated() => Assert.Matches(
         @"\nx-limited-log: &limited-log\n  driver: json-file\n  options:\n    max-size: \$\{CONTAINER_LOG_MAX_SIZE:\?[^\n]+\n    max-file: \$\{CONTAINER_LOG_MAX_FILE:\?",
@@ -117,6 +127,24 @@ public sealed partial class DockerFilesTests
         var copied = ProjectCopy().Matches(ReadDockerfile(project)).Select(match => match.Groups[1].Value);
 
         Assert.Equal(SolutionProjects.Instance.ReferenceClosure(project).Append(project).Order(StringComparer.Ordinal), copied.Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>
+    /// Without the cache, a connection that breaks during the restore loses every package, and the next build starts from nothing. Publish
+    /// needs the same folder, and it restores again when Docker cleaned it.
+    /// </summary>
+    [Theory]
+    [InlineData(ProjectNames.HttpApiHost)]
+    [InlineData(ProjectNames.DbMigrator)]
+    public void TheBuildKeepsItsPackagesInACache(string project)
+    {
+        const string cache = "RUN --mount=type=cache,id=orderflow-nuget,target=/root/.nuget/packages,sharing=locked \\\n    dotnet ";
+        var dockerfile = ReadDockerfile(project);
+
+        // The same configuration in both, or publish restores everything again and waits for the network.
+        Assert.Contains($"{cache}restore src/{project}/{project}.csproj -p:Configuration=Release\n", dockerfile, StringComparison.Ordinal);
+        Assert.Contains($"{cache}publish src/{project}/{project}.csproj \\\n    --configuration Release \\\n", dockerfile, StringComparison.Ordinal);
+        Assert.DoesNotContain("--no-restore", dockerfile, StringComparison.Ordinal);
     }
 
     [Theory]

@@ -39,7 +39,7 @@ public static class ErrorHandlingExtensions
     }
 
     /// <summary>
-    /// Handles the exceptions and the bare status codes (401, 403, 404 and others) of everything after it. The
+    /// Handles the exceptions and the bare status codes (401, 403, 404, 405, 415 and others) of everything after it. The
     /// request context and the request log come before it.
     /// </summary>
     /// <param name="app">The application.</param>
@@ -56,7 +56,7 @@ public static class ErrorHandlingExtensions
     {
         var code = (ErrorCode)context.HttpContext.Response.StatusCode;
 
-        // A status that is no ErrorCode, for example 405, keeps its empty body: ADR-0021 fixes the list of codes.
+        // A status that is no ErrorCode keeps its empty body: ADR-0021 fixes the list of codes.
         return Enum.IsDefined(code)
             ? context.HttpContext.RequestServices.GetRequiredService<ErrorResponseWriter>()
                 .WriteAsync(context.HttpContext, code, CommonMessageKeys.ForCode(code), args: [], exception: null)

@@ -68,8 +68,5 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>, IEntit
         builder.HasIndex(ColumnNames.OrderId)
             .IncludeProperties(nameof(OrderItem.ProductId), nameof(OrderItem.Quantity), nameof(OrderItem.UnitPriceAmount), nameof(OrderItem.Currency), nameof(OrderItem.DeletedAt))
             .HasDatabaseName(IndexNames.OrderItems.ByOrder);
-
-        builder.HasIndex(item => item.ProductId)
-            .HasDatabaseName(IndexNames.OrderItems.ByProduct);
     }
 }

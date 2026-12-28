@@ -41,7 +41,7 @@ Why a rule has no test, or only a partial one, is written [below the table](#why
 | 8 | A test finds the known forms: addresses, connection strings, texts of errors. Whether another number deserves a name is a judgement |
 | 9 | A test proves the form of a log message, and that known secrets do not appear. "Generously" has no number |
 | 10 | A test finds known forms of waste: blocking calls, whole files in memory, lists without a page. "Measure first" is about how somebody worked |
-| 15 | A test sees that a list names an index that exists. Which index SQL Server takes depends on the data. The proof with real data is Phase 7 |
+| 15 | A test sees that a list names an index that exists. Which index SQL Server takes depends on the data. The proof with real data is Phase 8 |
 
 ## Tests that Milestone 16 asks for by name
 
@@ -61,7 +61,7 @@ Why a rule has no test, or only a partial one, is written [below the table](#why
 `GuidKeyTests` inserts one million rows into a table whose clustered primary key is the Guid, once with
 `Guid.CreateVersion7()` and once with a random `Guid.NewGuid()`. Each run has its own database, and inserts 1,000 rows in
 each transaction. A row has the key, the six audit columns and a text of 100 letters; the table has no other index. The test
-has no limit for the numbers: what they mean is a decision of Karam.
+has no limit for the numbers. Karam accepted the fragmentation on 2026-12-27, and ADR-0010 stays as it is.
 
 Measured on 2026-12-27 on Karam's machine (SQL Server in Docker, `SQL_SERVER_IMAGE` of `.env.example`):
 
@@ -89,8 +89,9 @@ The code of `src/`, the Docker files and the documents were read once more on 20
 wrong result for a user. Gaps that were known before are in [project-state.md](project-state.md). The line numbers are those of
 the commit `337f4a1`.
 
-**V1 to V15, C2 and C3 are fixed** (decided by Karam, 2026-12-27: before Milestone 17). C1 is open: Karam decides between new names and
-an exception in the convention. The points under "Open to interpretation" were not changed. New tests keep some of the findings
+**V1 to V15, C2 and C3 are fixed** (decided by Karam, 2026-12-27: before Milestone 17). C1 is closed by an
+exception in the convention (decided by Karam, 2026-12-27): `private static readonly` fields are PascalCase, in AGENTS.md and in
+`.editorconfig`. The points under "Open to interpretation" were not changed. New tests keep some of the findings
 away: `IndexPlanTests` (V3, V5), `IndexUsageTests` (V1, V2), `ValueObjectTests` (V11), `LoggingTests` (V13) and `NamingTests` (C2).
 
 ### Violations

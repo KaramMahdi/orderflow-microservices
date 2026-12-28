@@ -17,8 +17,14 @@ public enum ErrorCode
     /// <summary>The requested resource does not exist.</summary>
     NotFound = 404,
 
+    /// <summary>The address exists, but not with this HTTP method.</summary>
+    MethodNotAllowed = 405,
+
     /// <summary>The request conflicts with the current state.</summary>
     Conflict = 409,
+
+    /// <summary>The body is in a format that the endpoint does not read.</summary>
+    UnsupportedMediaType = 415,
 
     /// <summary>The input failed validation.</summary>
     ValidationFailed = 422,

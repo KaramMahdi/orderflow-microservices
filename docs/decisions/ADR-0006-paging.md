@@ -38,4 +38,4 @@ Option chosen: **every list query is paged. Default page size 10, maximum 1000, 
 
 ## Revisit when
 
-Phase 7 performance tests show that deep offset pages are slow.
+Phase 8 performance tests show that deep offset pages are slow.

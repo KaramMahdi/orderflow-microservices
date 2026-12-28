@@ -10,9 +10,9 @@ Risks: R-021
 
 ## Context
 
-Milestone 7 issues JWTs, so a signing key is needed now, not in Phase 4 where R-021 was listed. The plan builds
+Milestone 7 issues JWTs, so a signing key is needed now, not in Phase 5 where R-021 was listed. The plan builds
 Identity ourselves in Phase 1 (ASP.NET Core Identity, our own JWT, `POST /api/auth/login`) and names Keycloak only
-as an optional replacement of the Identity service in Phase 4.
+as an optional replacement of the Identity service in Phase 5.
 
 ## Options considered
 
@@ -63,7 +63,7 @@ Option chosen: **C, Keycloak, from Milestone 7 (Phase 1).**
   of the apps. Its secret comes from `.env`.
 - That service account is the most sensitive credential of the host. The Keycloak role `manage-users` covers every
   user of the realm and the mapping of roles, so whoever steals the secret could make an account an Admin. The
-  account gets the smallest permission that works, it is never used for anything else, and Phase 6 tests it.
+  account gets the smallest permission that works, it is never used for anything else, and Phase 7 tests it.
   Checked when built (Keycloak 26.8.4): `manage-users` is enough, and with it the account cannot change the realm
   or give anyone the role `realm-admin`. Fine-grained permissions are not used: the account must be able to assign
   Admin anyway.
@@ -82,6 +82,8 @@ Option chosen: **C, Keycloak, from Milestone 7 (Phase 1).**
   login. Its log has every refused login, and one setting in Compose adds the successful ones; a line holds the user and
   the IP address. Our host writes every refused token, every denied permission and every change of a role or a user to
   the log category `Audit`.
+- **An endpoint without an attribute needs a token (decided by Karam, 2026-12-28):** the fallback policy asks for a signed-in
+  user. A public endpoint must say so with `AllowAnonymous`.
 - Users stay in Keycloak only. The endpoint keeps no copy of them in our database.
 - Keycloak manages its own tables. The rules on repositories, audit columns, soft delete and Guid keys (golden
   rules 3, 13, 15 and 19, ADR-0005) do not apply to its database, as with the Hangfire tables.
@@ -106,4 +108,4 @@ Recorded in [risks.md](../risks.md), "Open points inside decided risks".
 
 ## Revisit when
 
-Keycloak costs too much memory next to the other containers, or Phase 4 gives a reason for our own Identity service.
+Keycloak costs too much memory next to the other containers, or Phase 5 gives a reason for our own Identity service.

@@ -37,7 +37,8 @@ Option chosen: **all six columns accept null.**
   audit trail must survive changes to users.
 - Exceptions (tables owned by a framework): the Hangfire schema, `__EFMigrationsHistory`, and the
   ASP.NET Identity link tables unless customized. `ApplicationUser` implements the same
-  `IFullAudited` interface.
+  `IFullAudited` interface. Since 2026-12-25 there are no ASP.NET Identity tables and no
+  `ApplicationUser`: Keycloak keeps the users (ADR-0025).
 - Tests: the interceptor integration test (insert, update, soft delete), and a model test with an
   explicit allow-list that fails if any other table lacks the six columns.
 

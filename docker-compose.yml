@@ -24,6 +24,7 @@ services:
       TZ: ${SERVER_TIMEZONE}
     mem_limit: ${SQL_MEM_LIMIT}
     logging: *limited-log
+    restart: unless-stopped
     volumes:
       - sqldata:/var/opt/mssql
     healthcheck:
@@ -114,6 +115,7 @@ services:
       TZ: ${SERVER_TIMEZONE}
     mem_limit: ${KEYCLOAK_MEM_LIMIT}
     logging: *limited-log
+    restart: unless-stopped
     volumes:
       - ./docker/keycloak:/opt/keycloak/data/import:ro
     depends_on:
@@ -139,6 +141,7 @@ services:
       TZ: ${SERVER_TIMEZONE}
     mem_limit: ${CLAMAV_MEM_LIMIT:?CLAMAV_MEM_LIMIT must be set in .env}
     logging: *limited-log
+    restart: unless-stopped
     volumes:
       # The signatures, so a new container downloads only what changed. The image has its own healthcheck.
       - clamdata:/var/lib/clamav
@@ -180,6 +183,7 @@ services:
       TZ: ${SERVER_TIMEZONE}
     mem_limit: ${HOST_MEM_LIMIT}
     logging: *limited-log
+    restart: unless-stopped
     # The running jobs may finish first (ADR-0008).
     stop_grace_period: ${STOP_GRACE_PERIOD:?STOP_GRACE_PERIOD must be set in .env}
     volumes:

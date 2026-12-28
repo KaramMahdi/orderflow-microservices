@@ -76,4 +76,4 @@ Built in Milestone 13.
 
 ## Revisit when
 
-Upload volume or scan latency becomes a problem (Phase 7 measurements).
+Upload volume or scan latency becomes a problem (Phase 8 measurements).

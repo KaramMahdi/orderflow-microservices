@@ -2,7 +2,7 @@ namespace Domain.Shared.Layer.Storage;
 
 /// <summary>
 /// Answers for one module whether the current user can see a record, and so the files that belong to it (ADR-0011).
-/// Each module that owns records with files implements it. In Phase 1 Files calls it directly; from Phase 4 an
+/// Each module that owns records with files implements it. In Phase 1 Files calls it directly; from Phase 5 an
 /// implementation asks the owning service.
 /// </summary>
 public interface IFileOwnerAccessChecker

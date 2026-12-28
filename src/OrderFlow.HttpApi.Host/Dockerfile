@@ -29,13 +29,17 @@ COPY src/OrderFlow.HttpApi/*.csproj src/OrderFlow.HttpApi/
 COPY src/Payments.Infrastructure/*.csproj src/Payments.Infrastructure/
 COPY src/Identity.Infrastructure/*.csproj src/Identity.Infrastructure/
 COPY src/OrderFlow.HttpApi.Host/*.csproj src/OrderFlow.HttpApi.Host/
-RUN dotnet restore src/OrderFlow.HttpApi.Host/OrderFlow.HttpApi.Host.csproj
+# The packages live in a cache of the builder, outside the layers: a restore that a bad connection stops goes on where it ended,
+# and the other image finds them there too. Locked: the two images are built at the same time.
+RUN --mount=type=cache,id=orderflow-nuget,target=/root/.nuget/packages,sharing=locked \
+    dotnet restore src/OrderFlow.HttpApi.Host/OrderFlow.HttpApi.Host.csproj -p:Configuration=Release
 
-# Now the sources, then publish without restoring again.
+# Now the sources. Publish finds the restore of the same configuration up to date and needs no network. It restores again only
+# when Docker has cleaned the cache and kept the layer above.
 COPY src/ src/
-RUN dotnet publish src/OrderFlow.HttpApi.Host/OrderFlow.HttpApi.Host.csproj \
+RUN --mount=type=cache,id=orderflow-nuget,target=/root/.nuget/packages,sharing=locked \
+    dotnet publish src/OrderFlow.HttpApi.Host/OrderFlow.HttpApi.Host.csproj \
     --configuration Release \
-    --no-restore \
     --output /app/publish \
     -p:UseAppHost=false
 

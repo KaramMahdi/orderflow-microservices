@@ -4,24 +4,24 @@ The open book of the project: where the work stands now. It is loaded at the sta
 and updated during the work (rules in [AGENTS.md](../AGENTS.md), "Project state"). It holds the current
 state only. Decisions live in [decisions/](decisions/) and risks in [risks.md](risks.md).
 
-Last updated: 2026-12-27
+Last updated: 2026-12-28
 
 ## Now
 
 | | |
 |---|---|
 | Phase | 1, modular monolith |
-| Last finished milestone | 16, the remaining tests (pull request 15, merged) |
-| Current milestone | 17, the phase README and the proof from a clean clone. Not started, and it has no branch yet |
-| In progress | The fixes of the review of Milestone 16 (V1 to V15, C2, C3) are committed on their own branch. The pull request is next |
-| Next step | The pull request of the fixes is merged. Then Karam sends the prompt of Milestone 17 |
+| Last finished milestone | 16, the remaining tests (pull request 15), and the fixes of its review (pull request 16). Both are merged |
+| Current milestone | 17, the phase README and the proof from a clean clone. Parts A and B are done: a clean clone reaches a running system by the README alone. The pull requests, the merge and the tag are left |
+| In progress | Pull request 17 (Milestone 17 into the branch of the phase) is open and waits for its check and the merge |
+| Next step | Karam merges pull request 17, then opens the pull request to `main` with the text of [pull-requests/phase-1.md](pull-requests/phase-1.md), merges it and sets the tag `v1-monolith` |
 
 ## Branches
 
 | Role | Branch | State |
 |------|--------|-------|
-| Working branch | `phase-1-modular-monolith-review-fixes` | Created from `337f4a1`. One commit, the fixes of the review |
-| Base branch (milestone pull requests go here) | `phase-1-modular-monolith` | `337f4a1`, Milestone 16 |
+| Working branch | `phase-1-modular-monolith-Milestone17` | Created from `d8f695d`. Parts A and B are pushed, pull request 17 is open |
+| Base branch (milestone pull requests go here) | `phase-1-modular-monolith` | `d8f695d`, Milestone 16 and the fixes of its review |
 | Default branch (GitHub HEAD) | `main` | `6194c07`, Phase 0. Receives one pull request when Phase 1 ends (ADR-0019) |
 
 Milestone pull requests are squash-merged. Start each milestone branch from the updated base branch, never
@@ -68,7 +68,7 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 - **Milestone 10** (Karam, 2026-12-25), all built: every `ErrorException` below 500 is a Warning, a bare 401 is
   Information and a bare 404 is Debug (ADR-0021); the logins are in the log of Keycloak, and our host writes refused
   tokens and denied permissions to the category `Audit` (ADR-0025); the host keeps 31 log files of at most 100 MB.
-  R-022 stays Open for Phase 5.
+  R-022 stays Open for Phase 6.
 - **The expiry job skips an order it cannot release** (Karam, 2026-12-26, ADR-0001): it logs an Error and goes on with the
   orders after it. Built in Milestone 12, part A, as proposed to Karam: only an error below 500 is skipped, also one that
   the `IExceptionMapper` makes of a database conflict. When SQL Server is down or the host stops, the run ends and
@@ -94,8 +94,17 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
   `ExceptionHandlingTests`, which fails for a new one. There is no listener loop yet.
 - **The one-million-Guid test runs only on demand** (Karam, 2026-12-27), not with `dotnet test` and not in CI. Its command is in
   [golden-rule-tests.md](golden-rule-tests.md).
+- **`private static readonly` fields are PascalCase** (Karam, 2026-12-27): the exception to `_camelCase` is in AGENTS.md and in
+  `.editorconfig`. No code changed. The build does not report naming rules, the IDE does.
+- **The fragmentation of the Guid keys is accepted** (Karam, 2026-12-27): ADR-0010 stays as it is.
 - **The violations of the golden rules are fixed before Milestone 17** (Karam, 2026-12-27). Built, with the migration
   `MatchIndexesToTheirQueries` (rows 11 and 15 of [indexes.md](indexes.md)) and the new setting `FileStorage:StaleBatchSize`.
+- **The order of the phases** (Karam, 2026-12-28, ADR-0033): the Vue.js frontend is Phase 2, and every later phase moved back by one. All phase numbers in
+  the documents are the new ones, except in ADR-0023 and in the old entries of "Last verified".
+- **The choices made while building** (Karam, 2026-12-28, ADR-0032): all 24 points, Q-01 to Q-24. Built: Q-03, Q-04, Q-06, Q-08, Q-21 and Q-22. Done on GitHub:
+  Q-24, the 15 merged branches are deleted there; the local ones stay, and Q-23, the ruleset "Require CI" on `main` and on the branch of the phase. The others keep what was built.
+- **Milestone 17**: the decisions of Karam that no ADR held are now in ADR-0026 to ADR-0031. The exception "minimal CI before Phase 6" is in
+  ADR-0031 and in the README.
 - **Orders and payments** (Karam, 2026-12-25): an order has no maximum number of items, and it has one payment
   (ADR-0001). Built after the Milestone 6 commit.
 - **The seed only adds missing texts** and never changes an existing row (Karam, 2026-12-24, ADR-0021).
@@ -106,20 +115,12 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 
 | Question | Needed by |
 |----------|-----------|
-| No container has a restart policy, so after a restart of the machine or of Docker everything stays stopped. The plan says nothing about it. Add `unless-stopped` to the four that keep running? | Not set |
-| `private static readonly` fields are in PascalCase everywhere, but the convention says `_camelCase` for private fields (C1 in [golden-rule-tests.md](golden-rule-tests.md)). New names, or an exception in AGENTS.md and `.editorconfig`? | Milestone 17 |
-| One million rows: the key of version 7 is as fragmented as a random one (both 99.3 %), see [golden-rule-tests.md](golden-rule-tests.md). Is that acceptable, or is ADR-0010 opened again (its options B and D)? | Not set |
-| Categories and stock have no controller in the plan. They are actions of `ProductsController` for now. Keep them there? | Not set |
-| An endpoint without `[Authorize]` is public: only the tests notice it. Add a fallback policy that asks for a token everywhere else? | Not set |
-| 405 and 415 have no `ErrorCode`, so their body is empty. Add codes? | Not set |
-| A refused order also uses the one permit of the minute. Keep it, or count accepted orders only? | Not set |
-| Pin the SDK in `global.json`? The machine has SDK 11, CI uses 10.0.x | Not set |
-| CI runs twice for a push with an open pull request (`phase-*` also matches milestone branches). Change it? | Not set |
-| Make "Build and test" a required status check on GitHub? | Not set |
-| Delete the merged branches of Milestones 1, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 and 16? | Not set |
-| How does a production realm leave out the test users? | Phase 5 |
-| Does Phase 4 still build our own Identity service, when Keycloak does the work? | Phase 4 |
-| Record the "minimal CI before Phase 5" exception in the phase README? | Milestone 17 |
+| The risks of Phase 2, the Vue.js frontend: R-032 to R-037 | Phase 2 |
+| The nine open points of [phase-2-preparation.md](phase-2-preparation.md), for example: no screen to register or to pay, and only the staff may upload | Phase 2 |
+| How does a production realm leave out the test users? | Phase 6 |
+| Does Phase 5 still build our own Identity service, when Keycloak does the work? | Phase 5 |
+| Which context owns the cart (H3 of [event-storming.md](event-storming.md))? | Phase 3 |
+| The risks of Phase 3: R-007 to R-010 and R-059 | Phase 3 |
 
 ## Known gaps in the code
 
@@ -152,7 +153,7 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
   network can open it too (ADR-0009).
 - The keys of the dashboard forms are kept inside the container (a warning at the start). After the container is created
   again, an open dashboard page must be reloaded before its buttons work.
-- A job that used all its attempts stays under "Failed" for ever, and nobody is told (Phase 5).
+- A job that used all its attempts stays under "Failed" for ever, and nobody is told (Phase 6).
 - If a host stands still for longer than `SlidingInvisibilityTimeout` (5 minutes) in the middle of a job, Hangfire gives the
   same job to another worker. If the lock is still held, that run is skipped, and Hangfire then marks the job, which has
   one id, as Deleted and cancels the first run. The next run of the schedule does the work.
@@ -164,12 +165,15 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 - Domain events are not dispatched. The stock items of a reservation are not tracked, so a dispatcher that reads the change
   tracker would not see their events.
 - The OpenAPI document lists the seven errors of the Milestone 9 prompt for every action, public ones too. It does not
-  list 409 and 503, which some actions also answer, or the headers `X-Correlation-ID` and `Accept-Language`.
+  list 405, 409, 415 and 503, which some actions also answer, or the headers `X-Correlation-ID` and `Accept-Language`.
 - Keycloak 26.8 warns that the switch "Full scope allowed" of a client is deprecated. The clients of the realm file use it.
+- No operation of the OpenAPI document has an `operationId`, and the download is described as an object of .NET instead of a file
+  ([phase-2-preparation.md](phase-2-preparation.md)).
+- `Retry-After` is always the whole window (60 seconds), also when less is left: the limiter of ASP.NET Core reports it that way.
 - `/health` is not in the OpenAPI document: it is no controller action.
 - The admin methods of the services check no role themselves: only the policies of the controllers do.
-- An endpoint without an attribute is public, because there is no fallback policy. `ControllerTests` and
-  `AuthorizationMatrixTests` fail for it.
+- The fallback policy asks for a signed-in user, not for a role: an endpoint whose policy was forgotten is open to every customer.
+  `ControllerTests` and `AuthorizationMatrixTests` fail for it.
 - Every user has the role Customer (default role of the realm), so a real administrator passes the Customer policies too:
   `GET /api/orders/mine` answers 404 (not registered as a customer), not 403.
 - The migrator logs with the default console logger, not with Serilog: the prompt of Milestone 10 speaks of the host.
@@ -180,7 +184,7 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 - At the level Information, the category `Microsoft.AspNetCore.Hosting` logs the query string, which can hold what a user
   typed. Keep it at Warning.
 - The logins are only in the log of the Keycloak container, with user name and IP address. They are not in our log file.
-- Notifications have a service but no controller: the plan gives them one in Phase 3.
+- Notifications have a service but no controller: the plan gives them one in Phase 4.
 - Anyone can read an inactive product by its id: `IProductAppService.GetAsync` returns it on purpose.
 - A duplicate value is no longer logged. Another database error is logged as a 500 with its exception, whose text can
   hold a value (R-023).
@@ -188,10 +192,35 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 - The realm file also brings the test users, one of them an Admin, to any environment that imports it (ADR-0025).
 - The registration page of Keycloak says when a user name exists. The login page does not.
 - The SQL login of the application (`www`) is in `dbcreator`, so it could also drop the Keycloak database.
-- The indexes in [indexes.md](indexes.md) are still Proposed, until the real queries exist.
+- Rows 21 and 22 of [indexes.md](indexes.md) have no reader before Phase 4. The comment of `TranslationMessageProvider` names the index of
+  row 27, but SQL Server reads row 28.
+- Orders and Catalog use the manager or the repository of each other directly ([context-map.md](context-map.md), until R-016).
 
 ## Last verified
 
+2026-12-28, Milestone 17 part B, in two clean clones of the local branch, with their own project and image names: the README was followed as it
+is written. The first two starts failed at `dotnet restore`, because the connection broke and every try began from nothing. With the build
+cache the start took 444 seconds, and 157 in the second clone. The walkthrough was clicked in Chrome, up to the paid order; also a file and its
+image, a declined payment, a provider without an answer, the job that survives `docker stop`, and `down` and `up`. In the second clone
+`dotnet test --solution` passed 1297 tests and skipped 1, in 6m 15s (host 402, Application 147, EF Core 114, Identity 50, shared infrastructure 25,
+payments infrastructure 12, domain 338, architecture 209). Publishing the image without a network worked. Not checked: a restart of the
+machine, Linux or macOS, most rows of "Troubleshooting", and the migration on the volume of Karam. By mistake the local images
+`orderflow-host:local` and `orderflow-migrator:local` were built again from this branch; the containers and the data of Karam were not changed.
+2026-12-28, the pinned SDK: with 10.0.405 a full Release build had 0 warnings, and the same 1294 tests passed. The SDK image on this machine
+(10.0.404) accepts `global.json` too; the images were not built again with it.
+2026-12-28, the decisions of ADR-0032: Release build with 0 warnings; 1294 tests passed and 1 was skipped, the Guid test (host 402,
+Application 147, EF Core 114, Identity 50, shared infrastructure 25, payments infrastructure 12, domain 338, architecture 206). No model change is pending. Without the fallback policy one test
+failed, and with the usual one, which also answers 401 for an unknown address, eleven. In a separate Compose project, from empty volumes, since
+removed: `docker compose up --build` ended with 0, the last migration ran and both indexes were gone; 405 answered in both languages, 404
+and 401 as before. The main process of each of the four containers was ended: Docker started all of them again, and they were healthy.
+Not checked: a real restart of the machine, the new migration on the volume of Karam, and the new CI trigger, which needs a push.
+2026-12-28, Milestone 17 part A (documents only): Release build with 0 warnings; 1279 tests passed and 1 was skipped, the Guid test (host 395,
+Application 147, EF Core 116, Identity 49, shared infrastructure 25, payments infrastructure 12, domain 336, architecture 199). No model
+change is pending. In a separate Compose project, from empty volumes, since removed: `docker compose up --build` ended with 0; the walkthrough
+of the README, sent to the API with tokens from the sign-in page of Keycloak, gave the answers that the README names; the URLs answered, and
+the dashboard only on its own port. Then the plans of the real queries were read on 200,000 orders ([indexes.md](indexes.md), note L). Every
+relative link of the documents has a target, and the three diagrams have a valid syntax. Not checked: the clicks in Swagger itself, the
+override file with a failing payment, most rows of "Troubleshooting", `migrations add`, and a clean clone (part B).
 2026-12-27, the fixes of the review: Release build with 0 warnings; 1273 tests passed and 1 was skipped, the Guid test (host 395, Application
 147, EF Core 116, Identity 49, shared infrastructure 25, payments infrastructure 12, domain 336, architecture 193). No model
 change is pending. With the two indexes as they were before, both tests of `IndexPlanTests` failed: the sort and the lookup were real, on an
@@ -282,10 +311,10 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 - An existing `.env` needs eight new lines (Milestone 15), or Compose stops with a message: `CONTAINER_LOG_MAX_SIZE`,
   `CONTAINER_LOG_MAX_FILE`, `KEYCLOAK_PUBLIC_URL`, `KEYCLOAK_CONTAINER_PORT`, `KEYCLOAK_MANAGEMENT_PORT`, `CLAMAV_PORT`,
   `FILES_ROOT_PATH` and `HOST_LOG_PATH`, with the values of `.env.example`. Karam's local `.env` does not have them yet.
-- Disk C of Karam's machine was full on 2026-12-27. The build cache of Docker (24 GB) was deleted and its data file compacted, both with
-  his approval: 24 GB are free now. The next `docker compose up --build` downloads the packages again. When the disk is full, Docker
-  Desktop stops and the tests fail with a timeout. The data file does not shrink by itself: run `fstrim` in the Docker machine,
-  stop Docker and WSL, then `compact vdisk` in `diskpart` as administrator.
+- Disk C of Karam's machine fills up. On 2026-12-28 the build cache of Docker (11 GB) was deleted and its data file compacted from 20 to 9 GB, both with
+  the approval of Karam: about 19 GB are free. The next `docker compose up --build` downloads the packages again. The data file does not shrink
+  by itself: run `fstrim` on `/mnt/docker-desktop-disk` in the Docker machine, stop Docker and WSL, then `compact vdisk` in `diskpart` as
+  administrator. When the disk is full, Docker Desktop stops and the tests fail with a timeout.
 - An existing `.env` needs `CLAMAV_IMAGE=clamav/clamav:1.5` and `CLAMAV_MEM_LIMIT=3g` (Milestone 13), or Compose stops with a
   message. Karam's local `.env` has them since 2026-12-27. The image is about 400 MB.
 - The answer of the payment provider is the setting `Payments:SimulatedProvider:Outcome`: `Success`, `Failure` or `Timeout`. Compose does
@@ -297,6 +326,7 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
   a message. Karam's local `.env` has them since 2026-12-27.
 - `dotnet run` of the host listens on 5074 and on 8082 (dashboard). Port 8082 is taken while the Compose host runs.
 - `dotnet test` needs Docker running (Testcontainers).
+- `global.json` asks for an SDK 10.0. The machine of Karam has 10.0.405 since 2026-12-28, next to 11.0.101.
 - An existing `.env` needs `DOTNET_RUNTIME_IMAGE`, `MIGRATOR_IMAGE`, `MIGRATOR_MEM_LIMIT` and
   `SQL_DATABASE=OrderFlow` (Milestone 5). Karam's local `.env` has them.
 - An existing `.env` also needs the Keycloak block of `.env.example`, with the passwords of the test users, and
@@ -306,9 +336,8 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 - Keycloak reads the realm file on the first start only. After a change of the file, delete the realm in the console or
   use an empty volume. The first start takes about a minute and a half.
 - With a wrong SQL server name or password the migrator fails only after about a minute: EF Core retries.
-- On a slow connection the first `docker compose up --build` after a package change takes many minutes: the images
-  download the NuGet packages again. "Failed to download package" lines are retried. In Milestones 8 and 9
-  the restore hung anyway: stop it and start again.
+- On a slow connection the first `docker compose up --build` takes many minutes, or fails when the connection breaks. Start it again: since
+  Milestone 17 the packages are in a build cache (`orderflow-nuget`) that survives a failed build.
 - The global `dotnet-ef` is 7.0.2, too old for this project. For a migration, install 10.0.16 in a temporary
   folder with `dotnet tool install dotnet-ef --version 10.0.16 --tool-path <folder>`.
 - The login of Swagger opens a second window, which the browser pane of the Claude app does not do. Use a real browser.
@@ -319,18 +348,18 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
+- 2026-12-28: Milestone 17 branch pushed and pull request 17 opened to `phase-1-modular-monolith`.
+- 2026-12-28: Milestone 17 part B: the README proven from a clean clone, a build cache for the packages, the text of the pull request.
+- 2026-12-28: Karam decided that the Vue.js frontend is Phase 2 (ADR-0033, supersedes ADR-0023).
+- 2026-12-28: ruleset "Require CI" created on GitHub: "Build and test" is required on `main` and `phase-1-modular-monolith` (Q-23).
+- 2026-12-28: SDK 10.0.405 installed on the machine of Karam, and `global.json` pinned to 10.0 (Q-21).
+- 2026-12-28: the 15 merged branches of Phase 1 deleted on GitHub (Q-24).
+- 2026-12-28: Karam decided Q-01 to Q-24 (ADR-0032). Code, migration, Compose and CI changed for them. Not committed.
+- 2026-12-28: Milestone 17 part A written: README, `docs/commands.md`, six ADRs, the open points Q-01 to Q-24. Not committed.
+- 2026-12-27: branch `phase-1-modular-monolith-Milestone17` created from `d8f695d`.
+- 2026-12-27: C1 of the review closed: the naming exception for `private static readonly` fields is written.
+- 2026-12-27: Karam accepted the measured fragmentation of the Guid keys: ADR-0010 stays as it is.
+- 2026-12-27: pull request 16 (fixes of the review) merged into `phase-1-modular-monolith`, both CI checks green.
+- 2026-12-27: branch `phase-1-modular-monolith-review-fixes` pushed and pull request 16 opened to `phase-1-modular-monolith`.
 - 2026-12-27: V1 to V15, C2 and C3 of the review fixed, with a migration and new tests, on the branch `phase-1-modular-monolith-review-fixes`.
 - 2026-12-27: Karam decided that the violations of the review are fixed before Milestone 17.
-- 2026-12-27: pull request 15 (Milestone 16) merged into `phase-1-modular-monolith`, both CI checks green.
-- 2026-12-27: Milestone 16 branch pushed and pull request 15 opened to `phase-1-modular-monolith`.
-- 2026-12-27: Milestone 16 part B: the suite green three times in a row, the review against the golden rules, and the commit.
-- 2026-12-27: Milestone 16 part A built: table of the golden rules and their tests, the missing tests, the Guid measurement. Not committed.
-- 2026-12-27: branch `phase-1-modular-monolith-Milestone16` created from `b9fb96a`.
-- 2026-12-27: pull request 14 (Milestone 15) merged into `phase-1-modular-monolith`, both CI checks green.
-- 2026-12-27: Milestone 15 branch pushed and pull request 14 opened to `phase-1-modular-monolith`.
-- 2026-12-27: Milestone 15 part B: proof on a clean clone, the commands in the README draft, and the commit.
-- 2026-12-27: Milestone 15 part A built: limit of the container logs, no fixed port or folder in Compose, tests of the Docker files.
-- 2026-12-27: branch `phase-1-modular-monolith-Milestone15` created from `1fc655c`.
-- 2026-12-27: pull request 13 (Milestone 14) merged into `phase-1-modular-monolith`, both CI checks green.
-- 2026-12-27: Milestone 14 branch pushed and pull request 13 opened to `phase-1-modular-monolith`.
-- 2026-12-27: the job checked on Docker Compose, after disk C got its space back, and committed.

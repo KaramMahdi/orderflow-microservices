@@ -47,9 +47,6 @@ public static class IndexNames
         /// <summary>The movement of an order in a stock item; one per order and product.</summary>
         public const string UniqueStockItemOrder = "UX_StockMovements_StockItemId_OrderId";
 
-        /// <summary>The sum of the reserved quantity of a product.</summary>
-        public const string ByProductStatus = "IX_StockMovements_ProductId_Status";
-
         /// <summary>The Reserved movements older than the cut-off (the expiry job).</summary>
         public const string ReservedByCreationTime = "IX_StockMovements_Status_CreationTime";
 
@@ -95,9 +92,6 @@ public static class IndexNames
     {
         /// <summary>The items of an order.</summary>
         public const string ByOrder = "IX_OrderItems_OrderId";
-
-        /// <summary>The sales of a product.</summary>
-        public const string ByProduct = "IX_OrderItems_ProductId";
     }
 
     /// <summary>Indexes of the Payments table.</summary>

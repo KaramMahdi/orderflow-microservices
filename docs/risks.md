@@ -16,13 +16,16 @@ Source: section 2.11 of `docker-learning-project-plan.pdf` and `orderflow-phases
 | Phase | Decided | Open |
 |-------|---------|------|
 | Before Phase 1 | R-001, R-001b, R-002 to R-006, R-027, R-029 to R-031, R-038 to R-043, R-045, R-046, R-048 to R-053, R-055 to R-058, R-060, R-062, R-063 | none |
-| Before Phase 2 | - | R-007, R-008, R-009, R-010, R-059 |
-| Before Phase 3 | - | R-011, R-012, R-013, R-014, R-015, R-028 |
-| Before Phase 4 | R-021, R-054, R-061 | R-016, R-017, R-018, R-019, R-020 |
-| Before Phase 5 | - | R-022, R-023, R-024, R-025, R-026, R-044, R-047 |
-| Before Phase 6 | - | R-064, R-065, R-066, R-067 |
-| Before Phase 7 | - | R-068, R-069, R-070, R-071 |
-| Before Phase 8 (later) | - | R-032, R-033, R-034, R-035, R-036, R-037 |
+| Before Phase 2 | - | R-032, R-033, R-034, R-035, R-036, R-037 |
+| Before Phase 3 | - | R-007, R-008, R-009, R-010, R-059 |
+| Before Phase 4 | - | R-011, R-012, R-013, R-014, R-015, R-028 |
+| Before Phase 5 | R-021, R-054, R-061 | R-016, R-017, R-018, R-019, R-020 |
+| Before Phase 6 | - | R-022, R-023, R-024, R-025, R-026, R-044, R-047 |
+| Before Phase 7 | - | R-064, R-065, R-066, R-067 |
+| Before Phase 8 | - | R-068, R-069, R-070, R-071 |
+
+Phase 1 is built, and every one of its risks is Decided. What the frontend finds in the API and what is missing is in [phase-2-preparation.md](phase-2-preparation.md). Nine more decisions have an ADR without a risk: 0023 (superseded by 0033), 0024 and 0026 to 0033.
+What came up while building is decided in [ADR-0032](decisions/ADR-0032-choices-made-while-building-phase-1.md).
 
 ## Before Phase 1 (modular monolith)
 
@@ -39,7 +42,7 @@ Source: section 2.11 of `docker-learning-project-plan.pdf` and `orderflow-phases
 | R-029 | Where the Hangfire server runs | Decided | Inside HttpApi.Host. No separate Hangfire project. | [ADR-0008](decisions/ADR-0008-hangfire-in-host-and-job-rules.md) |
 | R-030 | Jobs are retried, so they may run twice or fail forever | Decided | Idempotent jobs, limited attempts, delays from Options. No overlap with the same arguments. Never killed or replaced for taking time. | [ADR-0008](decisions/ADR-0008-hangfire-in-host-and-job-rules.md) |
 | R-031 | Hangfire dashboard exposure and job storage growth | Decided | Only from inside the server or localhost, on its own internal port bound to 127.0.0.1. Retention from Options. Its data expiry is an accepted exception to the no-delete rule. | [ADR-0009](decisions/ADR-0009-hangfire-dashboard-localhost-only.md), [ADR-0005](decisions/ADR-0005-no-deletion-soft-delete-only.md) |
-| R-038 | Guid generation strategy and index cost | Decided | Guid.CreateVersion7(), verified by a one-million-row test. | [ADR-0010](decisions/ADR-0010-guid-identifiers.md) |
+| R-038 | Guid generation strategy and index cost | Decided | Guid.CreateVersion7(). The one-million-row test showed no less fragmentation than a random Guid (about 99.3 %). Accepted. | [ADR-0010](decisions/ADR-0010-guid-identifiers.md) |
 | R-039 | Plain Guid or strongly typed ids | Decided | Raw Guid always. | [ADR-0010](decisions/ADR-0010-guid-identifiers.md) |
 | R-040 | Where files physically live | Decided | Docker named volume, owned by a dedicated Files service. | [ADR-0011](decisions/ADR-0011-file-storage-naming-and-access.md) |
 | R-041 | File naming, folder layout and link to the record | Decided | A Guid per upload plus a validated extension. Folders by module and date. The record holds ModuleName, EntityName, EntityId. | [ADR-0011](decisions/ADR-0011-file-storage-naming-and-access.md) |
@@ -61,7 +64,18 @@ Source: section 2.11 of `docker-learning-project-plan.pdf` and `orderflow-phases
 | R-062 | Where the file storage adapter lives | Decided | The implementation stays in Shared.Infrastructure; the interface is in Domain.Shared.Layer. | [ADR-0011](decisions/ADR-0011-file-storage-naming-and-access.md) |
 | R-063 | How several currencies work | Decided | One currency per order, no conversion. One price per currency per product. | [ADR-0003](decisions/ADR-0003-money-and-currencies.md) |
 
-## Before Phase 2 (Redis)
+## Before Phase 2 (Vue.js frontend)
+
+| ID | Title | Status | Decision or options | ADR |
+|----|-------|--------|---------------------|-----|
+| R-032 | Where the browser keeps the login token | Open | In memory only; sessionStorage; an httpOnly cookie through a backend-for-frontend (BFF); local storage (exposed to script attacks). Also: what happens when the page is refreshed. The tokens come from Keycloak (ADR-0025). | - |
+| R-033 | CORS and origins | Open | No CORS code before Phase 2 (ADR-0032). Options: One origin, with nginx in front of the API and a proxy in the Vite dev server (proposed in the plan); different origins with an allow-list from Options. Keycloak is another origin either way; its clients allow the origin of their redirect address. | - |
+| R-034 | Frontend and API drift apart | Open | A typed client generated from OpenAPI and checked in CI (proposed in the plan); a hand-written client with contract tests. | - |
+| R-035 | UI permissions mistaken for security | Open | The backend enforces everything; the UI only hides what the user cannot use; tests on the API for each role. | - |
+| R-036 | How the frontend is served | Open | An nginx container that serves the files and passes `/api` on to the host (proposed in the plan; Phase 5 then only changes its target); served by the gateway; static hosting outside Compose. | - |
+| R-037 | Rendering needs | Open | A plain Vue single-page app (proposed in the plan); add server-side rendering (for example Nuxt) only if search engines or first-load speed require it. | - |
+
+## Before Phase 3 (Redis)
 
 | ID | Title | Status | Decision or options | ADR |
 |----|-------|--------|---------------------|-----|
@@ -71,22 +85,22 @@ Source: section 2.11 of `docker-learning-project-plan.pdf` and `orderflow-phases
 | R-010 | Redis memory fills up | Open | maxmemory with an eviction policy (allkeys-lru, volatile-lru, noeviction); keep the cart in Redis or in SQL Server. | - |
 | R-059 | Editing translations and refreshing the cache | Open | An admin endpoint that updates the table and deletes the Redis hash; TTL only; a Redis pub/sub notification on change; reseed from files on every deploy. | - |
 
-## Before Phase 3 (RabbitMQ)
+## Before Phase 4 (RabbitMQ)
 
 | ID | Title | Status | Decision or options | ADR |
 |----|-------|--------|---------------------|-----|
 | R-011 | A message is delivered twice (at-least-once) | Open | Idempotent consumers with an inbox table; de-duplicate by message id; accept duplicates. | - |
-| R-012 | Order saved but the event was not published | Open | Outbox pattern; publish first then save (unsafe); accept possible loss. | - |
+| R-012 | Order saved but the event was not published | Open | The domain events of Phase 1 are raised and not dispatched (ADR-0032). Options: Outbox pattern; publish first then save (unsafe); accept possible loss. | - |
 | R-013 | A poison message that fails forever | Open | Retry count then a dead-letter queue; discard; a manual review process. | - |
 | R-014 | Events arrive out of order | Open | Ignore ordering; version numbers on events; a single active consumer. | - |
 | R-015 | Consumer memory grows | Open | Prefetch count; maximum concurrent consumers; message size limit. | - |
 | R-028 | A RabbitMQ consumer is a long-running listener, not a job | Open | A listener that only enqueues a Hangfire job (ids only) and then acknowledges the message (proposed in the plan); process inline in the listener; decide exactly when to acknowledge. | - |
 
-## Before Phase 4 (services)
+## Before Phase 5 (services)
 
 | ID | Title | Status | Decision or options | ADR |
 |----|-------|--------|---------------------|-----|
-| R-016 | No single transaction across stock (Catalog) and orders (Orders) | Open | Saga with choreography; saga with orchestration; reservation with expiry (events with the reservation movements); keep stock and orders in one service. | - |
+| R-016 | No single transaction across stock (Catalog) and orders (Orders) | Open | Until then Orders and Catalog call each other directly (ADR-0032). Options: Saga with choreography; saga with orchestration; reservation with expiry (events with the reservation movements); keep stock and orders in one service. | - |
 | R-017 | A service call is slow or fails | Open | Timeouts, retries with jitter and a circuit breaker (resilience handlers); fail fast. | - |
 | R-018 | Breaking change in a Domain.Shared.Layer contract | Open | Versioned events (V1, V2); additive-only changes; a versioned NuGet package. | - |
 | R-019 | One SQL Server container or one per service | Open | One container with several databases (less RAM, less isolation); one per service (more RAM, more isolation). | - |
@@ -95,19 +109,19 @@ Source: section 2.11 of `docker-learning-project-plan.pdf` and `orderflow-phases
 | R-054 | One solution per service or one for everything | Decided | One big solution, OrderFlow.sln. | [ADR-0020](decisions/ADR-0020-one-solution-and-payments-infrastructure.md) |
 | R-061 | How the Files service authorizes access to a file of another service's record | Decided | An Admin, or whoever can see the record, checked through IFileOwnerAccessChecker. | [ADR-0011](decisions/ADR-0011-file-storage-naming-and-access.md) |
 
-## Before Phase 5 (production readiness and Seq)
+## Before Phase 6 (production readiness and Seq)
 
 | ID | Title | Status | Decision or options | ADR |
 |----|-------|--------|---------------------|-----|
-| R-022 | Log storage grows without limit | Open | Retention in days in Seq; the production log level; the volume size. | - |
-| R-023 | Sensitive data ends up in logs | Open | Masking or destructuring policies; never log whole DTOs; a review checklist. | - |
+| R-022 | Log storage grows without limit | Open | Until then: 31 log files of at most 100 MB (ADR-0030), and a size limit for the output of each container. Options: Retention in days in Seq; the production log level; the volume size. | - |
+| R-023 | Sensitive data ends up in logs | Open | Until then: no DTO is logged, and tests look for passwords and tokens in the log. A database error of status 500 can still hold a value. Options: Masking or destructuring policies; never log whole DTOs; a review checklist. | - |
 | R-024 | A bad release must be rolled back | Open | The previous image tag; backward-compatible migrations (expand then contract); a backup before migrating. | - |
-| R-025 | Secrets in the CI pipeline | Open | GitHub encrypted secrets and environments; OIDC to the registry. | - |
+| R-025 | Secrets in the CI pipeline | Open | The minimal CI of Phase 1 has no secret (ADR-0031). Options: GitHub encrypted secrets and environments; OIDC to the registry. | - |
 | R-026 | Vulnerable base images | Open | Scan images in CI (for example Trivy or Docker Scout) with a fail threshold. | - |
 | R-044 | The files volume (and SQL Server) is lost or corrupted | Open | A scheduled volume backup to another disk or location; replicate to a second place; a restore drill that is actually tested. | - |
-| R-047 | Index maintenance (fragmentation and statistics) | Open | A Hangfire recurring job that reorganizes or rebuilds above thresholds from Options; SQL Agent scripts; rely on automatic statistics only for now. | - |
+| R-047 | Index maintenance (fragmentation and statistics) | Open | The Guid keys are fragmented (R-038). Options: A Hangfire recurring job that reorganizes or rebuilds above thresholds from Options; SQL Agent scripts; rely on automatic statistics only for now. | - |
 
-## Before Phase 6 (security tests)
+## Before Phase 7 (security tests)
 
 | ID | Title | Status | Decision or options | ADR |
 |----|-------|--------|---------------------|-----|
@@ -116,7 +130,7 @@ Source: section 2.11 of `docker-learning-project-plan.pdf` and `orderflow-phases
 | R-066 | How findings are handled | Open | High and Critical fixed before the merge; Medium fixed or accepted with an ADR; Low recorded; accepted risks such as Swagger in Production (R-048) re-confirmed with evidence; everything in docs/security-findings.md. | - |
 | R-067 | Reviewing security tests written by AI | Open | Every negative test is seen failing before the fix; Karam reviews the authorization matrix and the attack cases; established tools run next to them; a second independent check on the highest risks. | - |
 
-## Before Phase 7 (performance tests)
+## Before Phase 8 (performance tests)
 
 | ID | Title | Status | Decision or options | ADR |
 |----|-------|--------|---------------------|-----|
@@ -125,17 +139,6 @@ Source: section 2.11 of `docker-learning-project-plan.pdf` and `orderflow-phases
 | R-070 | Making the numbers fair | Open | Fixed cpus and memory per container from .env; a warm-up; several runs and the median; nothing else heavy running (including the IDE and the Claude Code session). | - |
 | R-071 | Data volume, and the rate limit during tests | Open | Seed realistic volumes with a DbMigrator seed profile. For the create-order limit: a test profile raises it through Options, or the test uses many users. | - |
 
-## Before Phase 8 (later, Vue.js frontend, not in scope now)
-
-| ID | Title | Status | Decision or options | ADR |
-|----|-------|--------|---------------------|-----|
-| R-032 | Where the browser keeps the login token | Open | In memory with a refresh token; an httpOnly cookie through a backend-for-frontend (BFF); local storage (exposed to script attacks). | - |
-| R-033 | CORS and origins | Open | Frontend and API on the same origin behind the gateway; different origins with an allow-list from Options. | - |
-| R-034 | Frontend and API drift apart | Open | A typed client generated from OpenAPI; a hand-written client with contract tests. | - |
-| R-035 | UI permissions mistaken for security | Open | The backend enforces everything; the UI only hides what the user cannot use; tests on the API for each role. | - |
-| R-036 | How the frontend is served | Open | An nginx container in Compose; served by the gateway; static hosting outside Compose. | - |
-| R-037 | Rendering needs | Open | A plain Vue single-page app; add server-side rendering (for example Nuxt) only if search engines or first-load speed require it. | - |
-
 ## Open points inside decided risks
 
 These are details the decided ADRs leave open. They must be decided by Karam before the phase that
@@ -143,6 +146,13 @@ needs them.
 
 | Point | Where | Needed by |
 |-------|-------|-----------|
-| Does Phase 4 still build our own Identity service (its nine projects and its database), when Keycloak does the work? | ADR-0025, ADR-0022 | Phase 4 |
-| A status that has no `ErrorCode` (405, 415) answers with an empty body. Add codes for them, or keep it? | ADR-0021 | Not set |
-| A refused order (validation, no stock) also uses the one permit of the minute, so the customer waits before the corrected order. Keep it, or count accepted orders only? | ADR-0002 | Not set |
+| Does Phase 5 still build our own Identity service (its nine projects and its database), when Keycloak does the work? | ADR-0025, ADR-0022 | Phase 5 |
+
+## Open points that came up in Phase 1
+
+Milestone 17 listed 24 points, Q-01 to Q-24. Karam decided all of them on 2026-12-28:
+[ADR-0032](decisions/ADR-0032-choices-made-while-building-phase-1.md). None is open.
+
+The questions that belong to a later phase and were known before stay where they are: the cart (H3), Customers in Phase 5 (H4) and the names
+of the events (H5 to H7) in [event-storming.md](event-storming.md), and the test users in a production realm in
+[project-state.md](project-state.md).

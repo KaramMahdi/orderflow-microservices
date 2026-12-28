@@ -1,12 +1,14 @@
 # Continuous integration: restore, build (Release, warnings as errors) and run every test project.
-# Phase 1 keeps it to build and test. Phase 5 extends it (migrations, images, registry, secrets).
+# Phase 1 keeps it to build and test. Phase 6 extends it (migrations, images, registry, secrets).
 name: CI
 
 on:
   push:
+    # Only the branches that receive pull requests. A milestone branch is checked by its pull request, not twice (ADR-0031).
+    # A new phase adds its branch here.
     branches:
       - main
-      - 'phase-*'
+      - phase-1-modular-monolith
   pull_request:
   workflow_dispatch:
 

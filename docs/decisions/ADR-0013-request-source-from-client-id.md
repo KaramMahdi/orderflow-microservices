@@ -45,7 +45,7 @@ Option chosen: **A. Anonymous calls are Unknown.**
 - Calls made from Swagger carry a token issued for the Api client, so they are recorded as Api.
 - The source is never used for authorization or pricing unless it comes from the token.
 - Tests: a token per client id gives the right source; an anonymous call is Unknown; an unknown
-  client id is rejected at login; a missing `client_id` claim is tested in Phase 6.
+  client id is rejected at login; a missing `client_id` claim is tested in Phase 7.
 
 ## Revisit when
 

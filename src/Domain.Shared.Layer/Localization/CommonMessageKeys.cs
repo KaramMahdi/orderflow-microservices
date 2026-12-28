@@ -18,6 +18,12 @@ public static class CommonMessageKeys
     /// <summary>The address or the record does not exist.</summary>
     public static readonly MessageKey NotFound = new(Modules.Common, nameof(NotFound));
 
+    /// <summary>The address exists, but not with this HTTP method.</summary>
+    public static readonly MessageKey MethodNotAllowed = new(Modules.Common, nameof(MethodNotAllowed));
+
+    /// <summary>The body is in a format that the endpoint does not read.</summary>
+    public static readonly MessageKey UnsupportedMediaType = new(Modules.Common, nameof(UnsupportedMediaType));
+
     /// <summary>The input breaks a rule.</summary>
     public static readonly MessageKey ValidationFailed = new(Modules.Common, nameof(ValidationFailed));
 
@@ -71,7 +77,9 @@ public static class CommonMessageKeys
         ErrorCode.Unauthorized => Unauthorized,
         ErrorCode.Forbidden => Forbidden,
         ErrorCode.NotFound => NotFound,
+        ErrorCode.MethodNotAllowed => MethodNotAllowed,
         ErrorCode.Conflict => Conflict,
+        ErrorCode.UnsupportedMediaType => UnsupportedMediaType,
         ErrorCode.ValidationFailed => ValidationFailed,
         ErrorCode.TooManyRequests => TooManyRequests,
         ErrorCode.ServiceUnavailable => ServiceUnavailable,

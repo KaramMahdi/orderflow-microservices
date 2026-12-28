@@ -39,7 +39,9 @@ Why: simple, no extra table, and it also protects the endpoint.
 
 - **Limits accepted:** rate limiting is not idempotency. A legitimate second order inside the window
   is rejected, and a retry after the window creates a duplicate.
-- The built-in limiter counts per process. From Phase 4 the gateway is the single entry point and
+- **A refused order also uses the permit of the minute (decided by Karam, 2026-12-28).** Whoever corrects an order waits. Counting
+  accepted orders only would let a client send wrong ones without a limit.
+- The built-in limiter counts per process. From Phase 5 the gateway is the single entry point and
   applies the order limit. Several gateway instances would need a Redis-backed limiter.
 - Performance tests must not end up measuring 429 answers (R-071, open).
 - Logging: a Warning with the user id, the policy and the request source.
@@ -49,4 +51,4 @@ Why: simple, no extra table, and it also protects the endpoint.
 ## Revisit when
 
 Duplicates start to matter: an idempotency key can then be added without changing the rest. Also
-Phase 4, when the gateway takes over the limit.
+Phase 5, when the gateway takes over the limit.

@@ -50,8 +50,11 @@ public sealed class ErrorHandlingTests
     [Theory]
     [InlineData("/nothing-here", 404)]
     [InlineData("/signed-in", 401)]
+    [InlineData("/without-attribute", 401)]
     [InlineData("/status/403", 403)]
     [InlineData("/status/404", 404)]
+    [InlineData("/status/405", 405)]
+    [InlineData("/status/415", 415)]
     [InlineData("/status/429", 429)]
     public async Task ABareStatusBecomesAnErrorDto(string path, int status)
     {
@@ -62,15 +65,30 @@ public sealed class ErrorHandlingTests
         Assert.Equal($"{(ErrorCode)status}.en", await ErrorAssert.IsErrorAsync(status, response));
     }
 
-    /// <summary>ErrorCode has no 405, and ADR-0021 fixes the list.</summary>
+    /// <summary>The routing answers these before any endpoint runs. The fallback policy must not turn them into a 401.</summary>
+    [Fact]
+    public async Task AWrongMethodAndAWrongFormatAreErrorsForEverybody()
+    {
+        await using var host = await StartAsync();
+        using var text = new StringContent("text");
+
+        using var method = await host.GetTestClient().PostAsync("/ok", content: null, TestContext.Current.CancellationToken);
+        using var format = await host.GetTestClient().PostAsync("/json", text, TestContext.Current.CancellationToken);
+
+        Assert.Equal("MethodNotAllowed.en", await ErrorAssert.IsErrorAsync(405, method));
+        Assert.Equal("GET", Assert.Single(method.Content.Headers.Allow));
+        Assert.Equal("UnsupportedMediaType.en", await ErrorAssert.IsErrorAsync(415, format));
+    }
+
+    /// <summary>ADR-0021 fixes the list of codes.</summary>
     [Fact]
     public async Task AStatusThatIsNoErrorCodeKeepsItsEmptyBody()
     {
         await using var host = await StartAsync();
 
-        using var response = await host.GetTestClient().PostAsync("/status/404", content: null, TestContext.Current.CancellationToken);
+        using var response = await host.GetTestClient().GetAsync("/status/410", TestContext.Current.CancellationToken);
 
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Gone, response.StatusCode);
         Assert.Empty(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 
@@ -165,10 +183,12 @@ public sealed class ErrorHandlingTests
         app.UseSharedErrorHandling();
         app.UseAuthentication();
         app.UseAuthorization();
-        app.MapGet("/ok", () => "ok");
+        app.MapGet("/ok", () => "ok").AllowAnonymous();
+        app.MapGet("/without-attribute", () => "ok");
+        app.MapPost("/json", () => "ok").Accepts<string>("application/json").AllowAnonymous();
         app.MapGet("/signed-in", [Authorize] () => "ok");
-        app.MapGet("/status/{status:int}", (int status) => Results.StatusCode(status));
-        app.MapGet("/throw/{failure}", (string failure) => Throw(failure));
+        app.MapGet("/status/{status:int}", (int status) => Results.StatusCode(status)).AllowAnonymous();
+        app.MapGet("/throw/{failure}", (string failure) => Throw(failure)).AllowAnonymous();
         await app.StartAsync(TestContext.Current.CancellationToken);
 
         return app;
