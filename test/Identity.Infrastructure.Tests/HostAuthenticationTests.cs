@@ -74,6 +74,20 @@ public sealed class HostAuthenticationTests(KeycloakFixture keycloak)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>An endpoint whose attribute was forgotten is closed, and any signed-in user may call it. An unknown address stays a 404.</summary>
+    [Fact]
+    public async Task AnEndpointWithoutAnAttributeNeedsAToken()
+    {
+        await using var host = await TestHost.StartAsync(keycloak);
+
+        using var anonymous = await TestHost.GetAsync(host, "/without-attribute", token: null);
+        using var signedIn = await TestHost.GetAsync(host, "/without-attribute", await SignInAsync("web", keycloak.TestUsers[RoleNames.Customer]));
+        using var unknown = await TestHost.GetAsync(host, "/nothing-here", token: null);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, signedIn.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+    }
     /// <summary>A customer who writes the role Admin into the own token gains nothing.</summary>
     [Fact]
     public async Task ATamperedTokenIsRejected()

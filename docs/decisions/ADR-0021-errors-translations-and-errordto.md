@@ -32,7 +32,7 @@ R-058 (fallback when a message cannot be loaded): embedded minimal messages in t
 
 - **R-056:** a Translations table per service, in that service's own database.
 - **R-057:** `ErrorDto` is a code and a message only. `ErrorCode` values are the HTTP status numbers
-  (400, 401, 403, 404, 409, 422, 429, 500, 503).
+  (400, 401, 403, 404, 405, 409, 415, 422, 429, 500, 503). 405 and 415 were added on 2026-12-28 (Karam, Q-04 of ADR-0032).
 - **R-058:** if a message cannot be loaded, the last value kept in memory is used; if there is none, the
   `ErrorDto` is returned with the code and an empty message.
 
@@ -56,7 +56,7 @@ R-058 (fallback when a message cannot be loaded): embedded minimal messages in t
   stores the two-letter code and `IRequestContext.Language` is a string; no enum.
 - **Log levels (decided by Karam, 2026-12-25):** the shared handler logs every `ErrorException` below 500 as a Warning
   without a stack trace, and every failure from 500 as an Error with its exception. A status without an exception keeps
-  the level of the plan: 401 is Information, 403 and 429 are Warnings, 404 is Debug.
+  the level of the plan: 401 is Information, 403 and 429 are Warnings, 404 is Debug. 405 and 415 are Warnings, as every other one.
 - **Enums are numbers in the JSON (decided by Karam, 2026-12-25).** The OpenAPI document publishes the numbers of every
   enum with their names, in the extension `x-enum-varnames` that client generators read.
 - The frontend and mobile clients define the same `ErrorCode` values and show their own text for a

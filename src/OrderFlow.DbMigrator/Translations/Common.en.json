@@ -2,6 +2,8 @@
   "BadRequest": "The request could not be read. Check its format and its values.",
   "Forbidden": "You are not allowed to do this.",
   "NotFound": "What you are looking for was not found.",
+  "MethodNotAllowed": "This address does not accept the HTTP method of the request.",
+  "UnsupportedMediaType": "The format of the request body is not supported.",
   "ValidationFailed": "Some of the values are not valid.",
   "TooManyRequests": "You sent too many requests. Wait a moment and try again.",
   "InternalServerError": "Something went wrong. Please try again later.",

@@ -1,7 +1,9 @@
 using Domain.Shared.Layer.Constants;
 using Domain.Shared.Layer.Context;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -25,7 +27,9 @@ public static class ServiceCollectionExtensions
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme).Configure<IOptions<IdentityOptions>>(Configure);
 
-        var authorization = services.AddAuthorizationBuilder();
+        // An endpoint without an attribute is closed, not public (ADR-0025).
+        var authorization = services.AddAuthorizationBuilder()
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAssertion(IsSignedInOrHasNoEndpoint).Build());
 
         foreach (var (policy, roles) in AuthorizationPolicies.Roles)
         {
@@ -34,6 +38,14 @@ public static class ServiceCollectionExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// The fallback policy also sees a request that reaches no endpoint of ours: an unknown address, or the answers 405 and 415 of
+    /// the routing itself. There is nothing to protect, and everybody gets the real error instead of a 401.
+    /// </summary>
+    private static bool IsSignedInOrHasNoEndpoint(AuthorizationHandlerContext context) =>
+        context.User.Identity is { IsAuthenticated: true }
+        || (context.Resource is HttpContext httpContext && httpContext.GetEndpoint() is not RouteEndpoint);
 
     private static void Configure(JwtBearerOptions bearer, IOptions<IdentityOptions> options)
     {

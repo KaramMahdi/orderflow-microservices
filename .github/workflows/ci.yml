@@ -4,9 +4,11 @@ name: CI
 
 on:
   push:
+    # Only the branches that receive pull requests. A milestone branch is checked by its pull request, not twice (ADR-0031).
+    # A new phase adds its branch here.
     branches:
       - main
-      - 'phase-*'
+      - phase-1-modular-monolith
   pull_request:
   workflow_dispatch:
 

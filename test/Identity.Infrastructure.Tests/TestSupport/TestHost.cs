@@ -36,6 +36,8 @@ internal static class TestHost
         app.UseAuthorization();
         app.MapGet("/me", (ClaimsPrincipal user) => Results.Ok(new { id = user.Identity!.Name, client = user.FindFirstValue(ClaimNames.ClientId) })).RequireAuthorization();
 
+        app.MapGet("/without-attribute", () => Results.Ok());
+
         foreach (var policy in AuthorizationPolicies.Roles.Keys)
         {
             app.MapGet($"/{policy}", () => Results.Ok()).RequireAuthorization(policy);

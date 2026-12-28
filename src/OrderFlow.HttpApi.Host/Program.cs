@@ -55,7 +55,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 
-app.MapHealthChecks(EndpointPaths.Health);
+app.MapHealthChecks(EndpointPaths.Health).AllowAnonymous();
 app.MapControllers();
 
 await app.RunAsync();

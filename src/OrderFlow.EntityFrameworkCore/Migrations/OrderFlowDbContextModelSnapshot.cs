@@ -266,11 +266,6 @@ namespace OrderFlow.EntityFrameworkCore.Migrations
 
                     SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("OrderId"), new[] { "Status", "Quantity", "DeletedAt" });
 
-                    b.HasIndex("ProductId", "Status")
-                        .HasDatabaseName("IX_StockMovements_ProductId_Status");
-
-                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("ProductId", "Status"), new[] { "Quantity", "DeletedAt" });
-
                     b.HasIndex("Status", "CreationTime")
                         .HasDatabaseName("IX_StockMovements_Status_CreationTime")
                         .HasFilter("[Status] = 1");
@@ -676,9 +671,6 @@ namespace OrderFlow.EntityFrameworkCore.Migrations
                         .HasDatabaseName("IX_OrderItems_OrderId");
 
                     SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("OrderId"), new[] { "ProductId", "Quantity", "UnitPriceAmount", "Currency", "DeletedAt" });
-
-                    b.HasIndex("ProductId")
-                        .HasDatabaseName("IX_OrderItems_ProductId");
 
                     b.ToTable("OrderItems", (string)null);
                 });

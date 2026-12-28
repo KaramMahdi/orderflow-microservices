@@ -27,6 +27,16 @@ public sealed partial class DockerFilesTests
         Assert.Contains("\n    logging: *limited-log\n", settings, StringComparison.Ordinal);
     }
 
+    /// <summary>What keeps running comes back after a restart of the machine. The containers that do one job stay ended (ADR-0032).</summary>
+    [Theory]
+    [MemberData(nameof(Services))]
+    public void OnlyTheContainersThatKeepRunningStartAgain(string service)
+    {
+        var expected = service is "sqlserver-init" or "migrator" ? "\"no\"" : "unless-stopped";
+
+        Assert.Contains($"\n    restart: {expected}\n", ReadServices()[service], StringComparison.Ordinal);
+    }
+
     [Fact]
     public void TheLogOfAContainerIsRotated() => Assert.Matches(
         @"\nx-limited-log: &limited-log\n  driver: json-file\n  options:\n    max-size: \$\{CONTAINER_LOG_MAX_SIZE:\?[^\n]+\n    max-file: \$\{CONTAINER_LOG_MAX_FILE:\?",

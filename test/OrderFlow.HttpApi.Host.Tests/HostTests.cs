@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text;
 using Domain.Shared.Layer.Constants;
 using Domain.Shared.Layer.Context;
@@ -65,6 +66,26 @@ public sealed class HostTests(SeededDatabase database) : IClassFixture<SeededDat
         var token = role is null ? null : TestTokens.Create(Guid.NewGuid(), "web", role);
 
         using var response = await host.SendAsync(HttpMethod.Get, path, token);
+
+        Assert.Equal(message, await ErrorAssert.IsErrorAsync(status, response));
+    }
+
+    /// <summary>
+    /// The routing refuses a wrong method before any policy is asked. The format of the body is read by the action, so only a
+    /// caller who may use the action learns that it is wrong.
+    /// </summary>
+    [Theory]
+    [InlineData("DELETE", null, 405, "This address does not accept the HTTP method of the request.")]
+    [InlineData("POST", null, 401, "Sign in to continue.")]
+    [InlineData("POST", RoleNames.Customer, 415, "The format of the request body is not supported.")]
+    public async Task ARequestThatNoActionReadsHasItsCodeAndMessage(string method, string? role, int status, string message)
+    {
+        await using var host = new HostFactory(database.ConnectionString);
+        using var client = host.CreateClient();
+        using var request = new HttpRequestMessage(new HttpMethod(method), "/api/orders") { Content = new StringContent("text") };
+        request.Headers.Authorization = role is null ? null : new AuthenticationHeaderValue("Bearer", TestTokens.Create(Guid.NewGuid(), "web", role));
+
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(message, await ErrorAssert.IsErrorAsync(status, response));
     }
