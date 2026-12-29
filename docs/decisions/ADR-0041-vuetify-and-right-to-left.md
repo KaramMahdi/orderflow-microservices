@@ -6,6 +6,8 @@ Status: Accepted
 
 Decided by: Karam
 
+Superseded by: [ADR-0042](ADR-0042-vuetify-4.md), 2026-12-29: Vuetify 4 instead of 3. Everything else stays.
+
 Risks: R-072
 
 ## Context

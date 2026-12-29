@@ -46,8 +46,8 @@ Nothing is built yet: the folder `web/` comes with Milestone 3. Its commands are
 
 ## The UI kit and CSS
 
-- The kit is **Vuetify 3** (R-072, [ADR-0041](decisions/ADR-0041-vuetify-and-right-to-left.md)). Use it for every component. Do not mix in a second kit.
-- Read the documentation of version 3, <https://v3.vuetifyjs.com/>. The main site describes version 4.
+- The kit is **Vuetify 4** (R-072, [ADR-0042](decisions/ADR-0042-vuetify-4.md)). Use it for every component. Do not mix in a second kit.
+- Read the documentation of version 4, <https://vuetifyjs.com/>. Examples for version 3 can be wrong.
 - The direction follows the language: Arabic is right to left, English is left to right. This holds from the first component on, and every
   screen is tested in both languages.
 - Do not write custom CSS for what the kit already does.

@@ -121,7 +121,7 @@ The website lives in `web/`. This is the short form: read [docs/frontend.md](doc
 - **No hard-coded values:** API paths, timeouts, page sizes and limits live in one config module.
 - **API client:** generated from the OpenAPI document, never edited. Never call `fetch` for the API outside the one HTTP layer.
 - **Token:** in memory only, never logged or stored elsewhere (R-032). **No secrets:** everything in the bundle is public.
-- **One UI kit,** for every component: Vuetify 3 (R-072, ADR-0041). No second kit, no custom CSS for what the kit does. The direction follows the language, and every screen is tested in Arabic and English. Logical CSS properties (start/end, not left/right).
+- **One UI kit,** for every component: Vuetify 4 (R-072, ADR-0042). No second kit, no custom CSS for what the kit does. The direction follows the language, and every screen is tested in Arabic and English. Logical CSS properties (start/end, not left/right).
 - **Packages:** check versions and APIs in the current documentation (its MCP if installed), or say so and leave a TODO. Pin versions, commit the lock file, add no package that Karam did not approve in the prompt.
 - **TypeScript strict:** no `any` and no `!` without a comment that says why. Official Vue style guide, and `eslint-plugin-vue` with its recommended strict set.
 - **Components:** `<script setup lang="ts">`, typed props and emits, one responsibility, smart ones separate from presentational ones, under about 200 lines.

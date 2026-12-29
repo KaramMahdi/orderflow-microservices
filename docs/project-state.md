@@ -33,7 +33,7 @@ from the previous milestone branch, or the next pull request conflicts.
 - [x] 1. The ADRs for R-032 to R-037 and R-072, and the scope (six screens) in the README
 - [ ] 2. Backend preparation, with tests: CORS from Options with the exposed headers, a stable OpenAPI document (`operationId`, the download, the
   missing errors), the true `Retry-After`, and the endpoint that changes a customer (ADR-0035, ADR-0036, ADR-0040)
-- [ ] 3. Scaffold: Vue 3, TypeScript, Vite, Vue Router, Pinia, ESLint, Prettier, Vitest, Vuetify 3, and vue-i18n with the direction (ADR-0041); versions pinned
+- [ ] 3. Scaffold: Vue 3, TypeScript, Vite, Vue Router, Pinia, ESLint, Prettier, Vitest, Vuetify 4, and vue-i18n with the direction (ADR-0042); versions pinned
 - [ ] 4. The generated API client, the `ErrorCode` enum and one HTTP layer, with the check in CI
 - [ ] 5. Screen 1, sign-in: token, route guards, sign-out, expiry, a menu for each role
 - [ ] 6. Screen 2, products
@@ -54,8 +54,7 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
   generated client (ADR-0036), permissions that only hide (ADR-0037), nginx without a proxy (ADR-0038), a plain single-page app (ADR-0039),
   and six screens, with a new endpoint that changes a customer and a true `Retry-After` (ADR-0040). Different from the plan: no `/api` proxy, a
   sixth screen, and messages from the API instead of from the error code.
-- **The UI kit is Vuetify 3** (Karam, 2026-12-29, ADR-0041), with right-to-left from day one. Version 4 is the newest; version 3 is supported until
-  2027-07-27. The npm tag is `v3-stable`, not `latest`.
+- **The UI kit is Vuetify 4** (Karam, 2026-12-29, ADR-0042, supersedes ADR-0041), with right-to-left from day one.
 - **Errors in the website** (Karam, 2026-12-29): ADR-0040 stands, although the prompt of the frontend rules said "from the ErrorCode, not from text".
   The website shows the message of the API, and its own text by `ErrorCode` only without a message.
 - From here on, a milestone number belongs to Phase 1.
@@ -123,9 +122,9 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 
 | Question | Needed by |
 |----------|-----------|
-| Which language does a first visit show, Arabic or English, and is the choice remembered (ADR-0041)? | Milestone 3 |
-| What stays in Milestone 10, now that both languages and the direction come with Milestone 3 and with every screen (ADR-0041)? | Milestone 10 |
-| How does the theme of Vuetify get through a strict Content-Security-Policy (a nonce, or another way; ADR-0041)? | Milestone 11 |
+| Which language does a first visit show, Arabic or English, and is the choice remembered (ADR-0042)? | Milestone 3 |
+| What stays in Milestone 10, now that both languages and the direction come with Milestone 3 and with every screen (ADR-0042)? | Milestone 10 |
+| How does the theme of Vuetify get through a strict Content-Security-Policy (a nonce, or another way; ADR-0042)? | Milestone 11 |
 | Where does screen 6, "My details", go: with Milestone 7 (before the first order) or in a milestone of its own? | Milestone 7 |
 | Is an email of a customer that nobody verified good enough for notifications (ADR-0040)? | Phase 4 |
 | How does a production realm leave out the test users? | Phase 6 |
@@ -359,6 +358,7 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
+- 2026-12-29: Karam changed the UI kit to Vuetify 4 (ADR-0042, supersedes ADR-0041).
 - 2026-12-29: Karam decided R-072, Vuetify 3 (ADR-0041), and confirmed the six screens.
 - 2026-12-29: frontend rules added to AGENTS.md and `docs/frontend.md`; R-072 (UI kit) registered as Open; the list of ADRs moved to
   `docs/decisions-summary.md`.
@@ -374,4 +374,3 @@ Newest first, one line per event. Keep the last 15; older history is in Git.
 - 2026-12-28: ruleset "Require CI" created on GitHub: "Build and test" is required on `main` and `phase-1-modular-monolith` (Q-23).
 - 2026-12-28: SDK 10.0.405 installed on the machine of Karam, and `global.json` pinned to 10.0 (Q-21).
 - 2026-12-28: the 15 merged branches of Phase 1 deleted on GitHub (Q-24).
-- 2026-12-28: Karam decided Q-01 to Q-24 (ADR-0032). Code, migration, Compose and CI changed for them. Not committed.
