@@ -1,7 +1,6 @@
-# OrderFlow - Phase 1: Modular monolith
+# OrderFlow - Phase 2: Vue.js frontend
 
-Branch: `phase-1-modular-monolith` | Previous: Phase 0, the foundation (the first commit of `main`) | Next:
-[Phase 2, the Vue.js frontend](#the-next-phase)
+Branch: `phase-2-vue-frontend` | Previous: Phase 1, the modular monolith (tag `v1-monolith`) | Next: [Phase 3, Redis](#the-next-phase)
 
 OrderFlow is an order-management reference project built with full Domain-Driven Design on .NET 10, SQL Server and Docker. The
 business is small on purpose (products, stock, customers, orders, payments, notifications, files), so the effort goes into
@@ -9,6 +8,7 @@ architecture, infrastructure and Docker. It is delivered in [phases](#the-phases
 its risks have a written decision.
 
 - [What this phase adds](#what-this-phase-adds)
+- [What Phase 1 built](#what-phase-1-built)
 - [Architecture](#architecture)
 - [Run it](#run-it)
 - [Useful URLs](#useful-urls)
@@ -25,6 +25,31 @@ its risks have a written decision.
 
 ## What this phase adds
 
+**In progress: the website is not built yet.** Everything below this section describes the system of Phase 1, which runs today.
+
+A website on the API of Phase 1. Its scope is closed: these six screens and nothing else
+([ADR-0040](docs/decisions/ADR-0040-scope-of-the-website.md)). A new screen is a new decision.
+
+| # | Screen | Who | What it does |
+|---|--------|-----|--------------|
+| 1 | Sign-in | Everybody | One button that leads to the page of Keycloak |
+| 2 | Products | Everybody | The products of a category, page by page, and the search by the start of a name |
+| 3 | Create an order | Customer | Currency, products and delivery address |
+| 4 | My orders | Customer | The orders with their status, and the button to pay |
+| 5 | Upload | Admin, Manager | The image of a product |
+| 6 | My details | Customer | Registers the customer, shows the details and changes them |
+
+How it is built:
+
+- A plain Vue single-page app ([ADR-0039](docs/decisions/ADR-0039-plain-single-page-app.md)), served by an nginx container
+  ([ADR-0038](docs/decisions/ADR-0038-website-in-an-nginx-container.md)).
+- It calls the API directly, from another origin, with CORS ([ADR-0035](docs/decisions/ADR-0035-website-and-api-on-different-origins.md)).
+- Its API client is generated from the OpenAPI document ([ADR-0036](docs/decisions/ADR-0036-generated-typescript-client.md)).
+- The token lives in memory only ([ADR-0034](docs/decisions/ADR-0034-browser-token-in-memory.md)).
+- It hides what a role cannot use, and the API enforces it ([ADR-0037](docs/decisions/ADR-0037-permissions-in-the-website.md)).
+
+## What Phase 1 built
+
 One application with all seven contexts inside, and everything it needs to run:
 
 - **The domain:** Orders, Catalog, Customers, Payments, Notifications and Files as modules, with small aggregates that guard
@@ -37,7 +62,7 @@ One application with all seven contexts inside, and everything it needs to run:
 - **One answer for every error:** a code and a message in Arabic or English.
 - **Background jobs, logs, rate limits,** six audit columns on every table, and soft delete only.
 
-Not in this phase: a website (Phase 2), a cache (Phase 3), a message queue (Phase 4) and sent notifications (Phase 4). The Notifications module has its
+Not there yet: a cache (Phase 3), a message queue (Phase 4) and sent notifications (Phase 4). The Notifications module has its
 model and its service, but nothing creates a notification yet, and it has no endpoint.
 
 ## Architecture
@@ -126,7 +151,7 @@ The commands are for PowerShell.
 1. Get the code:
 
    ```powershell
-   git clone --branch phase-1-modular-monolith https://github.com/KaramMahdi/orderflow-microservices
+   git clone --branch phase-2-vue-frontend https://github.com/KaramMahdi/orderflow-microservices
    ```
 
    ```powershell
@@ -505,18 +530,16 @@ Compare-Object (Select-String '^[A-Z_]+' .env.example).Matches.Value (Select-Str
 
 ## The next phase
 
-**Phase 2, the Vue.js frontend:** a website on this API, with five screens and no more: sign-in, products, create an order, my orders,
-and upload a file. An nginx container is proposed to serve it. It starts when Karam has decided its risks: R-032 to R-037 in
-[docs/risks.md](docs/risks.md). What the API already offers for it, and what is missing, is in
-[docs/phase-2-preparation.md](docs/phase-2-preparation.md). Its branch will be `phase-2-vue-frontend`.
+**Phase 3, Redis:** caching of products, the cart and translations, with memory limits and an answer for the day that Redis is down. It
+starts when Karam has decided its risks: R-007 to R-010 and R-059 in [docs/risks.md](docs/risks.md). Its branch will be `phase-3-redis`.
 
 ## The phases
 
 | # | Phase | Branch | Tag | What it adds |
 |---|-------|--------|-----|--------------|
 | 0 | Foundation | `main` (first commit) | - | Architecture documents, ADRs, glossary, context map, AGENTS.md. No code |
-| 1 | **Modular monolith** (this one) | `phase-1-modular-monolith` | `v1-monolith` | The full DDD solution on SQL Server |
-| 2 | Vue.js frontend | `phase-2-vue-frontend` | `v2-frontend` | A website with five screens on the API of Phase 1, served by nginx |
+| 1 | Modular monolith | `phase-1-modular-monolith` | `v1-monolith` | The full DDD solution on SQL Server |
+| 2 | **Vue.js frontend** (this one) | `phase-2-vue-frontend` | `v2-frontend` | A website with six screens on the API of Phase 1, served by nginx |
 | 3 | Redis | `phase-3-redis` | `v3-redis` | Caching of products, cart and translations, with memory limits and fallbacks |
 | 4 | RabbitMQ | `phase-4-rabbitmq` | `v4-rabbitmq` | Domain events become integration events, the listener enqueues Hangfire jobs, notifications, invoice PDFs |
 | 5 | Services | `phase-5-services` | `v5-services` | Six services and a YARP gateway in one solution, typed clients, one database per service |

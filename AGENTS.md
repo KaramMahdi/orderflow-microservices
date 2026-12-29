@@ -29,9 +29,9 @@ imported here:
 OrderFlow is an order-management reference system built with full DDD on .NET 10, SQL Server and
 Docker, delivered phase by phase (see [README.md](README.md)).
 
-- **Current phase: 1 (modular monolith).** Started by Karam. Branch `phase-1-modular-monolith`.
-  Phase 0 (foundation: architecture documents and this file) is done.
-- **Next phase: 2 (Vue.js frontend).** Not started. It starts only when Karam says so.
+- **Current phase: 2 (Vue.js frontend).** Started by Karam. Branch `phase-2-vue-frontend`.
+  Phase 0 (foundation) and Phase 1 (modular monolith, tag `v1-monolith`) are done.
+- **Next phase: 3 (Redis).** Not started. It starts only when Karam says so.
 - Bounded contexts: Orders, Catalog, Customers, Payments, Notifications, Identity, Files
   ([context map](docs/context-map.md), [glossary](docs/glossary.md)).
 
@@ -147,7 +147,14 @@ All Accepted, decided by Karam. Full register: [docs/risks.md](docs/risks.md).
 - [ADR-0030](docs/decisions/ADR-0030-log-files-of-the-host.md): the host keeps 31 log files of at most 100 MB (R-022 stays Open).
 - [ADR-0031](docs/decisions/ADR-0031-test-tools-and-minimal-ci.md): xUnit v3, ArchUnitNET and a minimal CI; the one-million-Guid test on demand.
 - [ADR-0032](docs/decisions/ADR-0032-choices-made-while-building-phase-1.md): the choices made while building Phase 1 (Q-01 to Q-24), for example the fallback policy, the restart policy and the values.
-- [ADR-0033](docs/decisions/ADR-0033-vue-frontend-is-phase-2.md): the Vue.js frontend is Phase 2, with five screens; every later phase moves back by one.
+- [ADR-0033](docs/decisions/ADR-0033-vue-frontend-is-phase-2.md): the Vue.js frontend is Phase 2; every later phase moves back by one.
+- [ADR-0034](docs/decisions/ADR-0034-browser-token-in-memory.md): the browser keeps the token in memory only (R-032).
+- [ADR-0035](docs/decisions/ADR-0035-website-and-api-on-different-origins.md): website and API on different origins, CORS from Options; the website is `http://localhost:5173` (R-033).
+- [ADR-0036](docs/decisions/ADR-0036-generated-typescript-client.md): a TypeScript client generated from the OpenAPI document, checked in CI (R-034).
+- [ADR-0037](docs/decisions/ADR-0037-permissions-in-the-website.md): the API enforces every permission; the website only hides (R-035).
+- [ADR-0038](docs/decisions/ADR-0038-website-in-an-nginx-container.md): an nginx container serves the website, files only, no proxy to the API (R-036).
+- [ADR-0039](docs/decisions/ADR-0039-plain-single-page-app.md): a plain Vue single-page app, no server-side rendering (R-037).
+- [ADR-0040](docs/decisions/ADR-0040-scope-of-the-website.md): six screens (My details is new); customers change their details; `Retry-After` is the time really left.
 
 Open points are at the end of [docs/risks.md](docs/risks.md).
 
@@ -206,7 +213,7 @@ These rules apply to every working session. "Me" and "my" mean Karam.
 - Finish with the real output of dotnet build, dotnet test, and docker compose up --build when it applies. No summaries of output.
 - Every prompt ends with a report in Arabic: what you built, what you did not do, every deviation from the plan, every assumption, and what you need from me. Then stop.
 - A prompts (Build) stop for my review and do not commit. B prompts (Prove) end with a commit.
-- Phase branch: phase-1-modular-monolith (the working branch is in docs/project-state.md). Plan: docs/orderflow-phases-plan.pdf. Reference: docs/docker-learning-project-plan.pdf (read only the section you need).
+- Phase branch: phase-2-vue-frontend (the working branch is in docs/project-state.md). Plan: docs/orderflow-phases-plan.pdf. Reference: docs/docker-learning-project-plan.pdf (read only the section you need).
 
 ## Commands
 

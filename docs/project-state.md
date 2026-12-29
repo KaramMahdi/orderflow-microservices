@@ -4,53 +4,57 @@ The open book of the project: where the work stands now. It is loaded at the sta
 and updated during the work (rules in [AGENTS.md](../AGENTS.md), "Project state"). It holds the current
 state only. Decisions live in [decisions/](decisions/) and risks in [risks.md](risks.md).
 
-Last updated: 2026-12-28
+Last updated: 2026-12-29
 
 ## Now
 
 | | |
 |---|---|
-| Phase | 1, modular monolith |
-| Last finished milestone | 16, the remaining tests (pull request 15), and the fixes of its review (pull request 16). Both are merged |
-| Current milestone | 17, the phase README and the proof from a clean clone. Parts A and B are done: a clean clone reaches a running system by the README alone. The pull requests, the merge and the tag are left |
-| In progress | Pull request 17 (Milestone 17 into the branch of the phase) is open and waits for its check and the merge |
-| Next step | Karam merges pull request 17, then opens the pull request to `main` with the text of [pull-requests/phase-1.md](pull-requests/phase-1.md), merges it and sets the tag `v1-monolith` |
+| Phase | 2, Vue.js frontend. Started by Karam on 2026-12-29. Phase 1 is merged into `main` and tagged `v1-monolith` |
+| Last finished milestone | Phase 2, Milestone 1: the ADRs and the scope |
+| Current milestone | None. Milestone 2 has not started |
+| In progress | Nothing |
+| Next step | Milestone 2, the backend preparation, when Karam says so. Before the first pull request: push the branch and add it to the ruleset "Require CI" on GitHub |
 
 ## Branches
 
 | Role | Branch | State |
 |------|--------|-------|
-| Working branch | `phase-1-modular-monolith-Milestone17` | Created from `d8f695d`. Parts A and B are pushed, pull request 17 is open |
-| Base branch (milestone pull requests go here) | `phase-1-modular-monolith` | `d8f695d`, Milestone 16 and the fixes of its review |
-| Default branch (GitHub HEAD) | `main` | `6194c07`, Phase 0. Receives one pull request when Phase 1 ends (ADR-0019) |
+| Working branch | `phase-2-vue-frontend` | Created from `main` (`3da8b08`) on 2026-12-29. Only on this machine, not pushed |
+| Base branch (milestone pull requests go here) | `phase-2-vue-frontend` | The same branch until Karam asks for milestone branches |
+| Default branch (GitHub HEAD) | `main` | `3da8b08`, Phase 1 (pull request 18), tag `v1-monolith` |
+| Finished branches | `phase-1-modular-monolith`, `phase-1-modular-monolith-Milestone17` | Merged. Kept on GitHub (Karam, 2026-12-28) |
 
 Milestone pull requests are squash-merged. Start each milestone branch from the updated base branch, never
 from the previous milestone branch, or the next pull request conflicts.
 
-## Phase 1 milestones
+## Phase 2 milestones
 
-- [x] 1. Solution skeleton and architecture tests (pull request 1)
-- [x] 2. Domain.Shared.Layer (pull request 1)
-- [x] 3. Domain model with unit tests (pull request 2)
-- [x] 4. EntityFrameworkCore: mapping, indexes, audit, soft delete, first migration (pull request 3)
-- [x] 5. DbMigrator: apply migrations, seed translations (Arabic and English) (pull request 4)
-- [x] 6. Application: services, DTOs, Mapster, validators, paging (pull request 5)
-- [x] 7. Identity: Keycloak in Compose, realm file with clients, roles and test users, token validation, policies, the service and the adapter that manage users and roles, ADR-0025 (pull request 6)
-- [x] 8. Host and thin controllers (also users and roles, ADR-0025): error handler, CorrelationId, request context, rate limiting (pull request 7)
-- [x] 9. Swagger with the Authorize button, on Keycloak (pull request 8)
-- [x] 10. Logging: Serilog, `[LoggerMessage]`, request logging, Audit category (pull request 9)
-- [x] 11. Hangfire: server, internal dashboard, stock expiry job, stale files job (pull request 10)
-- [x] 12. Stock reservation: the conditional UPDATE and the last-unit concurrency test (pull request 11)
-- [x] 13. Files module: upload, scan, download, ClamAV (pull request 12)
-- [x] 14. Payments with a simulated provider, and the job that finishes abandoned payments (pull request 13)
-- [x] 15. Docker: Dockerfiles, Compose, `.env.example` (pull request 14)
-- [x] 16. Tests: the remaining integration, architecture and one-million-Guid tests (pull request 15)
-- [ ] 17. Phase README, proof from a clean clone, pull request to `main`, tag `v1-monolith`
+- [x] 1. The ADRs for R-032 to R-037, and the scope (six screens) in the README
+- [ ] 2. Backend preparation, with tests: CORS from Options with the exposed headers, a stable OpenAPI document (`operationId`, the download, the
+  missing errors), the true `Retry-After`, and the endpoint that changes a customer (ADR-0035, ADR-0036, ADR-0040)
+- [ ] 3. Scaffold: Vue 3, TypeScript, Vite, Vue Router, Pinia, ESLint, Prettier, Vitest; versions pinned
+- [ ] 4. The generated API client, the `ErrorCode` enum and one HTTP layer, with the check in CI
+- [ ] 5. Screen 1, sign-in: token, route guards, sign-out, expiry, a menu for each role
+- [ ] 6. Screen 2, products
+- [ ] 7. Screen 3, create an order, with the countdown of a 429
+- [ ] 8. Screen 4, my orders, with a status that can change and the button to pay
+- [ ] 9. Screen 5, upload the image of a product
+- [ ] 10. Arabic and English with vue-i18n, right to left
+- [ ] 11. Docker: the image, the nginx configuration (no `/api` proxy), the service in Compose
+- [ ] 12. Tests: Vitest, and Playwright on the Compose stack
+- [ ] 13. README of the phase, pull request, tag `v2-frontend`
 
-The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
+The plan has no milestone for screen 6, "My details", because ADR-0040 added it later. Its place is a question for Karam.
+The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 17 milestones of Phase 1 are done (pull requests 1 to 18).
 
 ## Decided for the next milestones
 
+- **Phase 2** (Karam, 2026-12-29), nothing built yet: the token in memory only (ADR-0034), different origins with CORS and port 5173 (ADR-0035), a
+  generated client (ADR-0036), permissions that only hide (ADR-0037), nginx without a proxy (ADR-0038), a plain single-page app (ADR-0039),
+  and six screens, with a new endpoint that changes a customer and a true `Retry-After` (ADR-0040). Different from the plan: no `/api` proxy, a
+  sixth screen, and messages from the API instead of from the error code.
+- From here on, a milestone number belongs to Phase 1.
 - **Identity is Keycloak** (Karam, 2026-12-25, ADR-0025): Authorization Code with PKCE, its database in the existing
   SQL Server, registration on its page, users and roles managed in its console and through an admin endpoint of ours
   (list users, assign and remove roles, disable; no creation). It replaces ASP.NET Identity and `POST /api/auth/login`
@@ -115,8 +119,8 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 1.
 
 | Question | Needed by |
 |----------|-----------|
-| The risks of Phase 2, the Vue.js frontend: R-032 to R-037 | Phase 2 |
-| The nine open points of [phase-2-preparation.md](phase-2-preparation.md), for example: no screen to register or to pay, and only the staff may upload | Phase 2 |
+| Where does screen 6, "My details", go: with Milestone 7 (before the first order) or in a milestone of its own? | Milestone 7 |
+| Is an email of a customer that nobody verified good enough for notifications (ADR-0040)? | Phase 4 |
 | How does a production realm leave out the test users? | Phase 6 |
 | Does Phase 5 still build our own Identity service, when Keycloak does the work? | Phase 5 |
 | Which context owns the cart (H3 of [event-storming.md](event-storming.md))? | Phase 3 |
@@ -348,6 +352,12 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
+- 2026-12-29: Phase 2 started by Karam: branch `phase-2-vue-frontend` created from `3da8b08`, Milestone 1 committed there.
+- 2026-12-29: Karam decided R-032 to R-037 and the open points of Phase 2 (ADR-0034 to ADR-0040).
+- 2026-12-28: tag `v1-monolith` set on `3da8b08` and pushed. Phase 1 is finished.
+- 2026-12-28: pull request 18 (Phase 1) merged into `main` as `3da8b08`, its CI check green.
+- 2026-12-28: pull request 18 (Phase 1) opened from `phase-1-modular-monolith` to `main`.
+- 2026-12-28: pull request 17 (Milestone 17) merged into `phase-1-modular-monolith`, its CI check green.
 - 2026-12-28: Milestone 17 branch pushed and pull request 17 opened to `phase-1-modular-monolith`.
 - 2026-12-28: Milestone 17 part B: the README proven from a clean clone, a build cache for the packages, the text of the pull request.
 - 2026-12-28: Karam decided that the Vue.js frontend is Phase 2 (ADR-0033, supersedes ADR-0023).
@@ -357,9 +367,3 @@ Newest first, one line per event. Keep the last 15; older history is in Git.
 - 2026-12-28: Karam decided Q-01 to Q-24 (ADR-0032). Code, migration, Compose and CI changed for them. Not committed.
 - 2026-12-28: Milestone 17 part A written: README, `docs/commands.md`, six ADRs, the open points Q-01 to Q-24. Not committed.
 - 2026-12-27: branch `phase-1-modular-monolith-Milestone17` created from `d8f695d`.
-- 2026-12-27: C1 of the review closed: the naming exception for `private static readonly` fields is written.
-- 2026-12-27: Karam accepted the measured fragmentation of the Guid keys: ADR-0010 stays as it is.
-- 2026-12-27: pull request 16 (fixes of the review) merged into `phase-1-modular-monolith`, both CI checks green.
-- 2026-12-27: branch `phase-1-modular-monolith-review-fixes` pushed and pull request 16 opened to `phase-1-modular-monolith`.
-- 2026-12-27: V1 to V15, C2 and C3 of the review fixed, with a migration and new tests, on the branch `phase-1-modular-monolith-review-fixes`.
-- 2026-12-27: Karam decided that the violations of the review are fixed before Milestone 17.

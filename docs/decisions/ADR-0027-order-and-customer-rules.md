@@ -30,7 +30,8 @@ document answered.
 - **The customer sees when the order was placed as `PlacedAt` (2026-12-24).** It is read from `CreationTime`. The
   customer sees no audit column.
 - **A customer keeps the id of the user (`UserId`), one customer per user (2026-11-27),** and has a name, an email
-  and an address (the name: 2026-12-24).
+  and an address (the name: 2026-12-24). The customer can change these three (Karam, 2026-12-29,
+  [ADR-0040](ADR-0040-scope-of-the-website.md); built in Phase 2).
 - **The amount of a payment is always the total of its order (2026-11-28).** `PaymentManager` reads it through
   `IOrderTotalReader`; no caller passes an amount. The amount that the provider collected must equal it.
 

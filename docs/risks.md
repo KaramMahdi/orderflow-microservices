@@ -16,7 +16,7 @@ Source: section 2.11 of `docker-learning-project-plan.pdf` and `orderflow-phases
 | Phase | Decided | Open |
 |-------|---------|------|
 | Before Phase 1 | R-001, R-001b, R-002 to R-006, R-027, R-029 to R-031, R-038 to R-043, R-045, R-046, R-048 to R-053, R-055 to R-058, R-060, R-062, R-063 | none |
-| Before Phase 2 | - | R-032, R-033, R-034, R-035, R-036, R-037 |
+| Before Phase 2 | R-032 to R-037 | none |
 | Before Phase 3 | - | R-007, R-008, R-009, R-010, R-059 |
 | Before Phase 4 | - | R-011, R-012, R-013, R-014, R-015, R-028 |
 | Before Phase 5 | R-021, R-054, R-061 | R-016, R-017, R-018, R-019, R-020 |
@@ -24,7 +24,7 @@ Source: section 2.11 of `docker-learning-project-plan.pdf` and `orderflow-phases
 | Before Phase 7 | - | R-064, R-065, R-066, R-067 |
 | Before Phase 8 | - | R-068, R-069, R-070, R-071 |
 
-Phase 1 is built, and every one of its risks is Decided. What the frontend finds in the API and what is missing is in [phase-2-preparation.md](phase-2-preparation.md). Nine more decisions have an ADR without a risk: 0023 (superseded by 0033), 0024 and 0026 to 0033.
+Phase 1 is built, and every one of its risks is Decided. What the frontend finds in the API and what is missing is in [phase-2-preparation.md](phase-2-preparation.md). Ten more decisions have an ADR without a risk: 0024, 0026 to 0033 and 0040 (0033 supersedes 0023).
 What came up while building is decided in [ADR-0032](decisions/ADR-0032-choices-made-while-building-phase-1.md).
 
 ## Before Phase 1 (modular monolith)
@@ -68,12 +68,12 @@ What came up while building is decided in [ADR-0032](decisions/ADR-0032-choices-
 
 | ID | Title | Status | Decision or options | ADR |
 |----|-------|--------|---------------------|-----|
-| R-032 | Where the browser keeps the login token | Open | In memory only; sessionStorage; an httpOnly cookie through a backend-for-frontend (BFF); local storage (exposed to script attacks). Also: what happens when the page is refreshed. The tokens come from Keycloak (ADR-0025). | - |
-| R-033 | CORS and origins | Open | No CORS code before Phase 2 (ADR-0032). Options: One origin, with nginx in front of the API and a proxy in the Vite dev server (proposed in the plan); different origins with an allow-list from Options. Keycloak is another origin either way; its clients allow the origin of their redirect address. | - |
-| R-034 | Frontend and API drift apart | Open | A typed client generated from OpenAPI and checked in CI (proposed in the plan); a hand-written client with contract tests. | - |
-| R-035 | UI permissions mistaken for security | Open | The backend enforces everything; the UI only hides what the user cannot use; tests on the API for each role. | - |
-| R-036 | How the frontend is served | Open | An nginx container that serves the files and passes `/api` on to the host (proposed in the plan; Phase 5 then only changes its target); served by the gateway; static hosting outside Compose. | - |
-| R-037 | Rendering needs | Open | A plain Vue single-page app (proposed in the plan); add server-side rendering (for example Nuxt) only if search engines or first-load speed require it. | - |
+| R-032 | Where the browser keeps the login token | Decided | In memory only. After a refresh Keycloak gives a new token without a password, while its session lasts. A BFF protects more and is looked at again in Phase 5. | [ADR-0034](decisions/ADR-0034-browser-token-in-memory.md) |
+| R-033 | CORS and origins | Decided | Different origins. The host allows the origins of a list from Options. The website is `http://localhost:5173`, for the container and for Vite. | [ADR-0035](decisions/ADR-0035-website-and-api-on-different-origins.md) |
+| R-034 | Frontend and API drift apart | Decided | A TypeScript client generated from the OpenAPI document. CI fails when it is out of date. | [ADR-0036](decisions/ADR-0036-generated-typescript-client.md) |
+| R-035 | UI permissions mistaken for security | Decided | The API enforces everything. The website only hides what a role cannot use. | [ADR-0037](decisions/ADR-0037-permissions-in-the-website.md) |
+| R-036 | How the frontend is served | Decided | An nginx container in Compose, on 127.0.0.1. It serves files only, without a proxy to the API. | [ADR-0038](decisions/ADR-0038-website-in-an-nginx-container.md) |
+| R-037 | Rendering needs | Decided | A plain Vue single-page app. No server-side rendering. | [ADR-0039](decisions/ADR-0039-plain-single-page-app.md) |
 
 ## Before Phase 3 (Redis)
 

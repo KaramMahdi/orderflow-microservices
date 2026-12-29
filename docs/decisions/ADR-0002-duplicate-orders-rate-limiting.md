@@ -31,6 +31,7 @@ Option chosen: **D, rate limiting.** One create-order request per user per minut
 - A rejected request answers 429 with an `ErrorDto` (`ErrorCode.TooManyRequests`, key
   `Common.TooManyRequests`) in the request language, plus a `Retry-After` header. It is written by
   the shared handler in Shared.AspNetCore.
+- `Retry-After` holds the time that is really left (Karam, 2026-12-29, [ADR-0040](ADR-0040-scope-of-the-website.md); built in Phase 2).
 - The controller only gets the `[EnableRateLimiting]` attribute. It still contains no logic.
 
 Why: simple, no extra table, and it also protects the endpoint.
