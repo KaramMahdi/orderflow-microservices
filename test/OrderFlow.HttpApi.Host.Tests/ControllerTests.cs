@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Routing;
 using OrderFlow.HttpApi.Controllers;
 
 namespace OrderFlow.HttpApi.Host.Tests;
@@ -63,6 +64,20 @@ public sealed class ControllerTests
             Assert.Equal(typeof(CancellationToken), action.GetParameters()[^1].ParameterType);
             Assert.Single(action.GetCustomAttributes<HttpMethodAttribute>());
         });
+    }
+
+    /// <summary>
+    /// The generated client of the website has a function for each operation id (ADR-0036). Without one the generator invents a
+    /// name. <see cref="SwaggerTests"/> knows the full list; this test names the action that was forgotten.
+    /// </summary>
+    [Fact]
+    public void EveryActionHasAnOperationIdOfItsOwn()
+    {
+        var ids = Actions.ToDictionary(NameOf, action => action.GetCustomAttribute<EndpointNameAttribute>()?.EndpointName);
+
+        Assert.NotEmpty(ids);
+        Assert.Empty(ids.Where(id => string.IsNullOrWhiteSpace(id.Value)).Select(id => id.Key));
+        Assert.Empty(ids.GroupBy(id => id.Value, StringComparer.OrdinalIgnoreCase).Where(group => group.Count() > 1).Select(group => string.Join(", ", group.Select(id => id.Key))));
     }
 
     [Fact]

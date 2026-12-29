@@ -15,7 +15,7 @@ public sealed class NamingTests
     {
         var methods = SolutionProjects.Instance.All
             .SelectMany(project => IntermediateLanguage.MethodsOf(IntermediateLanguage.Open(project.Name)))
-            .Where(method => ReturnsTask(method) && !IsGenerated(method))
+            .Where(method => ReturnsTask(method) && !IsGenerated(method) && !IsOverride(method))
             .ToList();
 
         Assert.NotEmpty(methods);
@@ -24,6 +24,9 @@ public sealed class NamingTests
 
     private static bool ReturnsTask(MethodDefinition method) =>
         method.ReturnType.Namespace == TasksNamespace && method.ReturnType.Name.Split('`')[0] is nameof(Task) or nameof(ValueTask);
+
+    // An override has the name of its base method. A base of ours is checked where it is declared; one of .NET cannot be renamed.
+    private static bool IsOverride(MethodDefinition method) => method.IsVirtual && method.IsReuseSlot;
 
     // Lambdas, local functions and the start of a program: the compiler gives them names with angle brackets.
     private static bool IsGenerated(MethodDefinition method) =>

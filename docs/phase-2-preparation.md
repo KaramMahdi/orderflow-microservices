@@ -22,6 +22,8 @@ All six are decided.
 
 ## What the backend must prepare
 
+This is how it was found on 2026-12-28. "Built" says what Milestone 2, part A, changed.
+
 ### The OpenAPI document
 
 - It is served at `/openapi/v1.json`, in every environment. Every endpoint has a summary, its success status and seven errors with `ErrorDto`.
@@ -31,6 +33,9 @@ All six are decided.
   types of .NET. It must be a binary body.
 - **Missing: the errors 405, 409, 415 and 503,** and the headers `X-Correlation-ID`, `Accept-Language` and `Retry-After`.
 - Nothing notices a change of the document. The plan proposes a check in CI (R-034).
+- **Built:** the 41 operations have an `operationId` (`OperationIds`), the download is a binary body, every operation has 503, a change has 409, and an operation
+  with a body has 415. 405 is left out on purpose: it is the answer to a method that has no operation. The document no longer names the address of the host
+  (`servers`), which made it different on every machine. Still missing: the three headers, and the check in CI (Milestone 4).
 
 ### CORS from Options
 
@@ -38,11 +43,17 @@ There is none yet (Q-01 of [ADR-0032](decisions/ADR-0032-choices-made-while-buil
 ([ADR-0035](decisions/ADR-0035-website-and-api-on-different-origins.md)), so the list of origins, methods and headers comes from Options, and the preflight must be answered before the
 authorization and the rate limits.
 
+**Built:** the section `Cors` of the settings has the origins, the methods and the headers. The origins have no default: `appsettings.Development.json`
+and `WEB_ORIGIN` of `.env` name them. A wildcard, a path or a slash at the end stops the start. The answer to a preflight has no
+`Access-Control-Max-Age`, so a browser keeps it for its own default time (5 seconds by the standard).
+
 ### The header `X-Correlation-ID`
 
 It is in every response, also in an error. A page of the same origin can read it. A page of another origin cannot, until
 `Access-Control-Expose-Headers` names it. The same is true for `Retry-After`, for `Content-Disposition` (the name of a download) and for
 `Location`.
+
+**Built:** all four are exposed, also in an error.
 
 ### Downloading a file
 
@@ -50,6 +61,7 @@ It is in every response, also in an error. A page of the same origin can read it
   names included, and with `nosniff`.
 - A link or an `<img>` cannot send a token. That is no problem for the images of products. The file of an order must be fetched by
   script and saved from memory.
+- **Built:** a test for the type and the name of a download with a Bearer token. The endpoint itself did not change.
 - Not checked: an `<img>` that shows such an attachment in a real page.
 
 ### 429 and `Retry-After`
@@ -57,7 +69,7 @@ It is in every response, also in an error. A page of the same origin can read it
 - Every 429 has the header, and three endpoint groups can answer it: creating an order, uploading, and paying.
 - **The value is always the whole window, 60 seconds,** also when only a few seconds are left. The limiter of ASP.NET Core reports it
   that way. A countdown built on it makes the user wait up to a minute too long.
-- Decided: the host computes what is really left ([ADR-0040](decisions/ADR-0040-scope-of-the-website.md)).
+- Decided: the host computes what is really left ([ADR-0040](decisions/ADR-0040-scope-of-the-website.md)). **Built:** `UserWindowLimiter`.
 
 ## Points where the plan and the API did not fit
 

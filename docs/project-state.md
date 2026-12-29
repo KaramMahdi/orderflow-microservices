@@ -4,7 +4,7 @@ The open book of the project: where the work stands now. It is loaded at the sta
 and updated during the work (rules in [AGENTS.md](../AGENTS.md), "Project state"). It holds the current
 state only. Decisions live in [decisions/](decisions/) and risks in [risks.md](risks.md).
 
-Last updated: 2026-12-29
+Last updated: 2026-12-30
 
 ## Now
 
@@ -12,9 +12,9 @@ Last updated: 2026-12-29
 |---|---|
 | Phase | 2, Vue.js frontend. Started by Karam on 2026-12-29. Phase 1 is merged into `main` and tagged `v1-monolith` |
 | Last finished milestone | Phase 2, Milestone 1: the ADRs and the scope |
-| Current milestone | None. Milestone 2 has not started |
-| In progress | Nothing. The frontend rules are written: [frontend.md](frontend.md), short in AGENTS.md |
-| Next step | Milestone 2, the backend preparation, when Karam says so. Before the first pull request: push the branch and add it to the ruleset "Require CI" on GitHub |
+| Current milestone | Phase 2, Milestone 2: the backend preparation. Parts A and B are done, one endpoint is missing |
+| In progress | Nothing. CORS, the true `Retry-After` and the stable OpenAPI document are committed on the working branch |
+| Next step | The endpoint that changes a customer (ADR-0040): no prompt of Milestone 2 had it. Then Milestone 3. Before the first pull request: push the branch and add it to the ruleset "Require CI" on GitHub |
 
 ## Branches
 
@@ -32,7 +32,7 @@ from the previous milestone branch, or the next pull request conflicts.
 
 - [x] 1. The ADRs for R-032 to R-037 and R-072, and the scope (six screens) in the README
 - [ ] 2. Backend preparation, with tests: CORS from Options with the exposed headers, a stable OpenAPI document (`operationId`, the download, the
-  missing errors), the true `Retry-After`, and the endpoint that changes a customer (ADR-0035, ADR-0036, ADR-0040)
+  missing errors), the true `Retry-After`, and the endpoint that changes a customer (ADR-0035, ADR-0036, ADR-0040). Only this endpoint is missing
 - [ ] 3. Scaffold: Vue 3, TypeScript, Vite, Vue Router, Pinia, ESLint, Prettier, Vitest, Vuetify 4, and vue-i18n with the direction (ADR-0042); versions pinned
 - [ ] 4. The generated API client, the `ErrorCode` enum and one HTTP layer, with the check in CI
 - [ ] 5. Screen 1, sign-in: token, route guards, sign-out, expiry, a menu for each role
@@ -50,7 +50,7 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 
 ## Decided for the next milestones
 
-- **Phase 2** (Karam, 2026-12-29), nothing built yet: the token in memory only (ADR-0034), different origins with CORS and port 5173 (ADR-0035), a
+- **Phase 2** (Karam, 2026-12-29); built are the CORS, the `operationId`s and `Retry-After` of Milestone 2: the token in memory only (ADR-0034), different origins with CORS and port 5173 (ADR-0035), a
   generated client (ADR-0036), permissions that only hide (ADR-0037), nginx without a proxy (ADR-0038), a plain single-page app (ADR-0039),
   and six screens, with a new endpoint that changes a customer and a true `Retry-After` (ADR-0040). Different from the plan: no `/api` proxy, a
   sixth screen, and messages from the API instead of from the error code.
@@ -122,6 +122,7 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 
 | Question | Needed by |
 |----------|-----------|
+| When is the endpoint that changes a customer built (ADR-0040 has it in Milestone 2): now, or with the screen "My details"? | Milestone 4, because the client is generated from the document |
 | Which language does a first visit show, Arabic or English, and is the choice remembered (ADR-0042)? | Milestone 3 |
 | What stays in Milestone 10, now that both languages and the direction come with Milestone 3 and with every screen (ADR-0042)? | Milestone 10 |
 | How does the theme of Vuetify get through a strict Content-Security-Policy (a nonce, or another way; ADR-0042)? | Milestone 11 |
@@ -174,12 +175,10 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 - `KeysetBatchReader` is tested, but no export uses it yet.
 - Domain events are not dispatched. The stock items of a reservation are not tracked, so a dispatcher that reads the change
   tracker would not see their events.
-- The OpenAPI document lists the seven errors of the Milestone 9 prompt for every action, public ones too. It does not
-  list 405, 409, 415 and 503, which some actions also answer, or the headers `X-Correlation-ID` and `Accept-Language`.
+- The OpenAPI document lists the same errors for every action, public ones too, with 409 for every change and 415 for every body. It has
+  no 405, which no documented operation answers, and not the headers `X-Correlation-ID`, `Accept-Language` and `Retry-After`.
+- A preflight has no `Access-Control-Max-Age`: a browser asks again after its default time. Nobody decided a value.
 - Keycloak 26.8 warns that the switch "Full scope allowed" of a client is deprecated. The clients of the realm file use it.
-- No operation of the OpenAPI document has an `operationId`, and the download is described as an object of .NET instead of a file
-  ([phase-2-preparation.md](phase-2-preparation.md)).
-- `Retry-After` is always the whole window (60 seconds), also when less is left: the limiter of ASP.NET Core reports it that way.
 - `/health` is not in the OpenAPI document: it is no controller action.
 - The admin methods of the services check no role themselves: only the policies of the controllers do.
 - The fallback policy asks for a signed-in user, not for a role: an endpoint whose policy was forgotten is open to every customer.
@@ -208,6 +207,11 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 
 ## Last verified
 
+2026-12-30, Phase 2, Milestone 2: Release build with 0 warnings; 1351 tests passed and 1 was skipped, the Guid test, in 5m 15s. Six faults put into a copy
+of the code on purpose (an action without an operation id, the CORS after the rate limits, an origin and two header names as text, an origin in the shared
+settings) were each caught. In a separate Compose project, from empty volumes, since removed: `docker compose up --build` ended with 0, and
+without `WEB_ORIGIN` Compose stops with its message. In a real browser a page of `http://localhost:5173` read the Arabic 401 and its `X-Correlation-ID`, and
+a page of port 5174 got nothing. Not checked there: a 429 and a download, which only the tests have, and the `.env` of Karam.
 2026-12-28, Milestone 17 part B, in two clean clones of the local branch, with their own project and image names: the README was followed as it
 is written. The first two starts failed at `dotnet restore`, because the connection broke and every try began from nothing. With the build
 cache the start took 444 seconds, and 157 in the second clone. The walkthrough was clicked in Chrome, up to the paid order; also a file and its
@@ -318,6 +322,8 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 ## Working notes
 
+- An existing `.env` needs `WEB_ORIGIN=http://localhost:5173` (Phase 2, Milestone 2), or Compose stops with a message. Karam's local
+  `.env` does not have it yet.
 - An existing `.env` needs eight new lines (Milestone 15), or Compose stops with a message: `CONTAINER_LOG_MAX_SIZE`,
   `CONTAINER_LOG_MAX_FILE`, `KEYCLOAK_PUBLIC_URL`, `KEYCLOAK_CONTAINER_PORT`, `KEYCLOAK_MANAGEMENT_PORT`, `CLAMAV_PORT`,
   `FILES_ROOT_PATH` and `HOST_LOG_PATH`, with the values of `.env.example`. Karam's local `.env` does not have them yet.
@@ -358,6 +364,7 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
+- 2026-12-30: Phase 2, Milestone 2, parts A and B committed: CORS from Options, the true `Retry-After`, the stable OpenAPI document.
 - 2026-12-29: Karam changed the UI kit to Vuetify 4 (ADR-0042, supersedes ADR-0041).
 - 2026-12-29: Karam decided R-072, Vuetify 3 (ADR-0041), and confirmed the six screens.
 - 2026-12-29: frontend rules added to AGENTS.md and `docs/frontend.md`; R-072 (UI kit) registered as Open; the list of ADRs moved to
@@ -373,4 +380,3 @@ Newest first, one line per event. Keep the last 15; older history is in Git.
 - 2026-12-28: Karam decided that the Vue.js frontend is Phase 2 (ADR-0033, supersedes ADR-0023).
 - 2026-12-28: ruleset "Require CI" created on GitHub: "Build and test" is required on `main` and `phase-1-modular-monolith` (Q-23).
 - 2026-12-28: SDK 10.0.405 installed on the machine of Karam, and `global.json` pinned to 10.0 (Q-21).
-- 2026-12-28: the 15 merged branches of Phase 1 deleted on GitHub (Q-24).

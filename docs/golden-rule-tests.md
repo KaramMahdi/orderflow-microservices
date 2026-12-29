@@ -38,7 +38,7 @@ Why a rule has no test, or only a partial one, is written [below the table](#why
 | 18 | **No test at all.** The rule is about the history of the repository, not about its content. A test sees one checkout: it does not know from which branch a phase was built, and CI checks out one commit without the other branches. That a pull request was squashed is a choice on GitHub at the moment of the merge. That a README is right is proven only by following it on a clean clone (Milestone 17). What protects the rule instead: the pull request checklist in [AGENTS.md](../AGENTS.md), ADR-0019 and the review of Karam |
 | 2 | A test sees which class calls what, not whether an `if` is a business rule |
 | 4 | A test compares names. That two types with different names mean the same is a judgement |
-| 8 | A test finds the known forms: addresses, connection strings, texts of errors. Whether another number deserves a name is a judgement |
+| 8 | A test finds the known forms: addresses, origins, header names, connection strings, texts of errors. Whether another number deserves a name is a judgement |
 | 9 | A test proves the form of a log message, and that known secrets do not appear. "Generously" has no number |
 | 10 | A test finds known forms of waste: blocking calls, whole files in memory, lists without a page. "Measure first" is about how somebody worked |
 | 15 | A test sees that a list names an index that exists. Which index SQL Server takes depends on the data. The proof with real data is Phase 8 |

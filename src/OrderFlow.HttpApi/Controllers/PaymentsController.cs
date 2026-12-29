@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Routing;
 using OrderFlow.Application.Contracts.Payments;
 using OrderFlow.Application.Contracts.Payments.Dtos;
 using OrderFlow.HttpApi.Constants;
@@ -22,6 +23,7 @@ public sealed class PaymentsController(IPaymentAppService paymentAppService) : C
     /// <param name="input">The order.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     [HttpPost]
+    [EndpointName(OperationIds.StartPayment)]
     [Authorize(PolicyNames.PaymentsOwn)]
     [EnableRateLimiting(RateLimitPolicies.CollectPayment)]
     [ProducesResponseType(StatusCodes.Status201Created)]
@@ -36,6 +38,7 @@ public sealed class PaymentsController(IPaymentAppService paymentAppService) : C
     /// <param name="id">The payment id.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     [HttpPost(ApiRoutes.Payments.Attempts)]
+    [EndpointName(OperationIds.RetryPayment)]
     [Authorize(PolicyNames.PaymentsOwn)]
     [EnableRateLimiting(RateLimitPolicies.CollectPayment)]
     public async Task<ActionResult<PaymentDto>> RetryAsync(Guid id, CancellationToken cancellationToken) =>
@@ -45,6 +48,7 @@ public sealed class PaymentsController(IPaymentAppService paymentAppService) : C
     /// <param name="input">The order and the page.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     [HttpGet(ApiRoutes.Payments.Mine)]
+    [EndpointName(OperationIds.GetMyPayments)]
     [Authorize(PolicyNames.PaymentsOwn)]
     public async Task<ActionResult<PagedResultDto<PaymentDto>>> GetMyListAsync([FromQuery] GetOrderPaymentsDto input, CancellationToken cancellationToken) =>
         await paymentAppService.GetMyListAsync(input, cancellationToken);
@@ -53,6 +57,7 @@ public sealed class PaymentsController(IPaymentAppService paymentAppService) : C
     /// <param name="input">The order and the page.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     [HttpGet]
+    [EndpointName(OperationIds.GetPayments)]
     [Authorize(PolicyNames.PaymentsRead)]
     public async Task<ActionResult<PagedResultDto<PaymentAdminDto>>> GetListAsync([FromQuery] GetOrderPaymentsDto input, CancellationToken cancellationToken) =>
         await paymentAppService.GetListAsync(input, cancellationToken);
@@ -61,6 +66,7 @@ public sealed class PaymentsController(IPaymentAppService paymentAppService) : C
     /// <param name="id">The payment id.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     [HttpGet(ApiRoutes.Payments.Item)]
+    [EndpointName(OperationIds.GetPayment)]
     [Authorize(PolicyNames.PaymentsRead)]
     public async Task<ActionResult<PaymentAdminDto>> GetAsync(Guid id, CancellationToken cancellationToken) =>
         await paymentAppService.GetAsync(id, cancellationToken);

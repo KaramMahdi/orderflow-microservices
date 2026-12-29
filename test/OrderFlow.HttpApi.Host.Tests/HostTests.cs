@@ -277,6 +277,22 @@ public sealed class HostTests(SeededDatabase database) : IClassFixture<SeededDat
         Assert.Equal(HttpStatusCode.Created, other.StatusCode);
     }
 
+    /// <summary>The time that is really left, not the whole window (ADR-0040): the website counts it down.</summary>
+    [Fact]
+    public async Task TheRefusedOrderSaysHowLongToWait()
+    {
+        await using var host = new HostFactory(database.ConnectionString);
+        var productId = await host.CreateProductAsync(onHand: 5);
+        var customer = await host.RegisterCustomerAsync("web");
+        using var first = await host.OrderAsync(customer, productId);
+        await Task.Delay(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
+
+        using var refused = await host.OrderAsync(customer, productId);
+
+        Assert.Equal((HttpStatusCode.Created, HttpStatusCode.TooManyRequests), (first.StatusCode, refused.StatusCode));
+        Assert.InRange(refused.Headers.RetryAfter!.Delta!.Value.TotalSeconds, 1, 57);
+    }
+
     [Fact]
     public async Task AnOrderAfterTheWindowIsAccepted()
     {

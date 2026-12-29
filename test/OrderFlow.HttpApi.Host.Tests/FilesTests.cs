@@ -58,6 +58,7 @@ public sealed class FilesTests(SeededDatabase database) : IClassFixture<SeededDa
         using var anonymous = await _host.SendAsync(HttpMethod.Get, path);
 
         Assert.Equal(HttpStatusCode.OK, ofOwner.StatusCode);
+        Assert.Equal(("application/pdf", "invoice.pdf"), (ofOwner.Content.Headers.ContentType!.MediaType, ofOwner.Content.Headers.ContentDisposition!.FileNameStar));
         await ErrorAssert.IsErrorAsync(403, ofOther);
         await ErrorAssert.IsErrorAsync(401, anonymous);
     }

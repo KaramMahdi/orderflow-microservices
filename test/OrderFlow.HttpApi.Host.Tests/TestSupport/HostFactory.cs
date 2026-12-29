@@ -20,6 +20,9 @@ internal sealed class HostFactory(string connectionString, params (string Key, s
     /// <summary>The secret setting of the host: no answer and no log may have it.</summary>
     public const string ClientSecret = "not-a-secret";
 
+    /// <summary>The website that may call the host from a browser (ADR-0035).</summary>
+    public const string WebsiteOrigin = "http://localhost:5173";
+
     /// <summary>The path of the log file, a setting of the File sink.</summary>
     public const string LogPathSetting = "Serilog:WriteTo:File:Args:path";
 
@@ -62,6 +65,7 @@ internal sealed class HostFactory(string connectionString, params (string Key, s
         // Nothing listens here either: a test that uploads replaces the scanner.
         builder.UseSetting("FileStorage:ClamAv:Host", "127.0.0.1");
         builder.UseSetting("FileStorage:ClamAv:Port", "1");
+        builder.UseSetting("Cors:AllowedOrigins:0", WebsiteOrigin);
         builder.UseSetting("Swagger:AuthorizationUrl", "https://keycloak.test/auth");
         builder.UseSetting("Swagger:TokenUrl", "https://keycloak.test/token");
 

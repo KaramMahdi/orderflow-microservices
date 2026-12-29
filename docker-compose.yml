@@ -166,6 +166,8 @@ services:
       ASPNETCORE_HTTP_PORTS: ${HOST_CONTAINER_PORT};${HANGFIRE_DASHBOARD_PORT}
       Hangfire__DashboardPort: ${HANGFIRE_DASHBOARD_PORT}
       ConnectionStrings__Default: *orderflow-connection
+      # The website, as the browser names it: scheme, host and port (ADR-0035).
+      Cors__AllowedOrigins__0: ${WEB_ORIGIN:?WEB_ORIGIN must be set in .env}
       Identity__MetadataAddress: http://keycloak:${KEYCLOAK_CONTAINER_PORT}/realms/orderflow/.well-known/openid-configuration
       # The network between the containers has no TLS.
       Identity__RequireHttpsMetadata: "false"

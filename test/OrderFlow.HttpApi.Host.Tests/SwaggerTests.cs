@@ -31,7 +31,56 @@ public sealed partial class SwaggerTests : IAsyncDisposable
         "GET /api/products/{id}",
     ];
 
-    private static readonly string[] ErrorStatuses = ["400", "401", "403", "404", "422", "429", "500"];
+    /// <summary>
+    /// The names of the functions of the generated client (ADR-0036), written here again on purpose: a change of one breaks the
+    /// code of the website, so it must be meant.
+    /// </summary>
+    private static readonly Dictionary<string, string> OperationIds = new()
+    {
+        ["DELETE /api/users/{id}/roles/{role}"] = "removeUserRole",
+        ["GET /api/customers"] = "getCustomers",
+        ["GET /api/customers/me"] = "getMyCustomer",
+        ["GET /api/customers/{id}"] = "getCustomer",
+        ["GET /api/files"] = "getFiles",
+        ["GET /api/files/{id}"] = "getFile",
+        ["GET /api/files/{id}/content"] = "downloadFile",
+        ["GET /api/orders"] = "getOrders",
+        ["GET /api/orders/by-number/{orderNumber}"] = "getOrderByNumber",
+        ["GET /api/orders/mine"] = "getMyOrders",
+        ["GET /api/orders/mine/{id}"] = "getMyOrder",
+        ["GET /api/orders/{id}"] = "getOrder",
+        ["GET /api/payments"] = "getPayments",
+        ["GET /api/payments/mine"] = "getMyPayments",
+        ["GET /api/payments/{id}"] = "getPayment",
+        ["GET /api/products"] = "getProducts",
+        ["GET /api/products/admin"] = "getProductsForAdmin",
+        ["GET /api/products/admin/{id}"] = "getProductForAdmin",
+        ["GET /api/products/categories"] = "getCategories",
+        ["GET /api/products/categories/{id}"] = "getCategory",
+        ["GET /api/products/search"] = "searchProducts",
+        ["GET /api/products/{id}"] = "getProduct",
+        ["GET /api/products/{productId}/stock"] = "getStock",
+        ["GET /api/users"] = "getUsers",
+        ["GET /api/users/{id}"] = "getUser",
+        ["POST /api/customers"] = "registerCustomer",
+        ["POST /api/files"] = "uploadFile",
+        ["POST /api/orders"] = "createOrder",
+        ["POST /api/payments"] = "startPayment",
+        ["POST /api/payments/{id}/attempts"] = "retryPayment",
+        ["POST /api/products"] = "createProduct",
+        ["POST /api/products/categories"] = "createCategory",
+        ["POST /api/products/stock"] = "createStock",
+        ["POST /api/products/{id}/activate"] = "activateProduct",
+        ["POST /api/products/{id}/deactivate"] = "deactivateProduct",
+        ["POST /api/users/{id}/disable"] = "disableUser",
+        ["PUT /api/products/{id}/image"] = "setProductImage",
+        ["PUT /api/products/{id}/name"] = "renameProduct",
+        ["PUT /api/products/{id}/price"] = "setProductPrice",
+        ["PUT /api/products/{productId}/stock"] = "adjustStock",
+        ["PUT /api/users/{id}/roles/{role}"] = "assignUserRole",
+    };
+
+    private static readonly string[] ErrorsOfEveryEndpoint = ["400", "401", "403", "404", "422", "429", "500", "503"];
 
     private readonly HostFactory _host = new(ConnectionString);
 
@@ -92,13 +141,18 @@ public sealed partial class SwaggerTests : IAsyncDisposable
         Assert.All(operations, operation => Assert.Equal(expected[operation.Key], Assert.Single(StatusesOf(operation.Value), status => status[0] == '2')));
     }
 
+    /// <summary>A conflict needs a change, and a wrong format needs a body. 405 belongs to no endpoint: it is the answer to a method that has none.</summary>
     [Fact]
-    public async Task EveryEndpointHasTheErrorsWithTheErrorDto()
+    public async Task EveryEndpointHasItsErrorsWithTheErrorDto()
     {
         Assert.All(await ReadOperationsAsync(), operation =>
         {
-            Assert.Equal(ErrorStatuses, StatusesOf(operation.Value).Where(status => status[0] != '2').Order(StringComparer.Ordinal));
-            Assert.All(ErrorStatuses, status =>
+            string[] ofAChange = operation.Key.StartsWith("GET ", StringComparison.Ordinal) ? [] : ["409"];
+            string[] ofABody = operation.Value.TryGetProperty("requestBody", out _) ? ["415"] : [];
+            string[] expected = [.. ErrorsOfEveryEndpoint, .. ofAChange, .. ofABody];
+
+            Assert.Equal(expected.Order(StringComparer.Ordinal), StatusesOf(operation.Value).Where(status => status[0] != '2').Order(StringComparer.Ordinal));
+            Assert.All(expected, status =>
             {
                 var content = Assert.Single(operation.Value.GetProperty("responses").GetProperty(status).GetProperty("content").EnumerateObject());
                 Assert.Equal(("application/json", "#/components/schemas/ErrorDto"), (content.Name, content.Value.GetProperty("schema").GetProperty("$ref").GetString()));
@@ -131,6 +185,41 @@ public sealed partial class SwaggerTests : IAsyncDisposable
 
         Assert.Equal("number", document.GetProperty("components").GetProperty("schemas").GetProperty("MoneyDto").GetProperty("properties").GetProperty("amount").GetProperty("type").GetString());
         Assert.DoesNotContain("cancellation token", document.GetRawText(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task EveryEndpointHasItsOperationId() => Assert.Equal(
+        OperationIds.OrderBy(operation => operation.Key, StringComparer.Ordinal),
+        (await ReadOperationsAsync())
+            .Select(operation => KeyValuePair.Create(operation.Key, operation.Value.TryGetProperty("operationId", out var id) ? id.GetString()! : string.Empty))
+            .OrderBy(operation => operation.Key, StringComparer.Ordinal));
+
+    /// <summary>A bare file, not an object of .NET: a generated client then returns a Blob.</summary>
+    [Fact]
+    public async Task TheDownloadIsAFile()
+    {
+        var document = await ReadDocumentAsync();
+        var response = document.GetProperty("paths").GetProperty("/api/files/{id}/content").GetProperty("get").GetProperty("responses").GetProperty("200");
+        var content = Assert.Single(response.GetProperty("content").EnumerateObject());
+        var name = content.Value.GetProperty("schema").GetProperty("$ref").GetString()!.Split('/')[^1];
+        var schema = document.GetProperty("components").GetProperty("schemas").GetProperty(name);
+
+        Assert.Equal(("application/octet-stream", "string", "binary"), (content.Name, schema.GetProperty("type").GetString(), schema.GetProperty("format").GetString()));
+    }
+
+    /// <summary>The check in CI compares the document (ADR-0036), so the address that asked for it must not be in it.</summary>
+    [Fact]
+    public async Task TheDocumentIsTheSameOnEveryAddress()
+    {
+        using var client = _host.CreateClient();
+        var texts = new List<string>();
+
+        foreach (var address in new[] { "http://localhost:8080", "https://api.example.com" })
+        {
+            texts.Add(await client.GetStringAsync(new Uri(address + Document), TestContext.Current.CancellationToken));
+        }
+
+        Assert.Equal(texts[0], texts[1]);
     }
 
     /// <summary>The form asks for the file and its record. The name and the type are parts of the file, not fields of their own.</summary>

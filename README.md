@@ -26,6 +26,7 @@ its risks have a written decision.
 ## What this phase adds
 
 **In progress: the website is not built yet.** Everything below this section describes the system of Phase 1, which runs today.
+The API is prepared for it: see [what the website can rely on](#what-the-website-can-rely-on).
 
 A website on the API of Phase 1. Its scope is closed: these six screens and nothing else
 ([ADR-0040](docs/decisions/ADR-0040-scope-of-the-website.md)). A new screen is a new decision.
@@ -49,6 +50,26 @@ How it is built:
 - It hides what a role cannot use, and the API enforces it ([ADR-0037](docs/decisions/ADR-0037-permissions-in-the-website.md)).
 - It is built with Vuetify 4, in Arabic and English, right to left and left to right ([ADR-0042](docs/decisions/ADR-0042-vuetify-4.md)).
 - Its code follows the [frontend rules](docs/frontend.md).
+
+### What the website can rely on
+
+The API answers a browser like this. Every point has a test.
+
+| Point | What holds |
+|-------|------------|
+| Origin | The page of `WEB_ORIGIN` in `.env` (`http://localhost:5173`) may call the API, and no other page. Cookies are never allowed ([ADR-0035](docs/decisions/ADR-0035-website-and-api-on-different-origins.md)) |
+| Requests | The methods `GET`, `POST`, `PUT` and `DELETE`, with the headers `Authorization`, `Content-Type`, `Accept-Language`, `X-Correlation-ID` and `X-Client-Version`. The list is the section `Cors` of the settings |
+| Preflight | It needs no token and uses no permit of the rate limits |
+| Headers a script can read | `X-Correlation-ID`, `Retry-After`, `Content-Disposition` and `Location`, on a success and on an error |
+| Errors | The body is always an `ErrorDto`: `code`, and `message` in the language of `Accept-Language` (`ar` or `en`; without one, English). The message is empty when no text could be loaded |
+| Correlation id | Every answer has `X-Correlation-ID`. The same id is in the log of the host |
+| 429 | Creating an order, uploading and paying can answer it. `Retry-After` is the number of seconds that are really left, rounded up. After them the request is let in ([ADR-0040](docs/decisions/ADR-0040-scope-of-the-website.md)) |
+| Operation ids | Each of the 41 operations of `/openapi/v1.json` has its own, such as `createOrder` or `getMyOrders`. A change of one is a change of the generated client ([ADR-0036](docs/decisions/ADR-0036-generated-typescript-client.md)) |
+| OpenAPI document | It has the scheme `Bearer`, a lock on every operation that needs a token, and the `ErrorDto` of every error. It names no server, so the website sets the address of the API itself |
+| Download | `GET /api/files/{id}/content` (`downloadFile`) is described as binary. It sends the real content type and the original name in `Content-Disposition`, with a token or, for the files of a product, without one |
+
+Not there yet: the operation that changes a customer, which screen 6 needs ([ADR-0040](docs/decisions/ADR-0040-scope-of-the-website.md)). The document does not
+describe the headers of an answer.
 
 ## What Phase 1 built
 
@@ -518,7 +539,8 @@ docker compose exec sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S local
 | 401 in Swagger after a while | The token lives five minutes. Press **Authorize** again |
 | 404 `You are not registered as a customer yet.` | `POST /api/customers` first |
 | 409 when you pay | The order is already paid or was cancelled. An unpaid order is cancelled after 15 to 20 minutes |
-| 429 | One order, five uploads or five payments per user per minute. Wait a minute at most: `Retry-After` always says 60 seconds, also when less is left |
+| 429 | One order, five uploads or five payments per user per minute. The header `Retry-After` says how many seconds are left |
+| The browser says "blocked by CORS policy" | The page has another origin than `WEB_ORIGIN` in `.env`. Scheme, host and port must be the same, without a slash at the end. Start the host again after a change |
 | 503 for an upload | ClamAV loads its signatures, for about half a minute after its start. Try again |
 | The buttons of the Hangfire dashboard do nothing | The host container is new. Reload the page |
 | `NU1900` when you build or test | The check for vulnerable packages did not reach nuget.org, and Release takes warnings as errors. Try again with a connection |
