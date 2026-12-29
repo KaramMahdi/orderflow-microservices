@@ -17,6 +17,7 @@ Source: section 2.11 of `docker-learning-project-plan.pdf` and `orderflow-phases
 |-------|---------|------|
 | Before Phase 1 | R-001, R-001b, R-002 to R-006, R-027, R-029 to R-031, R-038 to R-043, R-045, R-046, R-048 to R-053, R-055 to R-058, R-060, R-062, R-063 | none |
 | Before Phase 2 | R-032 to R-037 | none |
+| During Phase 2, before Milestone 3 | - | R-072 |
 | Before Phase 3 | - | R-007, R-008, R-009, R-010, R-059 |
 | Before Phase 4 | - | R-011, R-012, R-013, R-014, R-015, R-028 |
 | Before Phase 5 | R-021, R-054, R-061 | R-016, R-017, R-018, R-019, R-020 |
@@ -74,6 +75,16 @@ What came up while building is decided in [ADR-0032](decisions/ADR-0032-choices-
 | R-035 | UI permissions mistaken for security | Decided | The API enforces everything. The website only hides what a role cannot use. | [ADR-0037](decisions/ADR-0037-permissions-in-the-website.md) |
 | R-036 | How the frontend is served | Decided | An nginx container in Compose, on 127.0.0.1. It serves files only, without a proxy to the API. | [ADR-0038](decisions/ADR-0038-website-in-an-nginx-container.md) |
 | R-037 | Rendering needs | Decided | A plain Vue single-page app. No server-side rendering. | [ADR-0039](decisions/ADR-0039-plain-single-page-app.md) |
+
+## During Phase 2 (found after the phase started)
+
+Karam added this risk on 2026-12-29, with the [frontend rules](frontend.md). Phase 2 had started, so the phase gate cannot hold it. It has
+its own gate: **no component is built, and no UI kit is installed, before it has an Accepted ADR.** `DecisionTests` reads only the sections "Before Phase", so no
+test watches this gate. When it is decided, the row moves to "Before Phase 2".
+
+| ID | Title | Status | Decision or options | ADR |
+|----|-------|--------|---------------------|-----|
+| R-072 | Which UI kit the website uses | Open | One kit for every component. Candidates, not checked yet: PrimeVue, Vuetify, Quasar, Element Plus, Naive UI. To compare in their current documentation: right-to-left, accessible components, a strict Content-Security-Policy without inline styles, bundle size, TypeScript, licence and maintenance. | - |
 
 ## Before Phase 3 (Redis)
 

@@ -34,6 +34,7 @@ Docker, delivered phase by phase (see [README.md](README.md)).
 - **Next phase: 3 (Redis).** Not started. It starts only when Karam says so.
 - Bounded contexts: Orders, Catalog, Customers, Payments, Notifications, Identity, Files
   ([context map](docs/context-map.md), [glossary](docs/glossary.md)).
+- **Decisions:** one line per ADR in [docs/decisions-summary.md](docs/decisions-summary.md), all by Karam. Read it before you plan or change anything. Risks and open points: [docs/risks.md](docs/risks.md).
 
 ## The 20 golden rules
 
@@ -111,52 +112,27 @@ Enforced by [.editorconfig](.editorconfig) where possible.
   or writes a message text.
 - Read the time through `TimeProvider` (server local time, ADR-0004), so it stays testable.
 
-## Decisions summary
+## Frontend rules
 
-All Accepted, decided by Karam. Full register: [docs/risks.md](docs/risks.md).
+The website lives in `web/`. This is the short form: read [docs/frontend.md](docs/frontend.md), the rules in full, before any work there. The session rules below hold too.
 
-- [ADR-0001](docs/decisions/ADR-0001-stock-reservation.md): stock reserved as StockMovements, atomic by a Reserved counter; job every 5 min releases reservations older than 15 min (R-001, R-001b).
-- [ADR-0002](docs/decisions/ADR-0002-duplicate-orders-rate-limiting.md): duplicate orders limited by rate limiting, one create-order per user per minute (R-002).
-- [ADR-0003](docs/decisions/ADR-0003-money-and-currencies.md): decimal Money, several currencies, one currency per order, one price per currency (R-003, R-063).
-- [ADR-0004](docs/decisions/ADR-0004-server-local-time.md): server local time, same TZ in every container (R-004).
-- [ADR-0005](docs/decisions/ADR-0005-no-deletion-soft-delete-only.md): nothing deleted, soft delete only, no ExecuteDelete (R-005, R-050, R-031 exception).
-- [ADR-0006](docs/decisions/ADR-0006-paging.md): paging default 10, maximum 1000, from Options (R-006).
-- [ADR-0007](docs/decisions/ADR-0007-iqueryable-and-executer.md): IQueryable from repositories, executed through IAsyncQueryableExecuter (R-027).
-- [ADR-0008](docs/decisions/ADR-0008-hangfire-in-host-and-job-rules.md): Hangfire inside the Host; no overlap, never killed, idempotent, limited attempts (R-029, R-030).
-- [ADR-0009](docs/decisions/ADR-0009-hangfire-dashboard-localhost-only.md): Hangfire dashboard only on 127.0.0.1, own internal port (R-031).
-- [ADR-0010](docs/decisions/ADR-0010-guid-identifiers.md): Guid always, CreateVersion7, one-million-row test (R-038, R-039).
-- [ADR-0011](docs/decisions/ADR-0011-file-storage-naming-and-access.md): files on a volume, Files service, Guid names, module/date folders, owner access check (R-040, R-041, R-061, R-062).
-- [ADR-0012](docs/decisions/ADR-0012-upload-safety-and-consistency.md): size limit, signature allow-list, ClamAV; Pending, then Active (R-042, R-043).
-- [ADR-0013](docs/decisions/ADR-0013-request-source-from-client-id.md): request source from the client_id claim; anonymous is Unknown (R-045).
-- [ADR-0014](docs/decisions/ADR-0014-product-search-like-prefix.md): product search with LIKE 'abc%' on an indexed NormalizedName column (R-046).
-- [ADR-0015](docs/decisions/ADR-0015-swagger-in-every-environment.md): Swagger in every environment; built-in OpenAPI document with Swagger UI (R-048).
-- [ADR-0016](docs/decisions/ADR-0016-nullable-audit-columns.md): all six audit columns nullable (R-049).
-- [ADR-0017](docs/decisions/ADR-0017-shared-projects.md): Shared.Infrastructure and Shared.AspNetCore (R-051, R-055).
-- [ADR-0018](docs/decisions/ADR-0018-no-cqrs-no-mediatr.md): no CQRS, no MediatR; Application Services (R-052).
-- [ADR-0019](docs/decisions/ADR-0019-git-pull-requests-squash.md): phase branches, squashed Pull Requests into main, a tag per phase (R-053).
-- [ADR-0020](docs/decisions/ADR-0020-one-solution-and-payments-infrastructure.md): one big solution; Payments.Infrastructure (R-054, R-060).
-- [ADR-0021](docs/decisions/ADR-0021-errors-translations-and-errordto.md): Translations table per service; ErrorDto code + message; memory or empty fallback (R-056, R-057, R-058).
-- [ADR-0022](docs/decisions/ADR-0022-naming-and-solution-layout.md): Domain.Shared.Layer and the DealerOperations-style split; no Hangfire project.
-- [ADR-0023](docs/decisions/ADR-0023-phase-order.md): superseded by ADR-0033.
-- [ADR-0024](docs/decisions/ADR-0024-order-number-format.md): order number `ORD-2026-000123`: the year and a six-digit number that starts again every year.
-- [ADR-0025](docs/decisions/ADR-0025-keycloak-identity-server.md): Keycloak is the identity server from Milestone 7; Authorization Code with PKCE, a database in the existing SQL Server, registration on the Keycloak page, plus an admin endpoint for users and roles (R-021).
-- [ADR-0026](docs/decisions/ADR-0026-categories-and-active-products.md): one category per product, unique names; an inactive product cannot be ordered.
-- [ADR-0027](docs/decisions/ADR-0027-order-and-customer-rules.md): items only when the order is placed, no maximum; nobody cancels by hand; one customer per user.
-- [ADR-0028](docs/decisions/ADR-0028-own-input-validators.md): input validators are our own classes, without a package.
-- [ADR-0029](docs/decisions/ADR-0029-sql-login-of-the-application.md): the application has its own SQL login, not `sa`.
-- [ADR-0030](docs/decisions/ADR-0030-log-files-of-the-host.md): the host keeps 31 log files of at most 100 MB (R-022 stays Open).
-- [ADR-0031](docs/decisions/ADR-0031-test-tools-and-minimal-ci.md): xUnit v3, ArchUnitNET and a minimal CI; the one-million-Guid test on demand.
-- [ADR-0032](docs/decisions/ADR-0032-choices-made-while-building-phase-1.md): the choices made while building Phase 1 (Q-01 to Q-24), for example the fallback policy, the restart policy and the values.
-- [ADR-0033](docs/decisions/ADR-0033-vue-frontend-is-phase-2.md): the Vue.js frontend is Phase 2; every later phase moves back by one.
-- [ADR-0034](docs/decisions/ADR-0034-browser-token-in-memory.md): the browser keeps the token in memory only (R-032).
-- [ADR-0035](docs/decisions/ADR-0035-website-and-api-on-different-origins.md): website and API on different origins, CORS from Options; the website is `http://localhost:5173` (R-033).
-- [ADR-0036](docs/decisions/ADR-0036-generated-typescript-client.md): a TypeScript client generated from the OpenAPI document, checked in CI (R-034).
-- [ADR-0037](docs/decisions/ADR-0037-permissions-in-the-website.md): the API enforces every permission; the website only hides (R-035).
-- [ADR-0038](docs/decisions/ADR-0038-website-in-an-nginx-container.md): an nginx container serves the website, files only, no proxy to the API (R-036).
-- [ADR-0039](docs/decisions/ADR-0039-plain-single-page-app.md): a plain Vue single-page app, no server-side rendering (R-037).
-- [ADR-0040](docs/decisions/ADR-0040-scope-of-the-website.md): six screens (My details is new); customers change their details; `Retry-After` is the time really left.
-
-Open points are at the end of [docs/risks.md](docs/risks.md).
+- **No business rules:** the backend enforces everything. UI permissions only hide what a role cannot use (R-035).
+- **No hard-coded text:** every visible string is a vue-i18n key, in Arabic and English. Errors show the message of the API; our own text, by `ErrorCode`, only without a message or an answer (ADR-0040).
+- **No hard-coded values:** API paths, timeouts, page sizes and limits live in one config module.
+- **API client:** generated from the OpenAPI document, never edited. Never call `fetch` for the API outside the one HTTP layer.
+- **Token:** in memory only, never logged or stored elsewhere (R-032). **No secrets:** everything in the bundle is public.
+- **One UI kit,** for every component: R-072, **Open, so build no component before Karam decides it**. No second kit, no custom CSS for what the kit does. Logical CSS properties (start/end, not left/right).
+- **Packages:** check versions and APIs in the current documentation (its MCP if installed), or say so and leave a TODO. Pin versions, commit the lock file, add no package that Karam did not approve in the prompt.
+- **TypeScript strict:** no `any` and no `!` without a comment that says why. Official Vue style guide, and `eslint-plugin-vue` with its recommended strict set.
+- **Components:** `<script setup lang="ts">`, typed props and emits, one responsibility, smart ones separate from presentational ones, under about 200 lines.
+- **Logic** that is used twice or is not about drawing: a composable (`useXxx`) with a unit test. Templates have simple conditions only.
+- **State:** local in the component. Pinia only for what screens share (session, language). Server data has one source of truth.
+- **Safe page:** no `v-html`, no HTML from server text (exceptions: written approval of Karam). No inline scripts or styles, for a strict Content-Security-Policy.
+- **Requests:** routes lazy-loaded per screen. Cancel requests when a screen is left. None in a loop, or in a watcher without a guard.
+- **Done includes accessibility** (labels, keyboard, visible focus, roles, contrast, nothing only in colour) **and performance** (bundle size, images sized and lazy-loaded, paged lists).
+- **Less code:** prefer deleting. No premature abstraction, no unused or commented-out code.
+- **Tests** with the code, of behaviour: queries by role and text, not by CSS class or internal state. Finish with the real output of lint, type check, unit tests and build.
+- **End of every B prompt, before the commit:** review the changed files against every rule here, and list each violation with file and line in the report.
 
 ## Workflow
 
@@ -187,29 +163,21 @@ Pull Request checklist:
 - [ ] The ADRs, `docs/indexes.md`, the glossary and the context map are updated.
 - [ ] No secrets in the repository (only `.env.example`).
 
-## How to work with Karam
-
-- **Never decide an Open risk yourself.** List the options and ask Karam.
-- **Never start a phase before its risks have an Accepted ADR.**
-- **Do not add features outside the plan.** If something seems missing, ask.
-- **Do not invent decisions.** If it is not in an ADR or the plans, mark it Open and ask.
-- If the plans and a request disagree, list the disagreement and ask; do not choose silently.
-- Reply to Karam in Arabic. Write every file in the repository in English.
-- Push, add remotes, create branches or create tags only when Karam asks. Never force push.
-
 ## Session rules
 
 These rules apply to every working session. "Me" and "my" mean Karam.
 
 - Reply to me in Arabic. Write every file in English.
-- Do only the current prompt. Do not add features outside the plan.
-- Never decide an open risk yourself. If something is Open or not covered by AGENTS.md, docs/risks.md or the ADRs, stop and ask me.
-- If AGENTS.md, the ADRs and the PDFs disagree, list the disagreement and ask me.
+- Do only the current prompt. Do not add features outside the plan. If something seems missing, ask.
+- **Never decide an open risk yourself.** If something is Open or not covered by AGENTS.md, docs/risks.md or the ADRs, stop, list the options and ask me.
+- **Never start a phase before its risks have an Accepted ADR.**
+- **Do not invent decisions.** If it is not in an ADR or the plans, mark it Open and ask.
+- If AGENTS.md, the ADRs, the PDFs and a request disagree, list the disagreement and ask me; do not choose silently.
 - Do not guess package versions or library APIs. Check the current documentation. If you cannot check, say so and leave a TODO.
 - Keep every golden rule. Nothing hard-coded: Options, constants, enums.
 - Write the tests together with the code of each milestone.
 - NuGet versions only in Directory.Packages.props.
-- Small commits with clear messages. Never push. Never force push.
+- Small commits with clear messages. Never push, add remotes, or create branches or tags unless I ask. Never force push.
 - Finish with the real output of dotnet build, dotnet test, and docker compose up --build when it applies. No summaries of output.
 - Every prompt ends with a report in Arabic: what you built, what you did not do, every deviation from the plan, every assumption, and what you need from me. Then stop.
 - A prompts (Build) stop for my review and do not commit. B prompts (Prove) end with a commit.

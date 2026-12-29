@@ -13,7 +13,7 @@ Last updated: 2026-12-29
 | Phase | 2, Vue.js frontend. Started by Karam on 2026-12-29. Phase 1 is merged into `main` and tagged `v1-monolith` |
 | Last finished milestone | Phase 2, Milestone 1: the ADRs and the scope |
 | Current milestone | None. Milestone 2 has not started |
-| In progress | Nothing |
+| In progress | Nothing. The frontend rules are written: [frontend.md](frontend.md), short in AGENTS.md |
 | Next step | Milestone 2, the backend preparation, when Karam says so. Before the first pull request: push the branch and add it to the ruleset "Require CI" on GitHub |
 
 ## Branches
@@ -54,6 +54,8 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
   generated client (ADR-0036), permissions that only hide (ADR-0037), nginx without a proxy (ADR-0038), a plain single-page app (ADR-0039),
   and six screens, with a new endpoint that changes a customer and a true `Retry-After` (ADR-0040). Different from the plan: no `/api` proxy, a
   sixth screen, and messages from the API instead of from the error code.
+- **Errors in the website** (Karam, 2026-12-29): ADR-0040 stands, although the prompt of the frontend rules said "from the ErrorCode, not from text".
+  The website shows the message of the API, and its own text by `ErrorCode` only without a message.
 - From here on, a milestone number belongs to Phase 1.
 - **Identity is Keycloak** (Karam, 2026-12-25, ADR-0025): Authorization Code with PKCE, its database in the existing
   SQL Server, registration on its page, users and roles managed in its console and through an admin endpoint of ours
@@ -119,6 +121,7 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 
 | Question | Needed by |
 |----------|-----------|
+| R-072: which UI kit does the website use? No component before its ADR. It is in [risks.md](risks.md) under "During Phase 2", which `DecisionTests` does not read | Milestone 3 |
 | Where does screen 6, "My details", go: with Milestone 7 (before the first order) or in a milestone of its own? | Milestone 7 |
 | Is an email of a customer that nobody verified good enough for notifications (ADR-0040)? | Phase 4 |
 | How does a production realm leave out the test users? | Phase 6 |
@@ -352,6 +355,8 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
+- 2026-12-29: frontend rules added to AGENTS.md and `docs/frontend.md`; R-072 (UI kit) registered as Open; the list of ADRs moved to
+  `docs/decisions-summary.md`.
 - 2026-12-29: Phase 2 started by Karam: branch `phase-2-vue-frontend` created from `3da8b08`, Milestone 1 committed there.
 - 2026-12-29: Karam decided R-032 to R-037 and the open points of Phase 2 (ADR-0034 to ADR-0040).
 - 2026-12-28: tag `v1-monolith` set on `3da8b08` and pushed. Phase 1 is finished.
@@ -366,4 +371,3 @@ Newest first, one line per event. Keep the last 15; older history is in Git.
 - 2026-12-28: the 15 merged branches of Phase 1 deleted on GitHub (Q-24).
 - 2026-12-28: Karam decided Q-01 to Q-24 (ADR-0032). Code, migration, Compose and CI changed for them. Not committed.
 - 2026-12-28: Milestone 17 part A written: README, `docs/commands.md`, six ADRs, the open points Q-01 to Q-24. Not committed.
-- 2026-12-27: branch `phase-1-modular-monolith-Milestone17` created from `d8f695d`.
