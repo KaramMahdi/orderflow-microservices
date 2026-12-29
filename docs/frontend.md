@@ -46,8 +46,10 @@ Nothing is built yet: the folder `web/` comes with Milestone 3. Its commands are
 
 ## The UI kit and CSS
 
-- **R-072 is Open** ([risks.md](risks.md)): Karam has not chosen the UI kit yet. Build no component before its ADR is Accepted.
-- Use the chosen kit for every component. Do not mix in a second kit.
+- The kit is **Vuetify 3** (R-072, [ADR-0041](decisions/ADR-0041-vuetify-and-right-to-left.md)). Use it for every component. Do not mix in a second kit.
+- Read the documentation of version 3, <https://v3.vuetifyjs.com/>. The main site describes version 4.
+- The direction follows the language: Arabic is right to left, English is left to right. This holds from the first component on, and every
+  screen is tested in both languages.
 - Do not write custom CSS for what the kit already does.
 - Use logical CSS properties, so that right-to-left works: `margin-inline-start`, not `margin-left`; `text-align: start`, not `left`.
 

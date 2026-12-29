@@ -47,7 +47,8 @@ How it is built:
 - Its API client is generated from the OpenAPI document ([ADR-0036](docs/decisions/ADR-0036-generated-typescript-client.md)).
 - The token lives in memory only ([ADR-0034](docs/decisions/ADR-0034-browser-token-in-memory.md)).
 - It hides what a role cannot use, and the API enforces it ([ADR-0037](docs/decisions/ADR-0037-permissions-in-the-website.md)).
-- Its code follows the [frontend rules](docs/frontend.md). The UI kit is not chosen yet (R-072 in [docs/risks.md](docs/risks.md)).
+- It is built with Vuetify 3, in Arabic and English, right to left and left to right ([ADR-0041](docs/decisions/ADR-0041-vuetify-and-right-to-left.md)).
+- Its code follows the [frontend rules](docs/frontend.md).
 
 ## What Phase 1 built
 
