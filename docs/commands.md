@@ -76,10 +76,28 @@ npm test
 npm run build
 ```
 
+Is the generated client up to date? It is generated again and compared with the one in Git:
+
+```powershell
+npm run check:client
+```
+
 The size of that build, against its budget:
 
 ```powershell
 npm run size
+```
+
+After a change of the API, generate the client again. First the document, from the folder of the repository. It needs no database and no Docker:
+
+```powershell
+dotnet run --project test/OrderFlow.HttpApi.Host.Tests --configuration Release -- -explicit only -method "*WriteTheDocumentOfTheWebsite"
+```
+
+Then the client, in the folder `web`:
+
+```powershell
+npm run generate
 ```
 
 Put the files into the layout of Prettier:

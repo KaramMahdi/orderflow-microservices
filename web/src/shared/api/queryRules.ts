@@ -1,0 +1,21 @@
+import type { QueryClientConfig } from '@tanstack/vue-query'
+import { config } from '../config'
+import { ApiError } from './ApiError'
+import { ErrorCode } from './errorCode'
+
+/** Only what can be better a moment later: no answer, and an error of the server. A 429 waits for the user. */
+export function shouldRetryRead(failureCount: number, error: Error) {
+  return (
+    error instanceof ApiError &&
+    (error.code === undefined || error.code >= ErrorCode.InternalServerError) &&
+    failureCount < config.reading.maxRetries
+  )
+}
+
+/** The rules for reading (ADR-0043). A change, such as an order or a payment, is never sent again by itself. */
+export const queryClientConfig: QueryClientConfig = {
+  defaultOptions: {
+    queries: { retry: shouldRetryRead, staleTime: config.reading.staleTimeMs },
+    mutations: { retry: false },
+  },
+}

@@ -11,10 +11,10 @@ Last updated: 2026-12-30
 | | |
 |---|---|
 | Phase | 2, Vue.js frontend. Started by Karam on 2026-12-29. Phase 1 is merged into `main` and tagged `v1-monolith` |
-| Last finished milestone | Phase 2, Milestone 3: the scaffold of the website |
-| Current milestone | None. Milestone 4 has not started |
+| Last finished milestone | Phase 2, Milestone 4: the generated client and the HTTP layer. The workflow of CI does not run the checks of `web/` yet |
+| Current milestone | None. Milestone 5 has not started |
 | In progress | Nothing |
-| Next step | Milestone 4, the generated client and the HTTP layer, when Karam says so. Before the first pull request: push the branch and add it to the ruleset "Require CI" on GitHub |
+| Next step | Milestone 5, the sign-in, when Karam says so. Before the first pull request: push the branch and add it to the ruleset "Require CI" on GitHub |
 
 ## Branches
 
@@ -34,7 +34,7 @@ from the previous milestone branch, or the next pull request conflicts.
 - [x] 2. Backend preparation, with tests: CORS from Options with the exposed headers, a stable OpenAPI document (`operationId`, the download, the
   missing errors), and the true `Retry-After` (ADR-0035, ADR-0036, ADR-0040)
 - [x] 3. Scaffold: Vue 3, TypeScript, Vite, Vue Router, Pinia, ESLint, Prettier, Vitest, Vuetify 4, and vue-i18n with the direction (ADR-0042); versions pinned
-- [ ] 4. The generated API client, the `ErrorCode` enum and one HTTP layer, with the check in CI
+- [x] 4. The generated API client, the `ErrorCode` enum and one HTTP layer. The checks are npm scripts; the job in CI is a question for Karam
 - [ ] 5. Screen 1, sign-in: token, route guards, sign-out, expiry, a menu for each role
 - [ ] 6. Screen 2, products
 - [ ] 7. Screen 3, create an order, with the countdown of a 429
@@ -58,6 +58,8 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 - **The scaffold** (Karam, 2026-12-30): no proxy in Vite, although the prompt asked for one (ADR-0035 stands); two packages more than the
   prompt, `@vitejs/plugin-vue` and `jsdom`; a commit hook with husky and lint-staged; one section for `web/` in the root `.editorconfig`; TanStack Query for the
   data of the server (ADR-0043); a budget of 250 kB after gzip for the first load, without the screens that are loaded later.
+- **The client** (Karam, 2026-12-30): Orval makes it (ADR-0036); a read is tried two more times without an answer or after a 5xx, and is fresh for
+  30 seconds (ADR-0043). The message of the API stays the text that the user sees (ADR-0040), although the prompt said that the code decides.
 - **The UI kit is Vuetify 4** (Karam, 2026-12-29, ADR-0042, supersedes ADR-0041), with right-to-left from day one. A first visit is in
   English, and the choice is remembered in the browser (Karam, 2026-12-30).
 - **Errors in the website** (Karam, 2026-12-29): ADR-0040 stands, although the prompt of the frontend rules said "from the ErrorCode, not from text".
@@ -127,7 +129,7 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 
 | Question | Needed by |
 |----------|-----------|
-| When does TanStack Query try a failed read again, and how long is an answer fresh (ADR-0043)? Its defaults try three more times, also after a 404 | Milestone 4 |
+| Does the workflow of CI get a job for `web/` now, with the scripts of [frontend.md](frontend.md)? | The first pull request |
 | What stays in Milestone 10, now that both languages and the direction come with Milestone 3 and with every screen (ADR-0042)? | Milestone 10 |
 | How does the theme of Vuetify get through a strict Content-Security-Policy (a nonce, or another way; ADR-0042)? | Milestone 11 |
 | Where does screen 6, "My details", go: with Milestone 7 (before the first order) or in a milestone of its own? | Milestone 7 |
@@ -141,7 +143,11 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 
 - The colours of Vuetify are a `<style>` element that the page writes, which a strict Content-Security-Policy blocks (Milestone 11).
 - No tool measures the accessibility of the website yet: the contrast and the keyboard were not checked beyond what Vuetify brings.
-- CI does not check `web/` yet. The plan brings it with the generated client (Milestone 4).
+- CI does not check `web/` yet. Only a test of the host runs there, which compares `web/openapi.json` with the API. Until then a client that was not
+  generated again is only found by `npm run check:client` on a developer machine.
+- After a 401 the token is gone, but the cache of TanStack Query keeps its data until the sign-out of Milestone 5 (ADR-0043).
+- The website never called the real API: the HTTP layer is only tested with answers that the tests make.
+- The pages `/` and `/sign-in` of the website are empty until Milestone 5. A 401 leads to `/sign-in` and does not remember where the user was.
 - `npm audit` finds five moderate problems, all below `@vue/test-utils`, which only the tests use. The offered fix is an older version of it.
 - `AdjustOnHandAsync` still reads the stock and then writes `OnHand`. A reservation at the same moment is caught only by the
   CHECK constraint, and a payment that completes at the same moment loses its change of `OnHand`.
@@ -215,6 +221,11 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 
 ## Last verified
 
+2026-12-30, Phase 2, Milestone 4: lint, type check, 111 unit tests, the check of the client, the build and its size (173.9 kB of 250 kB) passed for `web/`; the
+223 architecture tests, and the 20 tests of the OpenAPI document. Faults put in on purpose were each caught: seven in the HTTP layer, five in `ErrorCode` on
+either side, and for the client a changed document, an edit by hand and a client that is not in Git. Nothing in the website calls the API yet, so the
+build leaves the HTTP layer and the client out: the size will grow with the first screen. Not checked: a call to the real API, Linux, and the rest of the .NET tests,
+because Docker was not running.
 2026-12-30, Phase 2, Milestone 3: lint, type check, 46 unit tests, the build and its size (172.9 kB of 250 kB) passed for `web/`, and the 223 architecture
 tests. In a browser the dev server showed the empty layout in English (left to right) and in Arabic (right to left), and the choice held after a reload. In a
 separate clone `npm ci` worked with npm 8.5.0, and the commit hook let a good commit pass and stopped a bad one. Not checked: a call from the website to the
@@ -337,7 +348,7 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 - The dev server and the build of the website need `web/.env`, a copy of `web/.env.example`. Karam's machine has it since 2026-12-30.
 - TypeScript is 6.0.3, not 7: `typescript-eslint` 8.79.0 accepts nothing from 6.1 on.
 - `npm` on Karam's machine is 8.5.0, an old global one that hides the 11.20.0 of Node 26. Both work. The lock file was written with 11.20.0, so change it with that one:
-  `node "C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js" install`.
+  `node "C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js" install`. Never run `npm ci --dry-run` with 8.5.0: it ignores the option and deletes `node_modules`.
 - An existing `.env` needs `WEB_ORIGIN=http://localhost:5173` (Phase 2, Milestone 2), or Compose stops with a message. Karam's local
   `.env` does not have it yet.
 - An existing `.env` needs eight new lines (Milestone 15), or Compose stops with a message: `CONTAINER_LOG_MAX_SIZE`,
@@ -380,6 +391,7 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
+- 2026-12-30: Phase 2, Milestone 4 finished and committed: the client from Orval, the HTTP layer, the texts of the errors. Karam decided the rule for retries.
 - 2026-12-30: Phase 2, Milestone 3 finished and committed: the scaffold of the website, its lint rule for texts and its size budget.
 - 2026-12-30: Karam chose TanStack Query for the data of the server (ADR-0043). Added to the scaffold.
 - 2026-12-30: Phase 2, Milestone 3, part A built: the scaffold of the website in `web/`.
@@ -395,4 +407,3 @@ Newest first, one line per event. Keep the last 15; older history is in Git.
 - 2026-12-28: tag `v1-monolith` set on `3da8b08` and pushed. Phase 1 is finished.
 - 2026-12-28: pull request 18 (Phase 1) merged into `main` as `3da8b08`, its CI check green.
 - 2026-12-28: pull request 18 (Phase 1) opened from `phase-1-modular-monolith` to `main`.
-- 2026-12-28: pull request 17 (Milestone 17) merged into `phase-1-modular-monolith`, its CI check green.

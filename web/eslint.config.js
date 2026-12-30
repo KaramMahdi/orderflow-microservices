@@ -29,10 +29,31 @@ const TEXT_EXPRESSIONS = [
   `VAttribute[directive=true][key.argument.name=/^(${TEXT_ATTRIBUTES.join('|')})$/] > VExpressionContainer`,
 ]
 
+// Only the one HTTP layer sends requests (ADR-0036).
+const REQUEST_MESSAGE = 'Call an operation of the generated client in src/shared/api.'
+
 export default defineConfig([
-  globalIgnores(['dist/']),
+  globalIgnores(['dist/', 'src/shared/api/generated/']),
 
   tseslint.configs.strict,
+
+  {
+    ignores: ['src/shared/api/http.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...['fetch', 'XMLHttpRequest'].map((name) => ({ name, message: REQUEST_MESSAGE })),
+      ],
+      'no-restricted-properties': [
+        'error',
+        ...['window', 'globalThis'].map((object) => ({
+          object,
+          property: 'fetch',
+          message: REQUEST_MESSAGE,
+        })),
+      ],
+    },
+  },
 
   // Every rule of the Vue style guide, as an error. Prettier does the layout.
   pluginVue.configs['flat/recommended-error'],

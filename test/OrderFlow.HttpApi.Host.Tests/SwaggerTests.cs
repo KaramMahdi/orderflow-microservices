@@ -222,6 +222,19 @@ public sealed partial class SwaggerTests : IAsyncDisposable
         Assert.Equal(texts[0], texts[1]);
     }
 
+    /// <summary>
+    /// The client of the website is generated from the file web/openapi.json (ADR-0036). When the API changed and the file did not, this fails:
+    /// write the file again with the test below, and generate the client again. Both commands are in docs/commands.md.
+    /// </summary>
+    [Fact]
+    public async Task TheWebsiteHasTheSameDocument() =>
+        Assert.Equal(await ReadWebsiteDocumentAsync(), (await File.ReadAllTextAsync(FindWebsiteDocument(), TestContext.Current.CancellationToken)).ReplaceLineEndings("\n"));
+
+    /// <summary>No test, but a command that needs no database: it writes the file of the test above. It never runs with the others.</summary>
+    [Fact(Explicit = true)]
+    public async Task WriteTheDocumentOfTheWebsite() =>
+        await File.WriteAllTextAsync(FindWebsiteDocument(), await ReadWebsiteDocumentAsync(), TestContext.Current.CancellationToken);
+
     /// <summary>The form asks for the file and its record. The name and the type are parts of the file, not fields of their own.</summary>
     [Fact]
     public async Task TheUploadIsAFormWithAFile()
@@ -268,6 +281,24 @@ public sealed partial class SwaggerTests : IAsyncDisposable
         var text = await ReadTextAsync(path);
 
         Assert.All([DatabasePassword, HostFactory.ClientSecret, "clientSecret"], secret => Assert.DoesNotContain(secret, text, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// The same text on every machine. The comments of the code are in it, and Git gives them other line endings on Windows than on Linux.
+    /// </summary>
+    private async Task<string> ReadWebsiteDocumentAsync() =>
+        (await ReadTextAsync(Document)).ReplaceLineEndings("\n").Replace("\\r\\n", "\\n", StringComparison.Ordinal) + "\n";
+
+    private static string FindWebsiteDocument()
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+
+        while (!File.Exists(Path.Combine(folder.FullName, "OrderFlow.sln")))
+        {
+            folder = folder.Parent ?? throw new InvalidOperationException("The folder of the repository was not found.");
+        }
+
+        return Path.Combine(folder.FullName, "web", "openapi.json");
     }
 
     private static IEnumerable<string> StatusesOf(JsonElement operation) => operation.GetProperty("responses").EnumerateObject().Select(response => response.Name);

@@ -11,6 +11,18 @@
   },
   "errors": {
     "unexpected": "Something went wrong. Please try again later.",
-    "correlationId": "Error number:"
+    "correlationId": "Error number:",
+    "noAnswer": "The server did not answer. Check your connection and try again.",
+    "badRequest": "The request was not understood.",
+    "unauthorized": "Please sign in to continue.",
+    "forbidden": "You are not allowed to do this.",
+    "notFound": "This was not found. It may no longer exist.",
+    "methodNotAllowed": "This action is not available here.",
+    "conflict": "This does not fit the current state. Reload the page and try again.",
+    "unsupportedMediaType": "This format is not supported.",
+    "validationFailed": "Some of the values are not valid. Check them and try again.",
+    "tooManyRequests": "Too many requests. Wait a moment and try again.",
+    "internalServerError": "The server had a problem. Please try again later.",
+    "serviceUnavailable": "The service is not available at the moment. Please try again later."
   }
 }

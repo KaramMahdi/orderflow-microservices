@@ -3,6 +3,8 @@ import { fireEvent, screen, within } from '@testing-library/vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import { useRtl } from 'vuetify'
+import { readAccessToken, setAccessToken } from '@/shared/api/accessToken'
+import { getProduct } from '@/shared/api/generated/api'
 import { createOrderFlowApp } from './createOrderFlowApp'
 
 type OrderFlow = ReturnType<typeof createOrderFlowApp>
@@ -116,6 +118,55 @@ describe('the data of the server', () => {
     await router.push('/reads')
 
     expect(await screen.findByText('an answer')).toBeTruthy()
+  })
+})
+
+describe('the API', () => {
+  const answer = (status: number) =>
+    new Response(JSON.stringify({ code: status, message: 'No' }), { status })
+
+  it('is asked in the language that the user chose', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => answer(404))
+    await openWebsite()
+
+    await fireEvent.click(screen.getByRole('button', { name: 'العربية' }))
+    await getProduct('1').catch(() => {})
+
+    const headers = new Headers(fetchMock.mock.lastCall?.[1]?.headers)
+    expect(headers.get('Accept-Language')).toBe('ar')
+  })
+
+  it('signs out a user that it does not know any more', async () => {
+    setAccessToken('an-old-token')
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => answer(401))
+    const { router } = await openWebsite()
+
+    await getProduct('1').catch(() => {})
+
+    expect(readAccessToken()).toBeUndefined()
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/sign-in'))
+  })
+
+  it('is not asked again for something that does not exist', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => answer(404))
+    const { router } = await openWebsite()
+    router.addRoute({
+      path: '/reads',
+      component: {
+        setup() {
+          const { isError } = useQuery({
+            queryKey: ['product'],
+            queryFn: ({ signal }) => getProduct('1', { signal }),
+          })
+          return () => h('p', isError.value ? 'failed' : 'loading')
+        },
+      },
+    })
+
+    await router.push('/reads')
+
+    expect(await screen.findByText('failed')).toBeTruthy()
+    expect(fetchMock).toHaveBeenCalledOnce()
   })
 })
 

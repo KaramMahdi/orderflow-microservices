@@ -39,7 +39,7 @@ All Accepted, decided by Karam. Full register: [risks.md](risks.md).
 - [ADR-0033](decisions/ADR-0033-vue-frontend-is-phase-2.md): the Vue.js frontend is Phase 2; every later phase moves back by one.
 - [ADR-0034](decisions/ADR-0034-browser-token-in-memory.md): the browser keeps the token in memory only (R-032).
 - [ADR-0035](decisions/ADR-0035-website-and-api-on-different-origins.md): website and API on different origins, CORS from Options; the website is `http://localhost:5173` (R-033).
-- [ADR-0036](decisions/ADR-0036-generated-typescript-client.md): a TypeScript client generated from the OpenAPI document, checked in CI (R-034).
+- [ADR-0036](decisions/ADR-0036-generated-typescript-client.md): a TypeScript client generated from the OpenAPI document with Orval, checked in CI (R-034).
 - [ADR-0037](decisions/ADR-0037-permissions-in-the-website.md): the API enforces every permission; the website only hides (R-035).
 - [ADR-0038](decisions/ADR-0038-website-in-an-nginx-container.md): an nginx container serves the website, files only, no proxy to the API (R-036).
 - [ADR-0039](decisions/ADR-0039-plain-single-page-app.md): a plain Vue single-page app, no server-side rendering (R-037).

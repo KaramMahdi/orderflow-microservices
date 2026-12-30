@@ -15,14 +15,15 @@ In the folder `web`, with Node 26 or newer. The same commands, ready to copy, ar
 
 ## The checks
 
-CI runs these scripts from Milestone 4 on, in this order, after `npm ci`. Each one ends with an error code when something is wrong. The build needs
+These are the scripts for CI, in this order, after `npm ci`. The workflow does not run them yet: that waits for Karam. Each one ends with an error code when something is wrong. The build needs
 `VITE_API_ORIGIN`, from `web/.env` or from the environment.
 
 | Script | Checks |
 |--------|--------|
 | `npm run lint` | ESLint without a single warning, then the layout with Prettier. It changes no file |
 | `npm run type-check` | The types, in the templates too |
-| `npm test` | The unit tests |
+| `npm test` | The unit tests. One of them compares `ErrorCode` with the C# file of the backend, so it needs the whole repository |
+| `npm run check:client` | Generates the client again, and fails when Git shows a difference. A new client must be staged first |
 | `npm run build` | The types again, and the build for production |
 | `npm run size` | The size of the build, so run it after the build. The first load, JavaScript and CSS after gzip, must stay below 250 kB (Karam, 2026-12-30). The budget is in `web/scripts/check-bundle-size.js` |
 
@@ -42,17 +43,18 @@ A folder belongs to a feature, not to a kind of file: the components, composable
 | `src/features/products` | The products (Milestone 6) |
 | `src/features/orders` | Create an order, my orders, pay (Milestones 7 and 8) |
 | `src/features/files` | The upload of an image (Milestone 9) |
-| `src/shared/http` | The one HTTP layer around the generated client (Milestone 4) |
-| `src/shared/config` | The one config module: the base path of the API, timeouts, page sizes |
+| `src/shared/api` | The one HTTP layer, the error class and the texts of the errors |
+| `src/shared/api/generated` | The generated client. Never edited |
+| `src/shared/config` | The one config module: the address of the API, timeouts, retries, page sizes |
 | `src/shared/i18n` | The texts in both languages, the direction, and the remembered choice of the user |
 | `src/shared/ui` | The theme of Vuetify, and components that more than one feature uses |
-| `test` | The setup of the unit tests, and the test of the lint rule. Every other test is next to its file, as `*.test.ts` |
-| `scripts` | The check of the size of the build |
+| `test` | The setup of the unit tests, and the tests of the lint rules and of `ErrorCode`. Every other test is next to its file, as `*.test.ts` |
+| `scripts` | The checks of the size of the build and of the generated client |
 
 - A feature may use `src/shared`, never another feature. `src/shared` knows no feature. Only `src/app` knows them all.
 - `@/` stands for `src/`.
 - An empty folder has a `.gitkeep`. Delete that file with the first real one.
-- An error that has a text in `correlationId` shows it in the message for unexpected errors. The error class of the HTTP layer needs that name.
+- An error that has a text in `correlationId`, such as `ApiError`, shows it in the message for unexpected errors.
 
 ## What the website is, and what it is not
 
@@ -102,13 +104,40 @@ The texts of Vuetify itself come with the kit, in both languages. Do not transla
 
 - The client is generated from the OpenAPI document (R-034, [ADR-0036](decisions/ADR-0036-generated-typescript-client.md)). Never edit
   generated code: change the API and generate again.
-- Never call `fetch` for the API outside the one HTTP layer. That layer adds the token and the language, and handles the errors.
+- Never call `fetch` for the API outside the one HTTP layer. That layer adds the token and the language, and handles the errors. The lint fails
+  for a `fetch` anywhere else.
 - Never log the token, and never store it anywhere except where R-032 says: in memory only
   ([ADR-0034](decisions/ADR-0034-browser-token-in-memory.md)). Not in `localStorage`, `sessionStorage`, IndexedDB or a cookie, and not
   in a URL that we build.
 - Cancel the requests of a screen when the user leaves it.
+- After a change of the API, write `web/openapi.json` again and run `npm run generate`. Both commands are in [commands.md](commands.md),
+  "Website".
 - Never fire requests in a loop, or in a watcher without a guard. A guard is, for example, a debounce, a check that the value really
   changed, or a request that is cancelled by the next one.
+
+### Call the API
+
+A screen imports the operation from `@/shared/api/generated/api` and passes on the signal of TanStack Query:
+
+```ts
+const { data, error } = useQuery({
+  queryKey: ['products', id],
+  queryFn: ({ signal }) => getProduct(id, { signal }),
+})
+```
+
+A failed request is always an `ApiError`, with the `code`, the message of the API, the `correlationId` and, after a 429, `retryAfterSeconds`.
+Show it with `errorText(error, t)` from `@/shared/api/errorText`.
+
+| What happens | What the HTTP layer does |
+|--------------|--------------------------|
+| 401 | Forgets the token, opens the sign-in page, and throws the error |
+| 403, 404 and every other code | Throws the error |
+| 429 | Throws the error, with the seconds of `Retry-After` |
+| No answer, a broken one, or one that takes too long | Throws an `ApiError` without a code |
+| The screen cancelled the request | Throws no `ApiError`: nobody waits for it any more |
+
+A failed read is tried again by the rule in [ADR-0043](decisions/ADR-0043-tanstack-query.md), a change never.
 
 ## The UI kit and CSS
 

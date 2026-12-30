@@ -33,7 +33,9 @@ Checked on 2026-12-30 in the npm registry and the documentation: version 5.109.0
 - A query function gets a signal. The HTTP layer must accept it, so that a request is cancelled when the screen is left.
 - A failed query does not reach the handler of unexpected errors: the screen shows its error.
 - **The defaults do not all fit our API.** A failed read is tried three more times. That is wrong for an answer that will not change, such as 401,
-  403, 404 or 422, and a 429 must wait for `Retry-After`. The rule needs the error class of the HTTP layer, so it is settled in Milestone 4.
+  403, 404 or 422, and a 429 must wait for `Retry-After`.
+- **The rule (Karam, 2026-12-30):** a failed read is tried two more times, only without an answer or after a 500 or 503, never after a 4xx. A
+  change, such as an order or a payment, is never sent again by itself. An answer is fresh for 30 seconds. The numbers are in the config module.
 - The cache is in memory only, as the token is (ADR-0034). It must be emptied when the user signs out (Milestone 5), or the next user of the same
   page could see the data of the one before.
 - The developer tools of the library are another package, and that one is not approved.

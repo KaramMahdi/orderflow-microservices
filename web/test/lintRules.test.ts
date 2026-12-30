@@ -4,6 +4,12 @@ import { describe, expect, it } from 'vitest'
 const eslint = new ESLint()
 const TEXT_RULES = ['vue/no-bare-strings-in-template', 'vue/no-restricted-syntax']
 
+/** The rules that a script breaks. */
+async function findRequests(code: string, filePath: string) {
+  const [result] = await eslint.lintText(code, { filePath })
+  return (result?.messages ?? []).map((message) => message.ruleId)
+}
+
 /** The rules against hard-coded text that a template breaks, with the real configuration of the website. */
 async function findHardCodedText(template: string) {
   const code = `<script setup lang="ts"></script>\n\n<template>\n  ${template}\n</template>\n`
@@ -38,5 +44,20 @@ describe('a visible text that is written into a template', () => {
     ['a bound value that nobody reads', `<VBtn :color="isOpen ? 'primary' : 'error'" />`],
   ])('is not confused with %s', async (_, template) => {
     expect(await findHardCodedText(template)).toEqual([])
+  })
+})
+
+describe('a request outside the one HTTP layer', () => {
+  it.each([
+    ["void fetch('/api/orders')", 'no-restricted-globals'],
+    ["void window.fetch('/api/orders')", 'no-restricted-properties'],
+    ["void globalThis.fetch('/api/orders')", 'no-restricted-properties'],
+    ['export const request = new XMLHttpRequest()', 'no-restricted-globals'],
+  ])('fails the lint: %s', async (code, rule) => {
+    expect(await findRequests(`${code}\n`, 'src/features/sample.ts')).toEqual([rule])
+  })
+
+  it('is allowed in the HTTP layer', async () => {
+    expect(await findRequests("void fetch('/api')\n", 'src/shared/api/http.ts')).toEqual([])
   })
 })
