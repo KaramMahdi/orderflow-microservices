@@ -4,8 +4,11 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig(({ mode }) => {
   // Without this check, the website would start and every call would go to a wrong address.
-  if (mode !== 'test' && !loadEnv(mode, '.').VITE_API_ORIGIN) {
-    throw new Error('VITE_API_ORIGIN must be set. Copy web/.env.example to web/.env.')
+  const env = loadEnv(mode, '.')
+  for (const name of ['VITE_API_ORIGIN', 'VITE_KEYCLOAK_ORIGIN']) {
+    if (mode !== 'test' && !env[name]) {
+      throw new Error(`${name} must be set. Copy it from web/.env.example to web/.env.`)
+    }
   }
 
   return {
@@ -25,7 +28,7 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: 'jsdom',
       setupFiles: './test/setup.ts',
-      env: { VITE_API_ORIGIN: 'http://api.test' },
+      env: { VITE_API_ORIGIN: 'http://api.test', VITE_KEYCLOAK_ORIGIN: 'http://keycloak.test' },
       // Vuetify imports CSS files, which Node cannot load by itself.
       server: { deps: { inline: ['vuetify'] } },
     },

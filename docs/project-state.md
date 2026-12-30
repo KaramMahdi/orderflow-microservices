@@ -11,21 +11,21 @@ Last updated: 2026-12-30
 | | |
 |---|---|
 | Phase | 2, Vue.js frontend. Started by Karam on 2026-12-29. Phase 1 is merged into `main` and tagged `v1-monolith` |
-| Last finished milestone | Phase 2, Milestone 4: the generated client and the HTTP layer. |
-| Current milestone | None. Milestone 5 has not started |
+| Last finished milestone | Phase 2, Milestone 5: the sign-in and the session (2026-12-30) |
+| Current milestone | None. Milestone 6, the products, is not started |
 | In progress | Nothing |
-| Next step | Milestone 5, the sign-in, when Karam says so. Before the first pull request: push the branch, and add the branch and the check "Website" to the ruleset "Require CI" on GitHub |
+| Next step | Milestone 6, screen 2, when Karam sends its prompt. The one pull request of the phase goes to `main` after the last milestone. Before it: push the branch, and add the check "Website" to the ruleset "Require CI" on GitHub |
 
 ## Branches
 
 | Role | Branch | State |
 |------|--------|-------|
 | Working branch | `phase-2-vue-frontend` | Created from `main` (`3da8b08`) on 2026-12-29. Only on this machine, not pushed |
-| Base branch (milestone pull requests go here) | `phase-2-vue-frontend` | The same branch until Karam asks for milestone branches |
+| Base branch | `phase-2-vue-frontend` | The same branch: Phase 2 has no milestone branches and one pull request, to `main` (Karam, 2026-12-30, ADR-0019) |
 | Default branch (GitHub HEAD) | `main` | `3da8b08`, Phase 1 (pull request 18), tag `v1-monolith` |
 | Finished branches | `phase-1-modular-monolith`, `phase-1-modular-monolith-Milestone17` | Merged. Kept on GitHub (Karam, 2026-12-28) |
 
-Milestone pull requests are squash-merged. Start each milestone branch from the updated base branch, never
+With milestone branches, as in Phase 1, their pull requests are squash-merged. Start each milestone branch from the updated base branch, never
 from the previous milestone branch, or the next pull request conflicts.
 
 ## Phase 2 milestones
@@ -35,7 +35,7 @@ from the previous milestone branch, or the next pull request conflicts.
   missing errors), and the true `Retry-After` (ADR-0035, ADR-0036, ADR-0040)
 - [x] 3. Scaffold: Vue 3, TypeScript, Vite, Vue Router, Pinia, ESLint, Prettier, Vitest, Vuetify 4, and vue-i18n with the direction (ADR-0042); versions pinned
 - [x] 4. The generated API client, the `ErrorCode` enum and one HTTP layer, with the check in CI
-- [ ] 5. Screen 1, sign-in: token, route guards, sign-out, expiry, a menu for each role
+- [x] 5. Screen 1, sign-in: token, route guards, sign-out, expiry, a menu for each role
 - [ ] 6. Screen 2, products
 - [ ] 7. Screen 3, create an order, with the countdown of a 429
 - [ ] 8. Screen 4, my orders, with a status that can change and the button to pay
@@ -141,12 +141,22 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 ## Known gaps in the code
 
 - The colours of Vuetify are a `<style>` element that the page writes, which a strict Content-Security-Policy blocks (Milestone 11).
-- No tool measures the accessibility of the website yet: the contrast and the keyboard were not checked beyond what Vuetify brings.
+- No tool measures the accessibility of the website yet. The sign-in was checked by hand (Milestone 5): labels, the order of the Tab key, the visible focus, and
+  the contrast of the form of Keycloak. No screen reader was used.
+- The title of the page is "OrderFlow" on every screen, and the focus does not move to a new screen: a screen reader does not say that the screen changed.
+- On the page of Keycloak the message of a wrong password is not tied to its field (`aria-describedby`), and its list of languages changes the page
+  at once. Both are in the templates of Keycloak, which our theme does not copy.
+- "Sign out" while Keycloak is down ends on an error page of the browser. The page forgets the user, but the session at Keycloak goes on: the next visit
+  is signed in again when Keycloak is back.
+- The first test of `web/test/lintRules.test.ts` loads ESLint. It needed more than its limit of 5 seconds while all .NET tests ran on the same machine.
 - The job "Website" of the CI never ran on GitHub: the branch is not pushed. A pull request can be merged without it until Karam adds it to the
   ruleset "Require CI".
-- After a 401 the token is gone, but the cache of TanStack Query keeps its data until the sign-out of Milestone 5 (ADR-0043).
-- The website never called the real API: the HTTP layer is only tested with answers that the tests make.
-- The pages `/` and `/sign-in` of the website are empty until Milestone 5. A 401 leads to `/sign-in` and does not remember where the user was.
+- The screens of the website are only titles until their milestones (`PlaceholderPage.vue`).
+- The theme of the Keycloak pages covers signing in and registering, which were looked at. Its other pages, such as an expired link, have the same styles
+  but nobody has seen them. The account page and the console keep the look of Keycloak.
+- A language that the user chooses on the page of Keycloak does not come back to the website.
+- A sign-out in one tab is seen in another tab only with its next request, at the latest after five minutes.
+- While Keycloak is down, a private page stays empty for five seconds, then the sign-in page says it.
 - `npm audit` finds five moderate problems, all below `@vue/test-utils`, which only the tests use. The offered fix is an older version of it.
 - `AdjustOnHandAsync` still reads the stock and then writes `OnHand`. A reservation at the same moment is caught only by the
   CHECK constraint, and a payment that completes at the same moment loses its change of `OnHand`.
@@ -220,6 +230,23 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 
 ## Last verified
 
+2026-12-30, Phase 2, Milestone 5, part B: in a clean copy of the committed files, lint, type check, 162 unit tests, the build and its size (202.4 kB of 250 kB) passed for `web/`. The Release build had 0 warnings; 1360 .NET tests passed and 2 were skipped, the two that run only on demand, in 5m 13s. The first full run
+found a fault of part A: the host tests did not have the theme of Keycloak, so three failed. Twelve faults
+put into a copy on purpose were each caught: the token in the console, in a storage and in an address, a sign-out that keeps the user, the token, the
+cache or the way back, one that speaks of an ended session, one that deletes the tokens too early, no renewal, and two in the guard. With the
+build for production, one real Keycloak container and a real browser: signing in with the keyboard only, a wrong password, two refreshes that kept the user,
+signing out, and "back" afterwards, which loaded the page again without the user. No token was in the storages, the cookies, the addresses or the page. The browser did
+not show the kept page after "back", so that case is only proven by a unit test. Not checked: a screen reader, a browser that blocks the cookies
+of the frame, Linux.
+2026-12-30, Phase 2, Milestone 5, part A: lint, type check, 158 unit tests, the check of the client, the build and its size (202.4 kB of 250 kB) passed for
+`web/`; the Release build had 0 warnings, and the 224 architecture tests and the 54 of Identity passed. The pages
+of Keycloak were looked at in both languages: signing in, and in Arabic a wrong password and registering with wrong values; the narrow screen in English. The
+theme was also proven with the real Compose file. In a separate Compose project, from empty volumes, since removed, with the dev server and a real browser: the three test users
+signed in through Keycloak, came back to the private page that they had asked for, and saw the menu of their role, the customer in Arabic, the others in English. The
+storages held no token. After a refresh the customer was still signed in. Real calls gave 200, 403 and 404 with the messages of the API. The token was
+renewed twice, with the clock of the page moved forward. A sign-out in one tab ended the session of the other one with its next request. With
+Keycloak stopped the products page opened, and the sign-in page said it. Not checked: the build for production in a browser, a browser that blocks the cookies of
+the frame, Linux, and the rest of the .NET tests.
 2026-12-30, Phase 2, Milestone 4: lint, type check, 111 unit tests, the check of the client, the build and its size (173.9 kB of 250 kB) passed for `web/`; the
 223 architecture tests, and the 20 tests of the OpenAPI document. Faults put in on purpose were each caught: seven in the HTTP layer, five in `ErrorCode` on
 either side, and for the client a changed document, an edit by hand and a client that is not in Git. Nothing in the website calls the API yet, so the
@@ -344,7 +371,8 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 ## Working notes
 
-- The dev server and the build of the website need `web/.env`, a copy of `web/.env.example`. Karam's machine has it since 2026-12-30.
+- The dev server and the build of the website need `web/.env`, a copy of `web/.env.example`. Karam's machine has it since 2026-12-30, with
+  `VITE_KEYCLOAK_ORIGIN` of Milestone 5.
 - TypeScript is 6.0.3, not 7: `typescript-eslint` 8.79.0 accepts nothing from 6.1 on.
 - `npm` on Karam's machine is 8.5.0, an old global one that hides the 11.20.0 of Node 26. Both work. The lock file was written with 11.20.0, so change it with that one:
   `node "C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js" install`. Never run `npm ci --dry-run` with 8.5.0: it ignores the option and deletes `node_modules`.
@@ -375,6 +403,8 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
   `KEYCLOAK_IMAGE` (Milestone 7). Karam's local `.env` has them since 2026-12-25.
 - Run at most two test projects that start a database at the same time. With three, a commit in SQL Server once waited
   longer than its timeout on Karam's machine.
+- The database of Karam has the realm without the theme and without Arabic. Change it once in the console, realm `orderflow`, "Realm settings": the login
+  theme `orderflow` under "Themes", and Arabic and English under "Localization". Without it, everything works in the old look.
 - Keycloak reads the realm file on the first start only. After a change of the file, delete the realm in the console or
   use an empty volume. The first start takes about a minute and a half.
 - With a wrong SQL server name or password the migrator fails only after about a minute: EF Core retries.
@@ -390,6 +420,10 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
+- 2026-12-30: Phase 2, Milestone 5 finished and committed: the sign-in is proven, and "Sign out" now also empties the page itself.
+- 2026-12-30: Karam decided that the pages of Keycloak have the look and the language of the website, instead of a login form of our own (ADR-0025). Built.
+- 2026-12-30: Phase 2, Milestone 5, part A built: the sign-in, the session, the guard and the menu. Karam chose one button that opens Keycloak, and `keycloak-js`.
+- 2026-12-30: Karam decided that Phase 2 has one pull request, to `main`, after all milestones and tests.
 - 2026-12-30: the CI got the job "Website" for `web/`, as Karam decided.
 - 2026-12-30: Phase 2, Milestone 4 finished and committed: the client from Orval, the HTTP layer, the texts of the errors. Karam decided the rule for retries.
 - 2026-12-30: Phase 2, Milestone 3 finished and committed: the scaffold of the website, its lint rule for texts and its size budget.
@@ -402,7 +436,3 @@ Newest first, one line per event. Keep the last 15; older history is in Git.
 - 2026-12-29: Karam decided R-072, Vuetify 3 (ADR-0041), and confirmed the six screens.
 - 2026-12-29: frontend rules added to AGENTS.md and `docs/frontend.md`; R-072 (UI kit) registered as Open; the list of ADRs moved to
   `docs/decisions-summary.md`.
-- 2026-12-29: Phase 2 started by Karam: branch `phase-2-vue-frontend` created from `3da8b08`, Milestone 1 committed there.
-- 2026-12-29: Karam decided R-032 to R-037 and the open points of Phase 2 (ADR-0034 to ADR-0040).
-- 2026-12-28: tag `v1-monolith` set on `3da8b08` and pushed. Phase 1 is finished.
-- 2026-12-28: pull request 18 (Phase 1) merged into `main` as `3da8b08`, its CI check green.

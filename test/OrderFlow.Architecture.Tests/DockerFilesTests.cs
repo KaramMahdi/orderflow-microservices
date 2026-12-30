@@ -73,6 +73,11 @@ public sealed partial class DockerFilesTests
         Assert.Contains(published, port => port.StartsWith("127.0.0.1:${HANGFIRE_DASHBOARD_PORT", StringComparison.Ordinal));
     }
 
+    /// <summary>Without the folder Keycloak still works, with its own look: nobody would notice (ADR-0025).</summary>
+    [Fact]
+    public void KeycloakHasThePagesInTheLookOfTheWebsite() =>
+        Assert.Contains("\n      - ./docker/keycloak/themes:/opt/keycloak/themes:ro\n", ReadServices()["keycloak"], StringComparison.Ordinal);
+
     /// <summary>The image of ClamAV brings its own healthcheck, and the one-shot containers end.</summary>
     [Theory]
     [InlineData("sqlserver")]

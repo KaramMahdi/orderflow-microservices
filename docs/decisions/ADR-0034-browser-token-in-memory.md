@@ -31,6 +31,8 @@ Option chosen: **A, in memory only.** Karam compared the options and knows that 
 
 - Neither token is written to `localStorage`, `sessionStorage`, IndexedDB or a cookie of ours.
 - After a refresh the website asks Keycloak again. While its session lasts, no password is needed.
+- The package is `keycloak-js` 26.2.5, and the sign-in page of the website is one button that opens Keycloak: it has no form of its own (Karam,
+  2026-12-30, ADR-0025).
 
 ## Consequences
 
@@ -40,7 +42,9 @@ Option chosen: **A, in memory only.** Karam compared the options and knows that 
 - **Accepted:** a script in the page can still ask Keycloak silently for a token of its own. The defence is that no such script gets in:
   a strict Content-Security-Policy from nginx (ADR-0038), and no `v-html` with data.
 - The host does not change: it accepts Bearer tokens only, and without a cookie there is no CSRF to defend against.
-- Tests: after a sign-in both storages of the browser are empty, and after a refresh the user is still signed in.
+- Between leaving for Keycloak and coming back, `keycloak-js` keeps the state and the PKCE secret of this one sign-in in `localStorage`, and the
+  website keeps the path to come back to in `sessionStorage`. None of them is a token. Whoever gives up on the page of Keycloak leaves them there.
+- Tests: after a sign-in no token and nothing of the sign-in is left in the storages of the browser, and after a refresh the user is still signed in.
 
 ## Revisit when
 

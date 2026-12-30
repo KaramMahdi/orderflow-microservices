@@ -1,19 +1,23 @@
-import { VueQueryPlugin } from '@tanstack/vue-query'
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { createPinia } from 'pinia'
-import { createApp } from 'vue'
-import { setAccessToken } from '@/shared/api/accessToken'
+import { createApp, watch } from 'vue'
 import { connectApi } from '@/shared/api/connection'
 import { queryClientConfig } from '@/shared/api/queryRules'
 import { createOrderFlowI18n } from '@/shared/i18n'
+import { useSessionStore } from '@/shared/session/sessionStore'
 import { useUnexpectedError } from '@/shared/ui/useUnexpectedError'
 import { createOrderFlowVuetify } from '@/shared/ui/vuetify'
 import App from './App.vue'
-import { createOrderFlowRouter, SIGN_IN_ROUTE } from './router'
+import { createOrderFlowRouter, toSignIn } from './router'
+import { SIGN_IN_ROUTE } from './router/routes'
 
 /** The website with everything it needs, not yet on the page. */
 export function createOrderFlowApp() {
   const app = createApp(App)
-  const router = createOrderFlowRouter()
+  const pinia = createPinia()
+  const session = useSessionStore(pinia)
+  const queryClient = new QueryClient(queryClientConfig)
+  const router = createOrderFlowRouter(pinia)
   const i18n = createOrderFlowI18n()
   const { show } = useUnexpectedError()
 
@@ -23,10 +27,26 @@ export function createOrderFlowApp() {
     show(error)
   }
 
-  function signOut() {
-    setAccessToken(undefined)
-    return router.push({ name: SIGN_IN_ROUTE })
+  async function askToSignIn() {
+    const { name, fullPath } = router.currentRoute.value
+    if (name !== SIGN_IN_ROUTE) {
+      await router.push(toSignIn(fullPath))
+    }
   }
+
+  watch(
+    () => session.user,
+    (user, userBefore) => {
+      if (userBefore && user?.id !== userBefore.id) {
+        // The next user of this page must not see the data of this one (ADR-0043).
+        queryClient.clear()
+      }
+      if (!user && !router.currentRoute.value.meta.isPublic) {
+        return askToSignIn()
+      }
+      return undefined
+    },
+  )
 
   app.config.errorHandler = handleUnexpectedError
   // Vue does not see these: a navigation that fails, for example because the code of a screen cannot be loaded.
@@ -34,12 +54,19 @@ export function createOrderFlowApp() {
 
   connectApi({
     readLanguage: () => i18n.global.locale.value,
-    onUnauthorized: signOut,
+    readAccessToken: session.readAccessToken,
+    onUnauthorized: async () => {
+      await session.end()
+      await askToSignIn()
+    },
   })
 
+  // Starts at once and holds up no public page.
+  session.whenChecked()
+
   app
-    .use(createPinia())
-    .use(VueQueryPlugin, { queryClientConfig })
+    .use(pinia)
+    .use(VueQueryPlugin, { queryClient })
     .use(router)
     .use(i18n)
     .use(createOrderFlowVuetify(i18n))

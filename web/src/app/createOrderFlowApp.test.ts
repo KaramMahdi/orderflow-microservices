@@ -3,7 +3,6 @@ import { fireEvent, screen, within } from '@testing-library/vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import { useRtl } from 'vuetify'
-import { readAccessToken, setAccessToken } from '@/shared/api/accessToken'
 import { getProduct } from '@/shared/api/generated/api'
 import { createOrderFlowApp } from './createOrderFlowApp'
 
@@ -62,6 +61,7 @@ describe('the language', () => {
     const { router } = await openWebsite()
     router.addRoute({
       path: '/kit',
+      meta: { isPublic: true },
       component: {
         setup() {
           const { isRtl } = useRtl()
@@ -107,6 +107,7 @@ describe('the data of the server', () => {
     const { router } = await openWebsite()
     router.addRoute({
       path: '/reads',
+      meta: { isPublic: true },
       component: {
         setup() {
           const { data } = useQuery({ queryKey: ['test'], queryFn: () => 'an answer' })
@@ -136,22 +137,12 @@ describe('the API', () => {
     expect(headers.get('Accept-Language')).toBe('ar')
   })
 
-  it('signs out a user that it does not know any more', async () => {
-    setAccessToken('an-old-token')
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => answer(401))
-    const { router } = await openWebsite()
-
-    await getProduct('1').catch(() => {})
-
-    expect(readAccessToken()).toBeUndefined()
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/sign-in'))
-  })
-
   it('is not asked again for something that does not exist', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => answer(404))
     const { router } = await openWebsite()
     router.addRoute({
       path: '/reads',
+      meta: { isPublic: true },
       component: {
         setup() {
           const { isError } = useQuery({
@@ -178,6 +169,7 @@ describe('an unexpected error', () => {
     const { router } = await openWebsite()
     router.addRoute({
       path: '/fails',
+      meta: { isPublic: true },
       component: {
         setup() {
           throw error
@@ -245,6 +237,7 @@ describe('an unexpected error', () => {
     const { router } = await openWebsite()
     router.addRoute({
       path: '/not-loaded',
+      meta: { isPublic: true },
       component: () => Promise.reject(new TypeError('Failed to fetch')),
     })
 

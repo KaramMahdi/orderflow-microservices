@@ -530,6 +530,7 @@ docker compose exec sqlserver bash -c "/opt/mssql-tools18/bin/sqlcmd -C -S local
 |--------------|---------------------|
 | `required variable ... is missing a value` | An `.env` from before a pull misses a value. The command below lists every missing name |
 | `port is already allocated` | Another program uses the port. Change it in `.env`. With `HOST_HTTP_PORT` also change `API_CLIENT_REDIRECT_URI`, and with `KEYCLOAK_HTTP_PORT` also `KEYCLOAK_PUBLIC_URL` |
+| The sign-in page of Keycloak is only in English, in the look of Keycloak | The realm is older than the theme. In the console, realm `orderflow`, "Realm settings": choose the login theme `orderflow` under "Themes", and both languages under "Localization" |
 | Keycloak refuses the redirect address | Keycloak reads the realm file only on its first start. After a change of a redirect address in `.env`, change it in the console too, or start from empty volumes |
 | `A compatible .NET SDK was not found` | Install an SDK 10.0 from the [.NET download page](https://dotnet.microsoft.com/download/dotnet/10.0). It lives next to the newer ones |
 | Nothing runs after a restart of the machine | Docker Desktop must run. Then the four containers start by themselves, unless you stopped them before: `docker compose up --detach --wait` |

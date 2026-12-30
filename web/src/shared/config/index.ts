@@ -7,6 +7,18 @@ export const config = {
     /** Longer than the 30 seconds that the API waits for the virus scan. */
     uploadTimeoutMs: 60_000,
   },
+  /** The sign-in with Keycloak (ADR-0025, ADR-0034). The realm file knows this client and this one address. */
+  session: {
+    keycloakUrl: import.meta.env.VITE_KEYCLOAK_ORIGIN,
+    realm: 'orderflow',
+    clientId: 'web',
+    callbackPath: '/callback',
+    /** A token that ends sooner than this is renewed before a request. */
+    minTokenValiditySeconds: 30,
+    /** How long the start waits for Keycloak. After that the user is a visitor. */
+    checkTimeoutMs: 5_000,
+    returnPathStorageKey: 'orderflow.returnPath',
+  },
   /** How the website reads from the API (ADR-0043). */
   reading: {
     maxRetries: 2,

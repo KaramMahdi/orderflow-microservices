@@ -28,7 +28,7 @@ All Accepted, decided by Karam. Full register: [risks.md](risks.md).
 - [ADR-0022](decisions/ADR-0022-naming-and-solution-layout.md): Domain.Shared.Layer and the DealerOperations-style split; no Hangfire project.
 - [ADR-0023](decisions/ADR-0023-phase-order.md): superseded by ADR-0033.
 - [ADR-0024](decisions/ADR-0024-order-number-format.md): order number `ORD-2026-000123`: the year and a six-digit number that starts again every year.
-- [ADR-0025](decisions/ADR-0025-keycloak-identity-server.md): Keycloak is the identity server from Milestone 7; Authorization Code with PKCE, a database in the existing SQL Server, registration on the Keycloak page, plus an admin endpoint for users and roles (R-021).
+- [ADR-0025](decisions/ADR-0025-keycloak-identity-server.md): Keycloak is the identity server from Milestone 7; Authorization Code with PKCE, a database in the existing SQL Server, registration on the Keycloak page, plus an admin endpoint for users and roles (R-021); its pages have the look and the language of the website.
 - [ADR-0026](decisions/ADR-0026-categories-and-active-products.md): one category per product, unique names; an inactive product cannot be ordered.
 - [ADR-0027](decisions/ADR-0027-order-and-customer-rules.md): items only when the order is placed, no maximum; nobody cancels by hand; one customer per user.
 - [ADR-0028](decisions/ADR-0028-own-input-validators.md): input validators are our own classes, without a package.
@@ -37,7 +37,7 @@ All Accepted, decided by Karam. Full register: [risks.md](risks.md).
 - [ADR-0031](decisions/ADR-0031-test-tools-and-minimal-ci.md): xUnit v3, ArchUnitNET and a minimal CI; the one-million-Guid test on demand.
 - [ADR-0032](decisions/ADR-0032-choices-made-while-building-phase-1.md): the choices made while building Phase 1 (Q-01 to Q-24), for example the fallback policy, the restart policy and the values.
 - [ADR-0033](decisions/ADR-0033-vue-frontend-is-phase-2.md): the Vue.js frontend is Phase 2; every later phase moves back by one.
-- [ADR-0034](decisions/ADR-0034-browser-token-in-memory.md): the browser keeps the token in memory only (R-032).
+- [ADR-0034](decisions/ADR-0034-browser-token-in-memory.md): the browser keeps the token in memory only, with `keycloak-js` (R-032).
 - [ADR-0035](decisions/ADR-0035-website-and-api-on-different-origins.md): website and API on different origins, CORS from Options; the website is `http://localhost:5173` (R-033).
 - [ADR-0036](decisions/ADR-0036-generated-typescript-client.md): a TypeScript client generated from the OpenAPI document with Orval, checked in CI (R-034).
 - [ADR-0037](decisions/ADR-0037-permissions-in-the-website.md): the API enforces every permission; the website only hides (R-035).

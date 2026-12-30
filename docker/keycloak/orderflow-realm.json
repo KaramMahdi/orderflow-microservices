@@ -12,6 +12,10 @@
   "passwordPolicy": "length(8) and notUsername(undefined) and notEmail(undefined)",
   "defaultSignatureAlgorithm": "RS256",
   "accessTokenLifespan": 300,
+  "loginTheme": "orderflow",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["ar", "en"],
+  "defaultLocale": "en",
   "revokeRefreshToken": true,
   "refreshTokenMaxReuse": 0,
   "roles": {

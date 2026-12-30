@@ -1,5 +1,4 @@
 import { config } from '../config'
-import { readAccessToken } from './accessToken'
 import { ApiError } from './ApiError'
 import { readConnection } from './connection'
 import { ErrorCode, isErrorCode } from './errorCode'
@@ -9,10 +8,10 @@ import { ErrorCode, isErrorCode } from './errorCode'
  * the answer, or throws an `ApiError`. A request that its caller cancelled throws the reason of the caller instead.
  */
 export async function sendRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const { readLanguage, onUnauthorized } = readConnection()
+  const { readLanguage, readAccessToken, onUnauthorized } = readConnection()
   const headers = new Headers(options.headers)
   headers.set('Accept-Language', readLanguage())
-  const token = readAccessToken()
+  const token = await withoutNetworkErrors(options.signal, readAccessToken)
   if (token) {
     headers.set('Authorization', `Bearer ${token}`)
   }
@@ -28,7 +27,7 @@ export async function sendRequest<T>(path: string, options: RequestInit = {}): P
   if (!response.ok) {
     const error = await readError(response)
     if (error.code === ErrorCode.Unauthorized) {
-      onUnauthorized()
+      await onUnauthorized()
     }
     throw error
   }

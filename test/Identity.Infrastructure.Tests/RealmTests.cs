@@ -1,14 +1,16 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Domain.Shared.Layer.Constants;
 using Identity.Infrastructure.Tests.TestSupport;
+using OrderFlow.EntityFrameworkCore.Tests.TestSupport;
 
 namespace Identity.Infrastructure.Tests;
 
 /// <summary>What the realm file gives: the claims of a token, and the ways to sign in that stay closed (ADR-0025).</summary>
 [Collection(KeycloakGroup.Name)]
-public sealed class RealmTests(KeycloakFixture keycloak)
+public sealed partial class RealmTests(KeycloakFixture keycloak)
 {
     [Theory]
     [InlineData("web")]
@@ -58,6 +60,22 @@ public sealed class RealmTests(KeycloakFixture keycloak)
         Assert.Contains("Invalid username or password.", wrongPassword.Text, StringComparison.Ordinal);
         Assert.Equal(wrongPassword, unknownUser);
         Assert.Equal(wrongPassword, disabledUser);
+    }
+
+    /// <summary>The user stays on the page of Keycloak: the website gets no answer, and so no code that it could use.</summary>
+    [Theory]
+    [InlineData("en", "Invalid username or password.")]
+    [InlineData("ar", "اسم المستخدم أو كلمة مرور غير صالحة.")]
+    public async Task AWrongPasswordIsAnsweredInTheLanguageOfTheWebsite(string language, string message)
+    {
+        var user = await keycloak.CreateUserAsync();
+        using var page = await BrowserLogin.OpenLoginPageAsync(keycloak, "web", BrowserLogin.Challenge("verifier"), language);
+
+        using var answer = await BrowserLogin.SendPasswordAsync(keycloak, page, user with { Password = "Wrong-password-1" });
+
+        Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
+        Assert.Null(answer.Headers.Location);
+        Assert.Contains(message, BrowserLogin.ReadVisibleText(await answer.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)), StringComparison.Ordinal);
     }
 
     /// <summary>Keycloak keeps a slow hash of the password, and its Admin API never gives it out.</summary>
@@ -126,6 +144,35 @@ public sealed class RealmTests(KeycloakFixture keycloak)
         Assert.Contains("error=invalid_request", response.Headers.Location!.OriginalString, StringComparison.Ordinal);
     }
 
+    /// <summary>The user goes from the website to this page and back, so it speaks the same language (ADR-0025).</summary>
+    [Theory]
+    [InlineData(null, "en", "ltr", "Sign in to your account")]
+    [InlineData("en", "en", "ltr", "Sign in to your account")]
+    [InlineData("ar", "ar", "rtl", "تسجيل الدخول إلى حسابك")]
+    public async Task TheLoginPageHasTheLanguageOfTheWebsite(string? asked, string language, string direction, string title)
+    {
+        using var page = await BrowserLogin.OpenLoginPageAsync(keycloak, "web", BrowserLogin.Challenge("verifier"), asked);
+        var html = await page.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        Assert.Matches($"<html[^>]* lang=\"{language}\" dir=\"{direction}\"", html);
+        Assert.Contains(title, BrowserLogin.ReadVisibleText(html), StringComparison.Ordinal);
+    }
+
+    /// <summary>The colours are written twice, here and in the theme of the website: Keycloak cannot read that one.</summary>
+    [Fact]
+    public async Task TheLoginPageHasTheColoursOfTheWebsite()
+    {
+        using var page = await BrowserLogin.OpenLoginPageAsync(keycloak, "web", BrowserLogin.Challenge("verifier"));
+        var address = StylesheetPattern().Match(await page.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Groups[1].Value;
+        Assert.NotEmpty(address);
+
+        var styles = await keycloak.Http.GetStringAsync(address, TestContext.Current.CancellationToken);
+        var website = ColourPattern().Matches(string.Concat(RepositoryFiles.ReadLines("vuetify.ts"))).ToDictionary(match => match.Groups[1].Value, match => match.Groups[2].Value);
+
+        Assert.Equal(["error", "primary"], website.Keys.Order(StringComparer.Ordinal));
+        Assert.All(website, colour => Assert.Contains($"--orderflow-{colour.Key}: {colour.Value};", styles, StringComparison.OrdinalIgnoreCase));
+    }
+
     /// <summary>The realm file is public: every secret and every password in it is a placeholder.</summary>
     [Fact]
     public void TheRealmFileHasNoSecretAndNoPassword()
@@ -155,4 +202,10 @@ public sealed class RealmTests(KeycloakFixture keycloak)
 
     private static async Task<string?> ReadErrorAsync(HttpResponseMessage response) =>
         (await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken)).GetProperty("error").GetString();
+
+    [GeneratedRegex("href=\"([^\"]+/css/orderflow\\.css)\"")]
+    private static partial Regex StylesheetPattern();
+
+    [GeneratedRegex("(\\w+): '(#[0-9A-Fa-f]{6})'")]
+    private static partial Regex ColourPattern();
 }

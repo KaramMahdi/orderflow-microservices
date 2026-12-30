@@ -1,8 +1,10 @@
 /** What the HTTP layer needs from the website. It knows neither the router nor vue-i18n. */
 interface ApiConnection {
   readLanguage: () => string
+  /** Undefined for a visitor. It can take a moment, because an old token is renewed first. */
+  readAccessToken: () => Promise<string | undefined>
   /** The API does not know the user: the token is missing, wrong or too old. */
-  onUnauthorized: () => void
+  onUnauthorized: () => Promise<void>
 }
 
 let connection: ApiConnection | undefined

@@ -5,4 +5,5 @@ interface ViteTypeOptions {
 
 interface ImportMetaEnv {
   readonly VITE_API_ORIGIN: string
+  readonly VITE_KEYCLOAK_ORIGIN: string
 }

@@ -1,16 +1,48 @@
-import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import type { Pinia } from 'pinia'
+import { createRouter, createWebHistory } from 'vue-router'
+import { config } from '@/shared/config'
+import { takeReturnPath } from '@/shared/session/returnPath'
+import { useSessionStore } from '@/shared/session/sessionStore'
+import { canOpen } from './access'
+import { PRODUCTS_ROUTE, routes, SIGN_IN_ROUTE } from './routes'
 
-/** Where a user goes whom the API does not know. */
-export const SIGN_IN_ROUTE = 'sign-in'
+/** The way to the sign-in page, which leads back to the page that the user wanted. */
+export function toSignIn(returnTo: string) {
+  return { name: SIGN_IN_ROUTE, query: { returnTo } }
+}
 
-const emptyPage = { render: () => null }
+export function createOrderFlowRouter(pinia: Pinia) {
+  const session = useSessionStore(pinia)
+  const router = createRouter({
+    history: createWebHistory(),
+    routes: [
+      ...routes,
+      {
+        // Keycloak sends the user here after signing in and after signing out (ADR-0040). It shows nothing itself.
+        path: config.session.callbackPath,
+        component: { render: () => null },
+        meta: { isPublic: true },
+        beforeEnter: async () => {
+          await session.whenChecked()
+          const returnPath = takeReturnPath()
+          return session.user ? returnPath : toSignIn(returnPath)
+        },
+      },
+    ],
+  })
 
-// The screens come with the next milestones, each one loaded when it is opened. Until then the pages are empty.
-const routes: RouteRecordRaw[] = [
-  { path: '/', component: emptyPage },
-  { path: '/sign-in', name: SIGN_IN_ROUTE, component: emptyPage },
-]
+  // This guard is NOT a security control (R-035, ADR-0037). It saves the user from a page that cannot show anything. The API
+  // checks the token and the role of every request.
+  router.beforeEach(async (to) => {
+    if (to.meta.isPublic || to.matched.length === 0) {
+      return true
+    }
+    await session.whenChecked()
+    if (!session.user) {
+      return toSignIn(to.fullPath)
+    }
+    return canOpen(to.meta, session.user) || { name: PRODUCTS_ROUTE }
+  })
 
-export function createOrderFlowRouter() {
-  return createRouter({ history: createWebHistory(), routes })
+  return router
 }

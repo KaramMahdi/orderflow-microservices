@@ -118,6 +118,8 @@ services:
     restart: unless-stopped
     volumes:
       - ./docker/keycloak:/opt/keycloak/data/import:ro
+      # The pages of Keycloak look like the website. Without this folder Keycloak shows its own look, and says so only in its log.
+      - ./docker/keycloak/themes:/opt/keycloak/themes:ro
     depends_on:
       sqlserver:
         condition: service_healthy

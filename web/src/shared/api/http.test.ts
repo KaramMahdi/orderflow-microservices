@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { config } from '@/shared/config'
 import { createOrderFlowI18n } from '@/shared/i18n'
-import { setAccessToken } from './accessToken'
 import { ApiError } from './ApiError'
 import { connectApi } from './connection'
 import { ErrorCode } from './errorCode'
@@ -16,7 +15,8 @@ import {
 } from './generated/api'
 
 const fetchMock = vi.fn<typeof fetch>()
-const onUnauthorized = vi.fn()
+const onUnauthorized = vi.fn<() => Promise<void>>()
+const readAccessToken = vi.fn<() => Promise<string | undefined>>()
 let language = 'en'
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}) {
@@ -44,11 +44,10 @@ async function errorOf(request: Promise<unknown>): Promise<ApiError> {
 beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock)
   language = 'en'
-  connectApi({ readLanguage: () => language, onUnauthorized })
+  connectApi({ readLanguage: () => language, readAccessToken, onUnauthorized })
 })
 
 afterEach(() => {
-  setAccessToken(undefined)
   vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.resetAllMocks()
@@ -72,7 +71,7 @@ describe('a request', () => {
     await getProduct('1')
     expect(sentRequest().headers.has('Authorization')).toBe(false)
 
-    setAccessToken('a-token')
+    readAccessToken.mockResolvedValue('a-token')
     await getProduct('1')
     expect(sentRequest().headers.get('Authorization')).toBe('Bearer a-token')
   })
@@ -180,6 +179,13 @@ describe('no answer', () => {
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
 
     expect(await errorOf(getProduct('1'))).toMatchObject({ code: undefined, message: '' })
+  })
+
+  it('is an ApiError when an old token cannot be renewed, and nothing is sent', async () => {
+    readAccessToken.mockRejectedValue(new TypeError('Failed to fetch'))
+
+    expect((await errorOf(getProduct('1'))).code).toBeUndefined()
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('has a clear text in both languages, without the text of the browser', async () => {

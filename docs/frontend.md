@@ -10,13 +10,14 @@ The versions are pinned in `web/package.json`.
 In the folder `web`, with Node 26 or newer. The same commands, ready to copy, are in [commands.md](commands.md), "Website".
 
 1. `npm ci` installs the packages and the commit hook.
-2. Copy `.env.example` to `.env`, once. It names the address of the API.
-3. `npm run dev` starts the website on <http://localhost:5173>. The API must run too, as soon as a screen reads data.
+2. Copy `.env.example` to `.env`, once. It names the addresses of the API and of Keycloak.
+3. `npm run dev` starts the website on <http://localhost:5173>. Keycloak must run to sign in, and the API as soon as a screen
+   reads data. The port is fixed: Keycloak and the API know no other one.
 
 ## The checks
 
 The job "Website" of the CI runs these scripts, in this order, after `npm ci`. Each one ends with an error code when something is wrong. The build needs
-`VITE_API_ORIGIN`, from `web/.env` or from the environment.
+`VITE_API_ORIGIN` and `VITE_KEYCLOAK_ORIGIN`, from `web/.env` or from the environment.
 
 | Script | Checks |
 |--------|--------|
@@ -37,15 +38,16 @@ A folder belongs to a feature, not to a kind of file: the components, composable
 | Folder | Holds |
 |--------|-------|
 | `src/app` | What makes one website out of the parts: `createOrderFlowApp.ts` puts the plugins together and holds the handler of unexpected errors, `App.vue` is the frame of every page |
-| `src/app/router` | The routes. Each screen is loaded when it is opened |
-| `src/app/layout` | The parts of the frame: the header and the switch of the language |
-| `src/features/auth` | Sign-in, sign-out and the token in memory (Milestone 5) |
+| `src/app/router` | The routes with their roles, and the guard. Each screen is loaded when it is opened |
+| `src/app/layout` | The parts of the frame: the header, the menu, signing in and out, and the switch of the language |
+| `src/features/auth` | The sign-in page |
 | `src/features/products` | The products (Milestone 6) |
 | `src/features/orders` | Create an order, my orders, pay (Milestones 7 and 8) |
 | `src/features/files` | The upload of an image (Milestone 9) |
 | `src/shared/api` | The one HTTP layer, the error class and the texts of the errors |
 | `src/shared/api/generated` | The generated client. Never edited |
-| `src/shared/config` | The one config module: the address of the API, timeouts, retries, page sizes |
+| `src/shared/session` | Who is signed in: the store, the roles, the way back after the sign-in |
+| `src/shared/config` | The one config module: the addresses of the API and of Keycloak, timeouts, retries, page sizes |
 | `src/shared/i18n` | The texts in both languages, the direction, and the remembered choice of the user |
 | `src/shared/ui` | The theme of Vuetify, and components that more than one feature uses |
 | `test` | The setup of the unit tests, and the tests of the lint rules and of `ErrorCode`. Every other test is next to its file, as `*.test.ts` |
@@ -105,7 +107,7 @@ The texts of Vuetify itself come with the kit, in both languages. Do not transla
 - The client is generated from the OpenAPI document (R-034, [ADR-0036](decisions/ADR-0036-generated-typescript-client.md)). Never edit
   generated code: change the API and generate again.
 - Never call `fetch` for the API outside the one HTTP layer. That layer adds the token and the language, and handles the errors. The lint fails
-  for a `fetch` anywhere else.
+  for a `fetch` anywhere else. There is one exception, with its reason in the code: the session store asks Keycloak, not the API, whether it is there.
 - Never log the token, and never store it anywhere except where R-032 says: in memory only
   ([ADR-0034](decisions/ADR-0034-browser-token-in-memory.md)). Not in `localStorage`, `sessionStorage`, IndexedDB or a cookie, and not
   in a URL that we build.
@@ -114,6 +116,30 @@ The texts of Vuetify itself come with the kit, in both languages. Do not transla
   "Website".
 - Never fire requests in a loop, or in a watcher without a guard. A guard is, for example, a debounce, a check that the value really
   changed, or a request that is cancelled by the next one.
+
+### The session
+
+`useSessionStore` in `web/src/shared/session` knows who is signed in. `keycloak-js` holds the tokens, in memory only. They are not in the state of
+the store, so no plugin or tool of Pinia can show or save them.
+
+| When | What happens |
+|------|--------------|
+| The page opens, or is refreshed | A hidden frame asks Keycloak. A public page does not wait for it, a private one does. Without a session the user stays a visitor |
+| "Sign in" | The website first asks whether Keycloak is there, then leaves for its page, in the same language. The way back is a path of this website, kept in `sessionStorage` until the return |
+| A request | The token is renewed first when it ends in less than 30 seconds |
+| Keycloak refuses to renew, or the API answers 401 | The tokens and the cache of TanStack Query are deleted. The sign-in page says that the session has ended, and leads back afterwards |
+| Keycloak does not answer | The old token is used until its end. After that a request fails like one without an answer, and the user stays on the page |
+| "Sign out" | The session at Keycloak ends too. The tokens, the user, the cache and the way back are deleted from the page as well, because the browser can show it again after "back". The user then sees the sign-in page |
+
+Until the answer of Keycloak, `keycloak-js` keeps a random number and the secret of this one sign-in in `localStorage` (`kc-callback-…`). They are no tokens.
+
+The page of Keycloak has its own files, in `docker/keycloak/themes/orderflow`. Change a colour in `web/src/shared/ui/vuetify.ts` there too: a test of
+`Identity.Infrastructure.Tests` compares both. After a change of the theme, start the Keycloak container again and reload the page without the cache of the browser.
+
+### Add a screen
+
+Add it to `web/src/app/router/routes.ts`, with a `titleKey` when it belongs in the menu. A route needs a session, unless it says `isPublic`. `roles`
+names who can use it. The menu and the guard both read this one place. They are **not** a security control (R-035): the API decides.
 
 ### Call the API
 
@@ -131,7 +157,7 @@ Show it with `errorText(error, t)` from `@/shared/api/errorText`.
 
 | What happens | What the HTTP layer does |
 |--------------|--------------------------|
-| 401 | Forgets the token, opens the sign-in page, and throws the error |
+| 401 | Ends the session, opens the sign-in page, and throws the error |
 | 403, 404 and every other code | Throws the error |
 | 429 | Throws the error, with the seconds of `Retry-After` |
 | No answer, a broken one, or one that takes too long | Throws an `ApiError` without a code |

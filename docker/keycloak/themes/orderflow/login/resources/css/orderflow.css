@@ -1,0 +1,150 @@
+/* The look of the website. The two colours are those of web/src/shared/ui/vuetify.ts; a test compares them. */
+:root {
+  --orderflow-primary: #1867C0;
+  --orderflow-error: #B00020;
+  --orderflow-border: #757575;
+  --orderflow-bar-height: 64px;
+
+  --pf-v5-global--primary-color--100: var(--orderflow-primary);
+  --pf-v5-global--link--Color: var(--orderflow-primary);
+  --pf-v5-global--danger-color--100: var(--orderflow-error);
+  --pf-v5-global--FontFamily--text: Roboto, sans-serif;
+  --pf-v5-global--FontFamily--heading: Roboto, sans-serif;
+}
+
+.login-pf body {
+  background: #fff;
+}
+
+/* The bar with the name, as on every page of the website. */
+.pf-v5-c-login {
+  position: relative;
+  align-items: start;
+  padding: 0;
+}
+
+.pf-v5-c-login__container {
+  display: block;
+  max-width: none;
+  padding: 0;
+}
+
+#kc-header {
+  display: flex;
+  align-items: center;
+  height: var(--orderflow-bar-height);
+  margin: 0;
+  padding-inline: 20px;
+  background: var(--orderflow-primary);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 30%);
+}
+
+#kc-header-wrapper {
+  margin: 0;
+  font-size: 1.25rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* The choice of the language stands in the bar. */
+.pf-v5-c-login__main-header-utilities {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 20px;
+}
+
+.pf-v5-c-login__main-header-utilities .pf-v5-c-form-control {
+  --pf-v5-c-form-control__toggle-icon--Color: #fff;
+  border-color: transparent;
+}
+
+.pf-v5-c-login__main-header-utilities .pf-v5-c-form-control,
+.pf-v5-c-login__main-header-utilities select {
+  background: transparent;
+  color: #fff;
+}
+
+/* Room for the arrow, which stands over the end of the field. */
+.pf-v5-c-login__main-header-utilities select {
+  padding-inline-end: 2rem;
+}
+
+.pf-v5-c-login__main-header-utilities option {
+  color: #000;
+}
+
+.pf-v5-c-login__main-header-utilities .pf-v5-c-form-control:focus-within {
+  outline-color: #fff;
+}
+
+/* The page under the bar. */
+.pf-v5-c-login__main {
+  max-width: 30rem;
+  margin-inline: auto;
+  margin-block: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.pf-v5-c-login__main-header {
+  display: block;
+  border-top: 0;
+}
+
+#kc-page-title {
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+/* Fields and buttons as Vuetify draws them: one line around, and a thick one in the main colour with the focus. */
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after,
+.pf-v5-c-input-group .pf-v5-c-button::after {
+  border: 0;
+}
+
+.pf-v5-c-form-control,
+.pf-v5-c-input-group {
+  border: 1px solid var(--orderflow-border);
+  border-radius: 4px;
+}
+
+.pf-v5-c-input-group .pf-v5-c-form-control {
+  border: 0;
+}
+
+.pf-v5-c-form-control:focus-within,
+.pf-v5-c-input-group:has(input:focus) {
+  outline: 2px solid var(--orderflow-primary);
+  outline-offset: -1px;
+}
+
+.pf-v5-c-button:focus-visible,
+.pf-v5-c-login__main a:focus-visible {
+  outline: 2px solid var(--orderflow-primary);
+  outline-offset: 2px;
+}
+
+.pf-v5-c-input-group .pf-v5-c-form-control:focus-within {
+  outline: 0;
+}
+
+.pf-v5-c-form-control > input,
+.pf-v5-c-form-control > select {
+  min-height: 40px;
+  outline: 0;
+}
+
+.pf-v5-c-form-control.pf-m-error,
+.pf-v5-c-input-group:has([aria-invalid="true"]) {
+  border-color: var(--orderflow-error);
+}
+
+.pf-v5-c-button {
+  border-radius: 4px;
+}
+
+.pf-v5-c-button.pf-m-primary {
+  min-height: 40px;
+  font-weight: 500;
+}

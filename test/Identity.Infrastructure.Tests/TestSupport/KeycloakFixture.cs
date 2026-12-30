@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Domain.Shared.Layer.Constants;
+using DotNet.Testcontainers.Builders;
 using Microsoft.Extensions.Configuration;
 using OrderFlow.EntityFrameworkCore.Tests.TestSupport;
 using Testcontainers.Keycloak;
@@ -37,6 +38,7 @@ public sealed class KeycloakFixture : IAsyncLifetime
             .WithEnvironment("MOBILE_CLIENT_REDIRECT_URI", RedirectUris["mobile"])
             .WithEnvironment("API_CLIENT_REDIRECT_URI", RedirectUris["api"])
             .WithRealm(Path.Combine(AppContext.BaseDirectory, nameof(RepositoryFiles), RealmFile))
+            .WithResourceMapping(DirectoryPath.Of(Path.Combine(AppContext.BaseDirectory, nameof(RepositoryFiles), "themes")), DirectoryPath.Of("/opt/keycloak/themes"))
             .Build();
     }
 

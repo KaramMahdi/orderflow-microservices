@@ -37,14 +37,15 @@ internal static partial class BrowserLogin
         return await tokens.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
     }
 
-    /// <summary>Opens the login page. Without a challenge the request has no PKCE.</summary>
-    public static Task<HttpResponseMessage> OpenLoginPageAsync(KeycloakFixture keycloak, string clientId, string? challenge)
+    /// <summary>Opens the login page. Without a challenge the request has no PKCE. The website sends its language along.</summary>
+    public static Task<HttpResponseMessage> OpenLoginPageAsync(KeycloakFixture keycloak, string clientId, string? challenge, string? language = null)
     {
         var redirectUri = KeycloakFixture.RedirectUris.GetValueOrDefault(clientId, KeycloakFixture.RedirectUris["web"]);
         var pkce = challenge is null ? string.Empty : $"&code_challenge={challenge}&code_challenge_method=S256";
+        var locale = language is null ? string.Empty : $"&ui_locales={language}";
 
         return keycloak.Http.GetAsync(
-            $"{Realm}/auth?client_id={clientId}&response_type=code&scope=openid&redirect_uri={Uri.EscapeDataString(redirectUri)}{pkce}",
+            $"{Realm}/auth?client_id={clientId}&response_type=code&scope=openid&redirect_uri={Uri.EscapeDataString(redirectUri)}{pkce}{locale}",
             TestContext.Current.CancellationToken);
     }
 

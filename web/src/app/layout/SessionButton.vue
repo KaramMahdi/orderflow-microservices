@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
+import { VBtn } from 'vuetify/components/VBtn'
+import { useSessionStore } from '@/shared/session/sessionStore'
+import { toSignIn } from '../router'
+import { SIGN_IN_ROUTE } from '../router/routes'
+
+const { t } = useI18n()
+const route = useRoute()
+const session = useSessionStore()
+</script>
+
+<template>
+  <template v-if="session.user">
+    <bdi class="mx-2">{{ session.user.name }}</bdi>
+    <VBtn @click="session.signOut">{{ t('session.signOut') }}</VBtn>
+  </template>
+  <VBtn
+    v-else-if="route.name !== SIGN_IN_ROUTE"
+    :loading="session.isChecking"
+    :to="toSignIn(route.fullPath)"
+  >
+    {{ t('session.signIn') }}
+  </VBtn>
+</template>
