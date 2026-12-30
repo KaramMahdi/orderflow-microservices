@@ -1,0 +1,16 @@
+{
+  "app": {
+    "name": "OrderFlow"
+  },
+  "language": {
+    "en": "English",
+    "ar": "العربية"
+  },
+  "actions": {
+    "close": "إغلاق"
+  },
+  "errors": {
+    "unexpected": "حدث خطأ غير متوقع. حاول مرة أخرى لاحقًا.",
+    "correlationId": "رقم الخطأ:"
+  }
+}

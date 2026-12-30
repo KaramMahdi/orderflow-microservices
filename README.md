@@ -68,7 +68,7 @@ The API answers a browser like this. Every point has a test.
 | OpenAPI document | It has the scheme `Bearer`, a lock on every operation that needs a token, and the `ErrorDto` of every error. It names no server, so the website sets the address of the API itself |
 | Download | `GET /api/files/{id}/content` (`downloadFile`) is described as binary. It sends the real content type and the original name in `Content-Disposition`, with a token or, for the files of a product, without one |
 
-Not there yet: the operation that changes a customer, which screen 6 needs ([ADR-0040](docs/decisions/ADR-0040-scope-of-the-website.md)). The document does not
+Not there yet: the operation that changes a customer. It comes together with screen 6 ([ADR-0040](docs/decisions/ADR-0040-scope-of-the-website.md)). The document does not
 describe the headers of an answer.
 
 ## What Phase 1 built

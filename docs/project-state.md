@@ -11,10 +11,10 @@ Last updated: 2026-12-30
 | | |
 |---|---|
 | Phase | 2, Vue.js frontend. Started by Karam on 2026-12-29. Phase 1 is merged into `main` and tagged `v1-monolith` |
-| Last finished milestone | Phase 2, Milestone 1: the ADRs and the scope |
-| Current milestone | Phase 2, Milestone 2: the backend preparation. Parts A and B are done, one endpoint is missing |
-| In progress | Nothing. CORS, the true `Retry-After` and the stable OpenAPI document are committed on the working branch |
-| Next step | The endpoint that changes a customer (ADR-0040): no prompt of Milestone 2 had it. Then Milestone 3. Before the first pull request: push the branch and add it to the ruleset "Require CI" on GitHub |
+| Last finished milestone | Phase 2, Milestone 3: the scaffold of the website |
+| Current milestone | None. Milestone 4 has not started |
+| In progress | Nothing |
+| Next step | Milestone 4, the generated client and the HTTP layer, when Karam says so. Before the first pull request: push the branch and add it to the ruleset "Require CI" on GitHub |
 
 ## Branches
 
@@ -31,9 +31,9 @@ from the previous milestone branch, or the next pull request conflicts.
 ## Phase 2 milestones
 
 - [x] 1. The ADRs for R-032 to R-037 and R-072, and the scope (six screens) in the README
-- [ ] 2. Backend preparation, with tests: CORS from Options with the exposed headers, a stable OpenAPI document (`operationId`, the download, the
-  missing errors), the true `Retry-After`, and the endpoint that changes a customer (ADR-0035, ADR-0036, ADR-0040). Only this endpoint is missing
-- [ ] 3. Scaffold: Vue 3, TypeScript, Vite, Vue Router, Pinia, ESLint, Prettier, Vitest, Vuetify 4, and vue-i18n with the direction (ADR-0042); versions pinned
+- [x] 2. Backend preparation, with tests: CORS from Options with the exposed headers, a stable OpenAPI document (`operationId`, the download, the
+  missing errors), and the true `Retry-After` (ADR-0035, ADR-0036, ADR-0040)
+- [x] 3. Scaffold: Vue 3, TypeScript, Vite, Vue Router, Pinia, ESLint, Prettier, Vitest, Vuetify 4, and vue-i18n with the direction (ADR-0042); versions pinned
 - [ ] 4. The generated API client, the `ErrorCode` enum and one HTTP layer, with the check in CI
 - [ ] 5. Screen 1, sign-in: token, route guards, sign-out, expiry, a menu for each role
 - [ ] 6. Screen 2, products
@@ -46,6 +46,7 @@ from the previous milestone branch, or the next pull request conflicts.
 - [ ] 13. README of the phase, pull request, tag `v2-frontend`
 
 The plan has no milestone for screen 6, "My details", because ADR-0040 added it later. Its place is a question for Karam.
+The endpoint that changes a customer is built with this screen (Karam, 2026-12-30), and the client is then generated again.
 The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 17 milestones of Phase 1 are done (pull requests 1 to 18).
 
 ## Decided for the next milestones
@@ -54,7 +55,11 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
   generated client (ADR-0036), permissions that only hide (ADR-0037), nginx without a proxy (ADR-0038), a plain single-page app (ADR-0039),
   and six screens, with a new endpoint that changes a customer and a true `Retry-After` (ADR-0040). Different from the plan: no `/api` proxy, a
   sixth screen, and messages from the API instead of from the error code.
-- **The UI kit is Vuetify 4** (Karam, 2026-12-29, ADR-0042, supersedes ADR-0041), with right-to-left from day one.
+- **The scaffold** (Karam, 2026-12-30): no proxy in Vite, although the prompt asked for one (ADR-0035 stands); two packages more than the
+  prompt, `@vitejs/plugin-vue` and `jsdom`; a commit hook with husky and lint-staged; one section for `web/` in the root `.editorconfig`; TanStack Query for the
+  data of the server (ADR-0043); a budget of 250 kB after gzip for the first load, without the screens that are loaded later.
+- **The UI kit is Vuetify 4** (Karam, 2026-12-29, ADR-0042, supersedes ADR-0041), with right-to-left from day one. A first visit is in
+  English, and the choice is remembered in the browser (Karam, 2026-12-30).
 - **Errors in the website** (Karam, 2026-12-29): ADR-0040 stands, although the prompt of the frontend rules said "from the ErrorCode, not from text".
   The website shows the message of the API, and its own text by `ErrorCode` only without a message.
 - From here on, a milestone number belongs to Phase 1.
@@ -122,8 +127,7 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 
 | Question | Needed by |
 |----------|-----------|
-| When is the endpoint that changes a customer built (ADR-0040 has it in Milestone 2): now, or with the screen "My details"? | Milestone 4, because the client is generated from the document |
-| Which language does a first visit show, Arabic or English, and is the choice remembered (ADR-0042)? | Milestone 3 |
+| When does TanStack Query try a failed read again, and how long is an answer fresh (ADR-0043)? Its defaults try three more times, also after a 404 | Milestone 4 |
 | What stays in Milestone 10, now that both languages and the direction come with Milestone 3 and with every screen (ADR-0042)? | Milestone 10 |
 | How does the theme of Vuetify get through a strict Content-Security-Policy (a nonce, or another way; ADR-0042)? | Milestone 11 |
 | Where does screen 6, "My details", go: with Milestone 7 (before the first order) or in a milestone of its own? | Milestone 7 |
@@ -135,6 +139,10 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 
 ## Known gaps in the code
 
+- The colours of Vuetify are a `<style>` element that the page writes, which a strict Content-Security-Policy blocks (Milestone 11).
+- No tool measures the accessibility of the website yet: the contrast and the keyboard were not checked beyond what Vuetify brings.
+- CI does not check `web/` yet. The plan brings it with the generated client (Milestone 4).
+- `npm audit` finds five moderate problems, all below `@vue/test-utils`, which only the tests use. The offered fix is an older version of it.
 - `AdjustOnHandAsync` still reads the stock and then writes `OnHand`. A reservation at the same moment is caught only by the
   CHECK constraint, and a payment that completes at the same moment loses its change of `OnHand`.
 - The job of the abandoned payments sends a refund that the provider refuses again and again, with an Error in the log each time.
@@ -207,6 +215,10 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 
 ## Last verified
 
+2026-12-30, Phase 2, Milestone 3: lint, type check, 46 unit tests, the build and its size (172.9 kB of 250 kB) passed for `web/`, and the 223 architecture
+tests. In a browser the dev server showed the empty layout in English (left to right) and in Arabic (right to left), and the choice held after a reload. In a
+separate clone `npm ci` worked with npm 8.5.0, and the commit hook let a good commit pass and stopped a bad one. Not checked: a call from the website to the
+API, Linux, and the rest of the .NET tests.
 2026-12-30, Phase 2, Milestone 2: Release build with 0 warnings; 1351 tests passed and 1 was skipped, the Guid test, in 5m 15s. Six faults put into a copy
 of the code on purpose (an action without an operation id, the CORS after the rate limits, an origin and two header names as text, an origin in the shared
 settings) were each caught. In a separate Compose project, from empty volumes, since removed: `docker compose up --build` ended with 0, and
@@ -322,6 +334,10 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 ## Working notes
 
+- The dev server and the build of the website need `web/.env`, a copy of `web/.env.example`. Karam's machine has it since 2026-12-30.
+- TypeScript is 6.0.3, not 7: `typescript-eslint` 8.79.0 accepts nothing from 6.1 on.
+- `npm` on Karam's machine is 8.5.0, an old global one that hides the 11.20.0 of Node 26. Both work. The lock file was written with 11.20.0, so change it with that one:
+  `node "C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js" install`.
 - An existing `.env` needs `WEB_ORIGIN=http://localhost:5173` (Phase 2, Milestone 2), or Compose stops with a message. Karam's local
   `.env` does not have it yet.
 - An existing `.env` needs eight new lines (Milestone 15), or Compose stops with a message: `CONTAINER_LOG_MAX_SIZE`,
@@ -364,6 +380,11 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
+- 2026-12-30: Phase 2, Milestone 3 finished and committed: the scaffold of the website, its lint rule for texts and its size budget.
+- 2026-12-30: Karam chose TanStack Query for the data of the server (ADR-0043). Added to the scaffold.
+- 2026-12-30: Phase 2, Milestone 3, part A built: the scaffold of the website in `web/`.
+- 2026-12-30: Karam decided that a first visit is in English and that the choice of the language is remembered (ADR-0042).
+- 2026-12-30: Karam decided that the endpoint that changes a customer comes with the screen "My details" (ADR-0040). Milestone 2 is finished.
 - 2026-12-30: Phase 2, Milestone 2, parts A and B committed: CORS from Options, the true `Retry-After`, the stable OpenAPI document.
 - 2026-12-29: Karam changed the UI kit to Vuetify 4 (ADR-0042, supersedes ADR-0041).
 - 2026-12-29: Karam decided R-072, Vuetify 3 (ADR-0041), and confirmed the six screens.
@@ -375,8 +396,3 @@ Newest first, one line per event. Keep the last 15; older history is in Git.
 - 2026-12-28: pull request 18 (Phase 1) merged into `main` as `3da8b08`, its CI check green.
 - 2026-12-28: pull request 18 (Phase 1) opened from `phase-1-modular-monolith` to `main`.
 - 2026-12-28: pull request 17 (Milestone 17) merged into `phase-1-modular-monolith`, its CI check green.
-- 2026-12-28: Milestone 17 branch pushed and pull request 17 opened to `phase-1-modular-monolith`.
-- 2026-12-28: Milestone 17 part B: the README proven from a clean clone, a build cache for the packages, the text of the pull request.
-- 2026-12-28: Karam decided that the Vue.js frontend is Phase 2 (ADR-0033, supersedes ADR-0023).
-- 2026-12-28: ruleset "Require CI" created on GitHub: "Build and test" is required on `main` and `phase-1-modular-monolith` (Q-23).
-- 2026-12-28: SDK 10.0.405 installed on the machine of Karam, and `global.json` pinned to 10.0 (Q-21).

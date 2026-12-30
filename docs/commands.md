@@ -37,6 +37,57 @@ more than two minutes and loads the disk:
 dotnet run --project test/OrderFlow.EntityFrameworkCore.Tests --configuration Release -- -explicit only -class "*GuidKeyTests" -showLiveOutput
 ```
 
+## Website
+
+Run these in the folder `web`, with Node 26 or newer. The first time, or after a change of `package-lock.json`, install the packages. This
+also installs the commit hook, which checks the changed files of `web/`:
+
+```powershell
+npm ci
+```
+
+The addresses that the website calls. Do it once:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+The dev server, on <http://localhost:5173>. The port is fixed, because the API and Keycloak allow no other one:
+
+```powershell
+npm run dev
+```
+
+The checks:
+
+```powershell
+npm run lint
+```
+
+```powershell
+npm run type-check
+```
+
+```powershell
+npm test
+```
+
+```powershell
+npm run build
+```
+
+The size of that build, against its budget:
+
+```powershell
+npm run size
+```
+
+Put the files into the layout of Prettier:
+
+```powershell
+npx prettier --write .
+```
+
 ## Run with Docker Compose
 
 Start, and wait until every container is healthy:

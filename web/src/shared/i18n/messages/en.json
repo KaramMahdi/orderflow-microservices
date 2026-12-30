@@ -1,0 +1,16 @@
+{
+  "app": {
+    "name": "OrderFlow"
+  },
+  "language": {
+    "en": "English",
+    "ar": "العربية"
+  },
+  "actions": {
+    "close": "Close"
+  },
+  "errors": {
+    "unexpected": "Something went wrong. Please try again later.",
+    "correlationId": "Error number:"
+  }
+}

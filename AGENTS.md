@@ -126,7 +126,7 @@ The website lives in `web/`. This is the short form: read [docs/frontend.md](doc
 - **TypeScript strict:** no `any` and no `!` without a comment that says why. Official Vue style guide, and `eslint-plugin-vue` with its recommended strict set.
 - **Components:** `<script setup lang="ts">`, typed props and emits, one responsibility, smart ones separate from presentational ones, under about 200 lines.
 - **Logic** that is used twice or is not about drawing: a composable (`useXxx`) with a unit test. Templates have simple conditions only.
-- **State:** local in the component. Pinia only for what screens share (session, language). Server data has one source of truth.
+- **State:** local in the component. Pinia only for what screens share (session, language). Server data has one source of truth: TanStack Query (ADR-0043).
 - **Safe page:** no `v-html`, no HTML from server text (exceptions: written approval of Karam). No inline scripts or styles, for a strict Content-Security-Policy.
 - **Requests:** routes lazy-loaded per screen. Cancel requests when a screen is left. None in a loop, or in a watcher without a guard.
 - **Done includes accessibility** (labels, keyboard, visible focus, roles, contrast, nothing only in colour) **and performance** (bundle size, images sized and lazy-loaded, paged lists).

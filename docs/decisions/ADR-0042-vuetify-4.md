@@ -27,6 +27,7 @@ Option chosen: **B, Vuetify 4,** the only UI kit of the website. The rest of ADR
 - Two languages: Arabic and English.
 - The direction follows the language: Arabic is right to left, English is left to right. There is no separate switch for the direction.
 - All screens are tested in both languages.
+- **A first visit shows English, and the choice of the user is remembered** (Karam, 2026-12-30).
 
 ## Consequences
 
@@ -39,6 +40,9 @@ Checked on 2026-12-29 in the documentation, the npm registry and the source of V
 - Arabic comes with Vuetify and is marked there as right to left, so its components turn with the language. Vuetify has an adapter for
   vue-i18n, so the texts of the kit and ours come from one place.
 - The attributes `lang` and `dir` of the page itself also follow the language. Our own CSS uses logical properties only.
+- The language of the browser is not asked: a first visit is in English for everybody. English is also the default of the API (ADR-0021).
+- The choice is kept in the browser, so it holds for that browser only, not for the user on another machine. It is the only thing the website
+  keeps there: the token never is (ADR-0034). A stored value that is not a known language counts as no choice.
 - All styles of Vuetify 4 are in cascade layers, so CSS of ours outside a layer always wins over the kit. One careless rule changes every
   component: one more reason to write no CSS for what the kit does.
 - **The strict Content-Security-Policy needs care (ADR-0034, ADR-0038),** as with version 3. Vuetify writes the colours of its theme into a
@@ -48,7 +52,8 @@ Checked on 2026-12-29 in the documentation, the npm registry and the source of V
 - vue-i18n and the direction are part of the scaffold (Milestone 3), and every screen is built and tested in both languages in its own
   milestone. The plan has all of this in Milestone 10, after the screens.
 - This decision approves `vuetify`. Other packages around it, such as the plugin for Vite or an icon font, still need approval.
-- Tests: each screen in Arabic and in English, with the direction of the page checked; changing the language changes the direction.
+- Tests: each screen in Arabic and in English, with the direction of the page checked; changing the language changes the direction; a first visit is in English,
+  and a reload keeps the choice.
 
 ## Revisit when
 

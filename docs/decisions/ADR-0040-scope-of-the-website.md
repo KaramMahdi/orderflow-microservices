@@ -38,7 +38,9 @@ They are in the table of [phase-2-preparation.md](../phase-2-preparation.md), ne
 
 ## Consequences
 
-- The backend preparation (Milestone 2) has two more parts than the plan: the endpoint that changes a customer, and `Retry-After`.
+- The backend preparation (Milestone 2) has one more part than the plan: `Retry-After`.
+- **The endpoint that changes a customer is built together with the screen "My details"** (Karam, 2026-12-30). This ADR first put it in
+  Milestone 2. The client is generated before that (Milestone 4), so it is generated again with the new operation.
 - **The email of a customer is not verified,** when it is registered or when it is changed, and it is not the email of the account in Keycloak.
   Phase 4 sends notifications to it: that must be decided again there.
 - The delivery address is part of each order, so a change of the details does not touch orders that exist.

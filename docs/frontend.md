@@ -3,7 +3,56 @@
 The rules for the website of Phase 2, in full. [AGENTS.md](../AGENTS.md) holds the short form, "Frontend rules". Written by Karam
 (2026-12-29). They apply to everything in `web/`, next to the golden rules and the session rules of AGENTS.md.
 
-Nothing is built yet: the folder `web/` comes with Milestone 3. Its commands are added to [commands.md](commands.md) then.
+The versions are pinned in `web/package.json`.
+
+## How to run
+
+In the folder `web`, with Node 26 or newer. The same commands, ready to copy, are in [commands.md](commands.md), "Website".
+
+1. `npm ci` installs the packages and the commit hook.
+2. Copy `.env.example` to `.env`, once. It names the address of the API.
+3. `npm run dev` starts the website on <http://localhost:5173>. The API must run too, as soon as a screen reads data.
+
+## The checks
+
+CI runs these scripts from Milestone 4 on, in this order, after `npm ci`. Each one ends with an error code when something is wrong. The build needs
+`VITE_API_ORIGIN`, from `web/.env` or from the environment.
+
+| Script | Checks |
+|--------|--------|
+| `npm run lint` | ESLint without a single warning, then the layout with Prettier. It changes no file |
+| `npm run type-check` | The types, in the templates too |
+| `npm test` | The unit tests |
+| `npm run build` | The types again, and the build for production |
+| `npm run size` | The size of the build, so run it after the build. The first load, JavaScript and CSS after gzip, must stay below 250 kB (Karam, 2026-12-30). The budget is in `web/scripts/check-bundle-size.js` |
+
+The commit hook runs ESLint and Prettier on the staged files of `web/`. The first check of CI is the same for all files, so a commit without the hook is
+found there.
+
+## The folders of `web/`
+
+A folder belongs to a feature, not to a kind of file: the components, composables and tests of a screen are together.
+
+| Folder | Holds |
+|--------|-------|
+| `src/app` | What makes one website out of the parts: `createOrderFlowApp.ts` puts the plugins together and holds the handler of unexpected errors, `App.vue` is the frame of every page |
+| `src/app/router` | The routes. Each screen is loaded when it is opened |
+| `src/app/layout` | The parts of the frame: the header and the switch of the language |
+| `src/features/auth` | Sign-in, sign-out and the token in memory (Milestone 5) |
+| `src/features/products` | The products (Milestone 6) |
+| `src/features/orders` | Create an order, my orders, pay (Milestones 7 and 8) |
+| `src/features/files` | The upload of an image (Milestone 9) |
+| `src/shared/http` | The one HTTP layer around the generated client (Milestone 4) |
+| `src/shared/config` | The one config module: the base path of the API, timeouts, page sizes |
+| `src/shared/i18n` | The texts in both languages, the direction, and the remembered choice of the user |
+| `src/shared/ui` | The theme of Vuetify, and components that more than one feature uses |
+| `test` | The setup of the unit tests, and the test of the lint rule. Every other test is next to its file, as `*.test.ts` |
+| `scripts` | The check of the size of the build |
+
+- A feature may use `src/shared`, never another feature. `src/shared` knows no feature. Only `src/app` knows them all.
+- `@/` stands for `src/`.
+- An empty folder has a `.gitkeep`. Delete that file with the first real one.
+- An error that has a text in `correlationId` shows it in the message for unexpected errors. The error class of the HTTP layer needs that name.
 
 ## What the website is, and what it is not
 
@@ -22,14 +71,31 @@ Nothing is built yet: the folder `web/` comes with Milestone 3. Its commands are
   stock" and "already paid" are both 409.
 - The website has its own text, a vue-i18n key chosen by the `ErrorCode`, only when an answer has no message. When no answer comes at
   all, there is no code either: that case has a key of its own.
+- The lint fails for a text that is written into a template: plain text, a text attribute such as `label` or `aria-label`, and a string in an
+  expression. `web/test/lintRules.test.ts` proves it. It does not see a text in the `<script>` part, or in a prop that is not in the list
+  `TEXT_ATTRIBUTES` of `web/eslint.config.js`: add such a prop there.
 - Code never compares or searches the text of a message. What the website does after an error depends on the `ErrorCode` only.
+
+### Add a translation key
+
+1. Add the key to `web/src/shared/i18n/messages/en.json` and, with the same name, to `ar.json`. A test fails when one of them misses it, or
+   when a text is empty.
+2. Group it by where it is used: `app`, `actions` for buttons that many screens have, `errors`, or the name of the feature, for example
+   `products.search`. Write the names in camelCase.
+3. Show it with `const { t } = useI18n()` and `t('products.search')`. A value goes in by name: `"found": "{count} products"` with
+   `t('products.found', { count })`.
+4. Look at the screen in both languages. Put a number, an id or a code inside Arabic text into `<bdi>`, or its parts can change their order.
+
+The texts of Vuetify itself come with the kit, in both languages. Do not translate them again.
 
 ## Values and configuration
 
 - No hard-coded values. API paths, timeouts, page sizes and limits live in one config module.
 - The paths of the single operations are part of the generated client. Nobody writes them a second time.
 - The public addresses of the API and of Keycloak come from `.env`
-  ([ADR-0038](decisions/ADR-0038-website-in-an-nginx-container.md)).
+  ([ADR-0038](decisions/ADR-0038-website-in-an-nginx-container.md)). For the Vite dev server that is `web/.env`, a copy of
+  `web/.env.example`. The build and the dev server stop with a message when an address is missing.
+- The browser calls the API directly, on another origin. Vite has no proxy ([ADR-0035](decisions/ADR-0035-website-and-api-on-different-origins.md)).
 - Never put a secret in the frontend. Everything in the bundle is public.
 
 ## The API client and the token
@@ -50,6 +116,7 @@ Nothing is built yet: the folder `web/` comes with Milestone 3. Its commands are
 - Read the documentation of version 4, <https://vuetifyjs.com/>. Examples for version 3 can be wrong.
 - The direction follows the language: Arabic is right to left, English is left to right. This holds from the first component on, and every
   screen is tested in both languages.
+- A first visit is in English. The choice of the user is remembered in the browser: the language only, never the token.
 - Do not write custom CSS for what the kit already does.
 - Use logical CSS properties, so that right-to-left works: `margin-inline-start`, not `margin-left`; `text-align: start`, not `left`.
 
@@ -64,8 +131,9 @@ Nothing is built yet: the folder `web/` comes with Milestone 3. Its commands are
 
 - TypeScript in strict mode.
 - No `any`, unless a comment says why. No non-null assertion (`!`) without a comment.
-- Follow the official Vue style guide in its current version, and `eslint-plugin-vue` with its recommended strict set. The exact name of the
-  set is checked in the documentation when ESLint is set up (Milestone 3).
+- Follow the official Vue style guide in its current version, and `eslint-plugin-vue` with its recommended strict set, which is
+  `flat/recommended-error`. Prettier does the layout, so the layout rules of the plugin are off.
+- TypeScript stays at 6.0 until `typescript-eslint` accepts 7 (version 8.79.0 needs a version below 6.1).
 - Prefer deleting code to adding code. No premature abstraction, no unused code, no commented-out code.
 
 ## Components, composables and state
@@ -77,7 +145,8 @@ Nothing is built yet: the folder `web/` comes with Milestone 3. Its commands are
 - Logic that is used twice, or that is not about drawing, goes into a composable (`useXxx`) with a unit test.
 - No logic in templates beyond simple conditions.
 - Local state stays in the component. Pinia is only for state that screens share: the session and the language.
-- Data of the server is not copied into a Pinia store without a reason. There is one source of truth.
+- Data of the server is not copied into a Pinia store without a reason. There is one source of truth: the cache of TanStack Query
+  ([ADR-0043](decisions/ADR-0043-tanstack-query.md)). Its query functions call the HTTP layer and pass on the signal that cancels a request.
 - Routes are lazy-loaded, one part of the bundle per screen.
 
 ## Security in the page
@@ -104,8 +173,8 @@ Performance:
 ## Tests
 
 - Tests are written together with the code.
-- Test the behaviour, not the implementation: Vue Test Utils, with queries in the style of Testing Library (by role and by text), never by
-  CSS class or by internal state. A package of Testing Library itself needs approval, like every package.
+- Test the behaviour, not the implementation: Testing Library for Vue and Vue Test Utils, with queries by role and by text, never by CSS
+  class or by internal state.
 
 ## How a prompt ends
 
