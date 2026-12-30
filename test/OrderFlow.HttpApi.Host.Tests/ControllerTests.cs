@@ -25,6 +25,7 @@ public sealed class ControllerTests
         "ProductsController.GetAsync",
         "ProductsController.GetCategoriesAsync",
         "ProductsController.GetCategoryAsync",
+        "ProductsController.GetCurrenciesAsync",
         "ProductsController.GetListAsync",
         "ProductsController.SearchAsync",
     ];

@@ -8,6 +8,16 @@ public interface ICategoryRepository : IRepository<Category>;
 /// <summary>The repository of <see cref="Product"/>. Implemented in EntityFrameworkCore.</summary>
 public interface IProductRepository : IRepository<Product>;
 
+/// <summary>The repository of <see cref="ExchangeRate"/>. Implemented in EntityFrameworkCore.</summary>
+public interface IExchangeRateRepository : IRepository<ExchangeRate>
+{
+    /// <summary>Loads the rates of a base currency for writing.</summary>
+    /// <remarks>Index: <see cref="Shared.Persistence.IndexNames.ExchangeRates.UniqueBaseCurrency"/>.</remarks>
+    /// <param name="baseCurrency">The base currency.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    Task<List<ExchangeRate>> ListByBaseAsync(string baseCurrency, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// The repository of <see cref="StockItem"/>. Implemented in EntityFrameworkCore. The reservations change the counters
 /// with conditional statements, never through a loaded stock item (ADR-0001): <see cref="StockManager"/> calls them inside

@@ -6,7 +6,7 @@ All Accepted, decided by Karam. Full register: [risks.md](risks.md).
 
 - [ADR-0001](decisions/ADR-0001-stock-reservation.md): stock reserved as StockMovements, atomic by a Reserved counter; job every 5 min releases reservations older than 15 min (R-001, R-001b).
 - [ADR-0002](decisions/ADR-0002-duplicate-orders-rate-limiting.md): duplicate orders limited by rate limiting, one create-order per user per minute (R-002).
-- [ADR-0003](decisions/ADR-0003-money-and-currencies.md): decimal Money, several currencies, one currency per order, one price per currency (R-003, R-063).
+- [ADR-0003](decisions/ADR-0003-money-and-currencies.md): decimal Money, several currencies, one currency per order, one price per currency (R-003, R-063); the currencies come from Options, and any other one is refused. Its "no conversion" is superseded by ADR-0044.
 - [ADR-0004](decisions/ADR-0004-server-local-time.md): server local time, same TZ in every container (R-004).
 - [ADR-0005](decisions/ADR-0005-no-deletion-soft-delete-only.md): nothing deleted, soft delete only, no ExecuteDelete (R-005, R-050, R-031 exception).
 - [ADR-0006](decisions/ADR-0006-paging.md): paging default 10, maximum 1000, from Options (R-006).
@@ -43,9 +43,10 @@ All Accepted, decided by Karam. Full register: [risks.md](risks.md).
 - [ADR-0037](decisions/ADR-0037-permissions-in-the-website.md): the API enforces every permission; the website only hides (R-035).
 - [ADR-0038](decisions/ADR-0038-website-in-an-nginx-container.md): an nginx container serves the website, files only, no proxy to the API (R-036).
 - [ADR-0039](decisions/ADR-0039-plain-single-page-app.md): a plain Vue single-page app, no server-side rendering (R-037).
-- [ADR-0040](decisions/ADR-0040-scope-of-the-website.md): six screens (My details is new); customers change their details; `Retry-After` is the time really left.
+- [ADR-0040](decisions/ADR-0040-scope-of-the-website.md): six screens (My details is new); customers change their details; `Retry-After` is the time really left; everybody sees the available stock and the image.
 - [ADR-0041](decisions/ADR-0041-vuetify-and-right-to-left.md): superseded by ADR-0042.
 - [ADR-0042](decisions/ADR-0042-vuetify-4.md): Vuetify 4 is the only UI kit; Arabic and English, right-to-left from day one, all screens tested in both; a first visit is in English, and the choice is remembered (R-072).
 - [ADR-0043](decisions/ADR-0043-tanstack-query.md): TanStack Query holds the data of the server in the website; nothing of it is copied into Pinia.
+- [ADR-0044](decisions/ADR-0044-converted-prices.md): a missing price is converted with the rate of Frankfurter, which a job stores; it can be ordered, the order keeps the rate, and a rate is used for one day (R-063).
 
 Open points are at the end of [risks.md](risks.md).

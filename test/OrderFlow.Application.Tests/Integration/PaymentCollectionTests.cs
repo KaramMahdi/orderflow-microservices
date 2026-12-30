@@ -260,7 +260,7 @@ public sealed class PaymentCollectionTests(SqlServerFixture sqlServer) : IAsyncD
         Assert.Empty(stranger.PaymentGateway.Charges);
     }
 
-    /// <summary>An order of two units, 2.50 JOD each, of a product with five.</summary>
+    /// <summary>An order of two units, 2.50 EUR each, of a product with five.</summary>
     private async Task<(Guid ProductId, Guid OrderId)> PlaceOrderAsync(int minutesAgo = 0)
     {
         await _host.RegisterCustomerAsync();

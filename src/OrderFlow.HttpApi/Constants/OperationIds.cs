@@ -20,6 +20,7 @@ internal static class OperationIds
     public const string GetCategories = "getCategories";
     public const string GetCategory = "getCategory";
     public const string CreateCategory = "createCategory";
+    public const string GetCurrencies = "getCurrencies";
     public const string CreateStock = "createStock";
     public const string GetStock = "getStock";
     public const string AdjustStock = "adjustStock";

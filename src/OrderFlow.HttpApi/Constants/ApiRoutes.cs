@@ -48,6 +48,9 @@ public static class ApiRoutes
         /// <summary>One category.</summary>
         public const string Category = Categories + "/" + ById;
 
+        /// <summary>The currencies that a user can choose for the prices.</summary>
+        public const string Currencies = "currencies";
+
         /// <summary>The first stock record of a product.</summary>
         public const string Stock = "stock";
 

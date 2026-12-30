@@ -24,6 +24,9 @@ public static class CatalogMessageKeys
     /// <summary>The category does not exist. Arguments: the category id.</summary>
     public static readonly MessageKey CategoryNotFound = new(Modules.Catalog, nameof(CategoryNotFound));
 
+    /// <summary>An exchange rate is not above zero, or impossibly large. Arguments: the rate.</summary>
+    public static readonly MessageKey ExchangeRateNotValid = new(Modules.Catalog, nameof(ExchangeRateNotValid));
+
     /// <summary>A stock quantity is negative. Arguments: the quantity.</summary>
     public static readonly MessageKey QuantityNegative = new(Modules.Catalog, nameof(QuantityNegative));
 

@@ -1,3 +1,4 @@
+using Catalog.Infrastructure;
 using Hangfire.Server;
 using Identity.Infrastructure;
 using OrderFlow.Application;
@@ -33,6 +34,7 @@ builder.Services.AddSingleton<IBackgroundProcess, RecurringJobSchedule>();
 builder.Services.AddOrderFlowApplicationOptions(builder.Configuration);
 builder.Services.AddOrderFlowApplicationServices();
 builder.Services.AddOrderFlowEntityFrameworkCore();
+builder.Services.AddCatalogInfrastructure(builder.Configuration);
 builder.Services.AddIdentityInfrastructure(builder.Configuration);
 builder.Services.AddPaymentsInfrastructure(builder.Configuration);
 builder.Services.AddSharedFileStorage(builder.Configuration);

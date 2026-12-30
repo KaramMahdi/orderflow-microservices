@@ -1,6 +1,6 @@
 using Domain.Shared.Layer.DomainModel;
 using Domain.Shared.Layer.Errors;
-using Domain.Shared.Layer.ValueObjects;
+using OrderFlow.Application.Catalog;
 using OrderFlow.Application.Contracts.Orders.Dtos;
 using OrderFlow.Application.Validation;
 using OrderFlow.Domain.Shared.Orders;
@@ -11,13 +11,14 @@ namespace OrderFlow.Application.Orders;
 /// Validates <see cref="CreateOrderDto"/>. The Order checks the same rules again; here they stop a wrong
 /// order before the catalog is read and an order number is used.
 /// </summary>
-public sealed class CreateOrderValidator : IInputValidator<CreateOrderDto>
+/// <param name="supportedCurrencies">The currencies that an order can have.</param>
+public sealed class CreateOrderValidator(SupportedCurrencies supportedCurrencies) : IInputValidator<CreateOrderDto>
 {
     /// <inheritdoc />
     public void Validate(CreateOrderDto input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        Money.NormalizeCurrency(input.Currency);
+        supportedCurrencies.Check(input.Currency);
         InputCheck.ToAddress(input.DeliveryAddress, nameof(input.DeliveryAddress));
 
         if (input.Items is null or { Count: 0 })

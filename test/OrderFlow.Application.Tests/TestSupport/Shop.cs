@@ -11,7 +11,7 @@ namespace OrderFlow.Application.Tests.TestSupport;
 /// <summary>Test rows, created through the application services.</summary>
 internal static class Shop
 {
-    public const string Currency = "JOD";
+    public const string Currency = "EUR";
 
     public static readonly AddressDto Address = new() { Street = "1 Main St", City = "Amman", CountryCode = "JO" };
 
@@ -38,7 +38,7 @@ internal static class Shop
         return await host.CallAsync((IProductAppService service) => service.CreateAsync(input, CancellationToken));
     }
 
-    /// <summary>A product with a price of 2.50 JOD and with stock.</summary>
+    /// <summary>A product with a price of 2.50 EUR and with stock.</summary>
     public static async Task<Guid> CreateProductForSaleAsync(this ApplicationHost host, int onHand)
     {
         var product = await host.CreateProductAsync(prices: Money(2.5m));

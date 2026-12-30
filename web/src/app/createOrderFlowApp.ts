@@ -1,6 +1,6 @@
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { createPinia } from 'pinia'
-import { createApp, watch } from 'vue'
+import { createApp, watch, watchEffect } from 'vue'
 import { connectApi } from '@/shared/api/connection'
 import { queryClientConfig } from '@/shared/api/queryRules'
 import { createOrderFlowI18n } from '@/shared/i18n'
@@ -47,6 +47,13 @@ export function createOrderFlowApp() {
       return undefined
     },
   )
+
+  watchEffect(() => {
+    const { t } = i18n.global
+    const { titleKey } = router.currentRoute.value.meta
+    const app = t('app.name')
+    document.title = titleKey ? t('app.pageTitle', { page: t(titleKey), app }) : app
+  })
 
   app.config.errorHandler = handleUnexpectedError
   // Vue does not see these: a navigation that fails, for example because the code of a screen cannot be loaded.

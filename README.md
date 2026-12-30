@@ -132,7 +132,7 @@ flowchart TD
     App["OrderFlow.Application<br/>use cases"]
     Domain["OrderFlow.Domain<br/>aggregates, managers"]
     Ef["OrderFlow.EntityFrameworkCore<br/>repositories, migrations"]
-    Adapters["Payments.Infrastructure<br/>Identity.Infrastructure"]
+    Adapters["Payments.Infrastructure<br/>Catalog.Infrastructure<br/>Identity.Infrastructure"]
     Shared["Shared.Infrastructure<br/>files, virus scan"]
     Web["Shared.AspNetCore<br/>errors, logs, sign-in, jobs"]
     Kernel["Domain.Shared.Layer and<br/>OrderFlow.Domain.Shared"]
@@ -368,6 +368,7 @@ Hangfire runs inside the host. **Recurring Jobs** in the [dashboard](http://loca
 |-----|------|--------------|
 | `release-expired-reservations` | Every 5 minutes | Releases the stock of orders that were not paid within 15 minutes, and cancels them |
 | `finish-abandoned-payments` | Every 5 minutes | Finishes payments whose provider did not answer |
+| `update-exchange-rates` | Every hour, and when the host starts | Stores the exchange rates of [Frankfurter](https://frankfurter.dev/), for prices in a currency that a product does not have |
 | `mark-stale-pending-files` | Every hour | Marks uploads that never ended as Failed |
 
 A run that was skipped, because the same job was still running, is listed under **Deleted**: Hangfire has no other state for it.
@@ -418,7 +419,7 @@ It takes about six minutes, the first time longer. One test is skipped on purpos
 | `OrderFlow.EntityFrameworkCore.Tests` | Mapping, indexes, audit, soft delete, and many orders for the last unit |
 | `OrderFlow.HttpApi.Host.Tests` | The whole host over HTTP: errors, languages, permissions, limits, jobs, files, logs |
 | `Identity.Infrastructure.Tests` | Sign-in and user management against a real Keycloak |
-| `Payments.Infrastructure.Tests`, `Shared.Infrastructure.Tests` | The adapters of the provider, the disk and ClamAV |
+| `Payments.Infrastructure.Tests`, `Catalog.Infrastructure.Tests`, `Shared.Infrastructure.Tests` | The adapters of the payment provider, the exchange rates, the disk and ClamAV |
 | `OrderFlow.Architecture.Tests` | The references between the projects, the golden rules, the Docker files |
 
 [docs/golden-rule-tests.md](docs/golden-rule-tests.md) names the test behind each golden rule. More commands, such as one project, one

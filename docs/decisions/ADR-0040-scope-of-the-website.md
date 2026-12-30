@@ -41,6 +41,9 @@ They are in the table of [phase-2-preparation.md](../phase-2-preparation.md), ne
 - The backend preparation (Milestone 2) has one more part than the plan: `Retry-After`.
 - **The endpoint that changes a customer is built together with the screen "My details"** (Karam, 2026-12-30). This ADR first put it in
   Milestone 2. The client is generated before that (Milestone 4), so it is generated again with the new operation.
+- **The products screen shows the available quantity to everybody** (Karam, 2026-12-30): on hand minus reserved, as a number. The list and
+  the search return it as `available`, because the endpoint of the stock is for the staff only. A product without a stock record has 0.
+- **The products screen shows the image of a product** (Karam, 2026-12-30), as cards. A product without one shows its first letter.
 - **The email of a customer is not verified,** when it is registered or when it is changed, and it is not the email of the account in Keycloak.
   Phase 4 sends notifications to it: that must be decided again there.
 - The delivery address is part of each order, so a change of the details does not touch orders that exist.

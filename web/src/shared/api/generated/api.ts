@@ -12,6 +12,7 @@ import type {
   CreateOrderDto,
   CreateProductDto,
   CreateStockItemDto,
+  CurrenciesDto,
   CustomerAdminDto,
   CustomerDto,
   FileDto,
@@ -933,6 +934,30 @@ export const getGetCategoryUrl = (id: string,) => {
 export const getCategory = async (id: string, options?: Parameters<typeof sendRequest>[1]): Promise<CategoryDto> => {
 
   return sendRequest<CategoryDto>(getGetCategoryUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getGetCurrenciesUrl = () => {
+
+
+
+
+  return `/api/products/currencies`
+}
+
+/**
+ * @summary Returns the currencies that a user can choose for the prices.
+ */
+export const getCurrencies = async ( options?: Parameters<typeof sendRequest>[1]): Promise<CurrenciesDto> => {
+
+  return sendRequest<CurrenciesDto>(getGetCurrenciesUrl(),
   {
     ...options,
     method: 'GET'

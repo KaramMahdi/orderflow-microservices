@@ -78,8 +78,8 @@ Per context, the same set: `.Domain.Shared`, `.Domain`, `.Application.Contracts`
 
 - Phase 1 uses the prefix `OrderFlow.*` for one set, with the contexts as modules (folders).
 - Phase 5 splits it into Identity, Catalog, Orders, Payments, Notifications and Files, plus `Gateway`.
-- Payments also has `Payments.Infrastructure` (the payment provider adapter), and Identity has
-  `Identity.Infrastructure` (the Keycloak Admin API adapter, ADR-0025).
+- Payments also has `Payments.Infrastructure` (the payment provider adapter), Identity has
+  `Identity.Infrastructure` (the Keycloak Admin API adapter, ADR-0025), and Catalog has `Catalog.Infrastructure` (the exchange rates, ADR-0044).
 - `OrderFlow.Domain.Shared` (per context) is not `Domain.Shared.Layer` (common). Do not mix them.
 
 Project reference rules (checked by architecture tests):

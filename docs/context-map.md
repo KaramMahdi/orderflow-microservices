@@ -29,6 +29,7 @@ does instead is in [the next section](#how-the-contexts-talk-in-phase-1).
 | Orders to Payments | Customer / Supplier | OrderCreated event. Payments answers with PaymentCompleted or PaymentFailed. |
 | Orders and Payments to Notifications | Published Language | Notifications consumes the events and conforms to them. |
 | Payments and the payment provider | Anti-Corruption Layer | An adapter in Payments.Infrastructure translates the provider's model into the Payments model. |
+| Catalog and the rate provider | Anti-Corruption Layer | An adapter in Catalog.Infrastructure translates the answer of Frankfurter into our exchange rates (ADR-0044). |
 | Identity and Keycloak | Anti-Corruption Layer | An adapter in Identity.Infrastructure translates the Keycloak users and roles into our model (ADR-0025). |
 | Every context to Files | Open Host Service | Other contexts call the Files API through its HttpApi.Client and keep at most a file Guid. The file record keeps ModuleName, EntityName and EntityId. |
 | All contexts and Domain.Shared.Layer | Shared Kernel | Kept very small: base types, contracts, constants. |
@@ -45,6 +46,7 @@ flowchart LR
     FIL[Files<br/>generic]
     PSP[(Payment provider)]
     KC[(Keycloak)]
+    FX[(Rate provider)]
 
     ID -- "ACL (Identity.Infrastructure)" --> KC
     ID -- "OHS + PL (JWT claims)" --> ORD
@@ -58,6 +60,7 @@ flowchart LR
     PAY -- "ACL (Payments.Infrastructure)" --> PSP
     ORD -- "OHS (HttpApi.Client)" --> FIL
     CAT -- "OHS (HttpApi.Client)" --> FIL
+    CAT -- "ACL (Catalog.Infrastructure)" --> FX
 ```
 
 The Customers to Orders relationship is not described in the plan. It is shown as a question

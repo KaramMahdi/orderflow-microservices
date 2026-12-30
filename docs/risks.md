@@ -62,7 +62,7 @@ What came up while building is decided in [ADR-0032](decisions/ADR-0032-choices-
 | R-058 | Fallback when a message cannot be loaded | Decided | The last value in memory, else an empty message. | [ADR-0021](decisions/ADR-0021-errors-translations-and-errordto.md) |
 | R-060 | Where an adapter that belongs to one service lives | Decided | Its own project: Payments.Infrastructure. | [ADR-0020](decisions/ADR-0020-one-solution-and-payments-infrastructure.md) |
 | R-062 | Where the file storage adapter lives | Decided | The implementation stays in Shared.Infrastructure; the interface is in Domain.Shared.Layer. | [ADR-0011](decisions/ADR-0011-file-storage-naming-and-access.md) |
-| R-063 | How several currencies work | Decided | One currency per order, no conversion. One price per currency per product. | [ADR-0003](decisions/ADR-0003-money-and-currencies.md) |
+| R-063 | How several currencies work | Decided | One currency per order. One price per currency per product; a missing one is converted with the exchange rate of today. | [ADR-0003](decisions/ADR-0003-money-and-currencies.md), [ADR-0044](decisions/ADR-0044-converted-prices.md) |
 
 ## Before Phase 2 (Vue.js frontend)
 

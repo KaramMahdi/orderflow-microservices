@@ -15,6 +15,7 @@ vi.stubGlobal(
   },
 )
 vi.stubGlobal('visualViewport', new EventTarget())
+vi.stubGlobal('scrollTo', () => {})
 
 afterEach(() => {
   cleanup()

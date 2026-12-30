@@ -2,6 +2,7 @@ using Domain.Shared.Layer.Constants;
 using Domain.Shared.Layer.Dtos;
 using Domain.Shared.Layer.Errors;
 using Domain.Shared.Layer.Repositories;
+using Domain.Shared.Layer.ValueObjects;
 using Mapster;
 using MapsterMapper;
 using Microsoft.Extensions.Logging;
@@ -23,6 +24,9 @@ namespace OrderFlow.Application.Catalog;
 public sealed class ProductAppService(
     ProductManager productManager,
     IProductRepository productRepository,
+    IStockItemRepository stockItemRepository,
+    PriceConverterReader priceConverterReader,
+    SupportedCurrencies supportedCurrencies,
     IFileAppService fileAppService,
     IUnitOfWork unitOfWork,
     IAsyncQueryableExecuter queryableExecuter,
@@ -96,8 +100,13 @@ public sealed class ProductAppService(
         ChangeAsync(id, product => product.Deactivate(), nameof(DeactivateAsync), cancellationToken);
 
     /// <inheritdoc />
-    public Task<ProductDto> GetAsync(Guid id, CancellationToken cancellationToken = default) =>
-        ReadAsync<ProductDto>(id, nameof(GetAsync), cancellationToken);
+    public async Task<ProductDto> GetAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var product = await ReadAsync<ProductDto>(id, nameof(GetAsync), cancellationToken).ConfigureAwait(false);
+        var converter = await priceConverterReader.ReadAsync(cancellationToken).ConfigureAwait(false);
+
+        return product with { Prices = WithConverted(product.Prices, converter) };
+    }
 
     /// <inheritdoc />
     public Task<ProductAdminDto> GetForAdminAsync(Guid id, CancellationToken cancellationToken = default) =>
@@ -114,7 +123,7 @@ public sealed class ProductAppService(
             .OrderBy(product => product.Name)
             .ThenBy(product => product.Id);
 
-        return ListAsync<ProductListItemDto>(query, input, nameof(GetListAsync), cancellationToken);
+        return ListForSaleAsync(query, input, nameof(GetListAsync), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -129,7 +138,7 @@ public sealed class ProductAppService(
             .OrderBy(product => product.NormalizedName)
             .ThenBy(product => product.Id);
 
-        return ListAsync<ProductListItemDto>(query, input, nameof(SearchAsync), cancellationToken);
+        return ListForSaleAsync(query, input, nameof(SearchAsync), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -150,6 +159,42 @@ public sealed class ProductAppService(
         logger.ProductsListed(useCase, page.Items.Count, page.TotalCount);
 
         return page;
+    }
+
+    /// <summary>A page of products with their stock and their converted prices, which are other aggregates: one more query each for the whole page.</summary>
+    /// <remarks>Index: <see cref="Domain.Shared.Persistence.IndexNames.StockItems.UniqueProduct"/>.</remarks>
+    private async Task<PagedResultDto<ProductListItemDto>> ListForSaleAsync(IOrderedQueryable<Product> query, PagedRequestDto input, string useCase, CancellationToken cancellationToken)
+    {
+        var page = await ListAsync<ProductListItemDto>(query, input, useCase, cancellationToken).ConfigureAwait(false);
+
+        var stockQuery = stockItemRepository.GetQueryable()
+            .Where(new StockItemsOfProductsSpecification([.. page.Items.Select(product => product.Id)]).ToExpression())
+            .Select(stockItem => new { stockItem.ProductId, Available = stockItem.OnHand - stockItem.Reserved });
+        var stock = (await queryableExecuter.ToListAsync(stockQuery, cancellationToken).ConfigureAwait(false))
+            .ToDictionary(stockItem => stockItem.ProductId, stockItem => stockItem.Available);
+
+        var converter = await priceConverterReader.ReadAsync(cancellationToken).ConfigureAwait(false);
+
+        return page with
+        {
+            Items = [.. page.Items.Select(product => product with
+            {
+                Available = stock.GetValueOrDefault(product.Id),
+                Prices = WithConverted(product.Prices, converter),
+            })],
+        };
+    }
+
+    /// <summary>Adds a price in each supported currency that the product has none in, when there is a rate for it (ADR-0044).</summary>
+    private List<ProductPriceDto> WithConverted(IReadOnlyList<ProductPriceDto> prices, PriceConverter converter)
+    {
+        var own = prices.Select(price => Money.Create(price.Amount, price.Currency)).ToList();
+        var converted = supportedCurrencies.All
+            .Select(currency => converter.Find(own, currency))
+            .Where(quote => quote is { ConvertedFrom: not null })
+            .Select(quote => new ProductPriceDto { Amount = quote!.Price.Amount, Currency = quote.Price.Currency, IsConverted = true });
+
+        return [.. prices.Concat(converted).OrderBy(price => price.Currency, StringComparer.Ordinal)];
     }
 
     private async Task<TDto> ReadAsync<TDto>(Guid id, string useCase, CancellationToken cancellationToken)

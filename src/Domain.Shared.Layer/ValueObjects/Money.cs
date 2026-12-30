@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Domain.Shared.Layer.DomainModel;
 using Domain.Shared.Layer.Errors;
@@ -8,7 +9,7 @@ namespace Domain.Shared.Layer.ValueObjects;
 /// <summary>
 /// An amount and a currency code (ADR-0003). Immutable, never negative, at most two decimal places
 /// (stored as decimal(18,2)); an amount with more decimal places is rejected, never rounded.
-/// Amounts in different currencies are never combined: there is no conversion.
+/// Amounts in different currencies are never combined. Only <see cref="TryConvert"/> makes an amount in another currency (ADR-0044).
 /// </summary>
 public sealed class Money : ValueObject
 {
@@ -71,13 +72,18 @@ public sealed class Money : ValueObject
     {
         var code = currency?.Trim().ToUpperInvariant();
 
-        if (code is null || code.Length != CurrencyCodeLength || !code.All(char.IsAsciiLetterUpper))
+        if (!IsCurrencyCode(code))
         {
             throw new ErrorException(ErrorCode.ValidationFailed, CommonMessageKeys.CurrencyCodeInvalid, currency);
         }
 
         return code;
     }
+
+    /// <summary>Returns true for three upper-case letters, the form in which a code is stored.</summary>
+    /// <param name="code">The currency code.</param>
+    public static bool IsCurrencyCode([NotNullWhen(true)] string? code) =>
+        code?.Length == CurrencyCodeLength && code.All(char.IsAsciiLetterUpper);
 
     /// <summary>Returns the sum of both amounts. Both must be in the same currency.</summary>
     /// <param name="other">The amount to add.</param>
@@ -95,6 +101,23 @@ public sealed class Money : ValueObject
         ArgumentOutOfRangeException.ThrowIfNegative(quantity);
 
         return Create(Amount * quantity, Currency);
+    }
+
+    /// <summary>
+    /// Converts the amount with an exchange rate, rounded to the nearest cent (ADR-0044). Returns false when the result is larger than
+    /// <see cref="MaxAmount"/>.
+    /// </summary>
+    /// <param name="currency">The currency of the result.</param>
+    /// <param name="rate">How much of that currency one unit of this one is worth, above zero.</param>
+    /// <param name="converted">The result.</param>
+    public bool TryConvert(string? currency, decimal rate, [NotNullWhen(true)] out Money? converted)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(rate);
+        converted = Amount <= MaxAmount / rate
+            ? Create(Math.Round(Amount * rate, MaxDecimalPlaces, MidpointRounding.AwayFromZero), currency)
+            : null;
+
+        return converted is not null;
     }
 
     /// <summary>Returns true when both amounts are in the same currency.</summary>

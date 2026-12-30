@@ -16,7 +16,9 @@ const session = useSessionStore()
 // NOT a security control (R-035, ADR-0037): the menu only leaves out what the role cannot use. The API refuses the request.
 const items = computed(() =>
   routes.flatMap(({ path, meta }) =>
-    meta?.titleKey && canOpen(meta, session.user) ? [{ path, titleKey: meta.titleKey }] : [],
+    meta?.titleKey && !meta.isHiddenFromMenu && canOpen(meta, session.user)
+      ? [{ path, titleKey: meta.titleKey }]
+      : [],
   ),
 )
 </script>
@@ -24,13 +26,7 @@ const items = computed(() =>
 <template>
   <VNavigationDrawer v-model="isOpen" :aria-label="t('navigation.label')">
     <VList>
-      <VListItem
-        v-for="{ path, titleKey } in items"
-        :key="path"
-        :to="path"
-        :title="t(titleKey)"
-        exact
-      />
+      <VListItem v-for="{ path, titleKey } in items" :key="path" :to="path" :title="t(titleKey)" />
     </VList>
   </VNavigationDrawer>
 </template>

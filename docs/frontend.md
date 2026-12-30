@@ -41,7 +41,7 @@ A folder belongs to a feature, not to a kind of file: the components, composable
 | `src/app/router` | The routes with their roles, and the guard. Each screen is loaded when it is opened |
 | `src/app/layout` | The parts of the frame: the header, the menu, signing in and out, and the switch of the language |
 | `src/features/auth` | The sign-in page |
-| `src/features/products` | The products (Milestone 6) |
+| `src/features/products` | The products: the page with its queries, the filters, the cards with their images, and what the address keeps |
 | `src/features/orders` | Create an order, my orders, pay (Milestones 7 and 8) |
 | `src/features/files` | The upload of an image (Milestone 9) |
 | `src/shared/api` | The one HTTP layer, the error class and the texts of the errors |
@@ -50,7 +50,7 @@ A folder belongs to a feature, not to a kind of file: the components, composable
 | `src/shared/config` | The one config module: the addresses of the API and of Keycloak, timeouts, retries, page sizes |
 | `src/shared/i18n` | The texts in both languages, the direction, and the remembered choice of the user |
 | `src/shared/ui` | The theme of Vuetify, and components that more than one feature uses |
-| `test` | The setup of the unit tests, and the tests of the lint rules and of `ErrorCode`. Every other test is next to its file, as `*.test.ts` |
+| `test` | The setup of the unit tests, `renderPage` for the test of a page, and the tests of the lint rules, of `ErrorCode` and of the page sizes. Every other test is next to its file, as `*.test.ts` |
 | `scripts` | The checks of the size of the build and of the generated client |
 
 - A feature may use `src/shared`, never another feature. `src/shared` knows no feature. Only `src/app` knows them all.
@@ -138,8 +138,11 @@ The page of Keycloak has its own files, in `docker/keycloak/themes/orderflow`. C
 
 ### Add a screen
 
-Add it to `web/src/app/router/routes.ts`, with a `titleKey` when it belongs in the menu. A route needs a session, unless it says `isPublic`. `roles`
+Add it to `web/src/app/router/routes.ts`, with a `titleKey`: it is the text in the menu and the title of the page. `isHiddenFromMenu`
+keeps a screen out of the menu. A route needs a session, unless it says `isPublic`. `roles`
 names who can use it. The menu and the guard both read this one place. They are **not** a security control (R-035): the API decides.
+
+Give the screen one `h1`. After a change of the screen the focus moves to it (`announceScreen.ts`), so a screen reader says where the user is.
 
 ### Call the API
 
@@ -163,6 +166,8 @@ Show it with `errorText(error, t)` from `@/shared/api/errorText`.
 | No answer, a broken one, or one that takes too long | Throws an `ApiError` without a code |
 | The screen cancelled the request | Throws no `ApiError`: nobody waits for it any more |
 
+Put the language (`useLanguage`) into the key of a query whose error the page shows: the message of the API is in the language of the request.
+
 A failed read is tried again by the rule in [ADR-0043](decisions/ADR-0043-tanstack-query.md), a change never.
 
 ## The UI kit and CSS
@@ -172,6 +177,8 @@ A failed read is tried again by the rule in [ADR-0043](decisions/ADR-0043-tansta
 - The direction follows the language: Arabic is right to left, English is left to right. This holds from the first component on, and every
   screen is tested in both languages.
 - A first visit is in English. The choice of the user is remembered in the browser: the language only, never the token.
+- Arabic letters go lower than Latin ones. A title of the kit that hides its overflow (`VCardTitle`) cuts off their tails: give it the class
+  `overflow-visible`. No unit test sees this, only a look at the screen.
 - Do not write custom CSS for what the kit already does.
 - Use logical CSS properties, so that right-to-left works: `margin-inline-start`, not `margin-left`; `text-align: start`, not `left`.
 

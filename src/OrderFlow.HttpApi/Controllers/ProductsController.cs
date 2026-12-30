@@ -14,12 +14,14 @@ namespace OrderFlow.HttpApi.Controllers;
 /// <param name="productAppService">The products.</param>
 /// <param name="categoryAppService">The categories.</param>
 /// <param name="stockAppService">The stock.</param>
+/// <param name="currencyAppService">The currencies.</param>
 [ApiController]
 [Route(ApiRoutes.Products.Root)]
 public sealed class ProductsController(
     IProductAppService productAppService,
     ICategoryAppService categoryAppService,
-    IStockAppService stockAppService) : ControllerBase
+    IStockAppService stockAppService,
+    ICurrencyAppService currencyAppService) : ControllerBase
 {
     /// <summary>Returns a page of the active products of a category.</summary>
     /// <param name="input">The category and the page.</param>
@@ -159,6 +161,14 @@ public sealed class ProductsController(
 
         return CreatedAtAction(nameof(GetCategoryAsync), new { id = result.Id }, result);
     }
+
+    /// <summary>Returns the currencies that a user can choose for the prices.</summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    [HttpGet(ApiRoutes.Products.Currencies)]
+    [EndpointName(OperationIds.GetCurrencies)]
+    [AllowAnonymous]
+    public async Task<ActionResult<CurrenciesDto>> GetCurrenciesAsync(CancellationToken cancellationToken) =>
+        await currencyAppService.GetAsync(cancellationToken);
 
     /// <summary>Creates the stock record of a product.</summary>
     /// <param name="input">The product and its quantity.</param>

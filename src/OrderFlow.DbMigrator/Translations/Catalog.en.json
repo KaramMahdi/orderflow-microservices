@@ -5,6 +5,7 @@
   "SkuAlreadyExists": "Another product already has the SKU '{0}'.",
   "CategoryNameAlreadyExists": "Another category already has the name '{0}'.",
   "CategoryNotFound": "The category {0} was not found.",
+  "ExchangeRateNotValid": "The exchange rate {0} is not valid.",
   "QuantityNegative": "The quantity {0} must not be negative.",
   "QuantityNotPositive": "The quantity {0} must be greater than zero.",
   "OnHandBelowReserved": "The quantity on hand ({0}) must not be less than the reserved quantity ({1}).",

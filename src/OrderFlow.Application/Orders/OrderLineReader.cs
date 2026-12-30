@@ -1,6 +1,7 @@
 using Domain.Shared.Layer.Errors;
 using Domain.Shared.Layer.Repositories;
 using Domain.Shared.Layer.ValueObjects;
+using OrderFlow.Application.Catalog;
 using OrderFlow.Application.Contracts.Orders.Dtos;
 using OrderFlow.Domain.Catalog;
 using OrderFlow.Domain.Orders;
@@ -14,12 +15,16 @@ namespace OrderFlow.Application.Orders;
 /// reads Catalog products, so Phase 5 replaces this class with the product snapshot of Orders (context map).
 /// </summary>
 /// <param name="productRepository">The products.</param>
+/// <param name="priceConverterReader">The exchange rates.</param>
 /// <param name="queryableExecuter">Executes the query.</param>
-public sealed class OrderLineReader(IProductRepository productRepository, IAsyncQueryableExecuter queryableExecuter)
+public sealed class OrderLineReader(
+    IProductRepository productRepository,
+    PriceConverterReader priceConverterReader,
+    IAsyncQueryableExecuter queryableExecuter)
 {
     /// <summary>
     /// Returns one line per item, in the same order. Throws when a product does not exist, is not active, or has no
-    /// price in the currency.
+    /// price in the currency and none that can be converted (ADR-0044).
     /// </summary>
     /// <remarks>
     /// The products are read by their primary key, and their prices by the index
@@ -42,14 +47,15 @@ public sealed class OrderLineReader(IProductRepository productRepository, IAsync
             .Select(product => new PricedProduct(
                 product.Id,
                 product.IsActive,
-                product.Prices.Where(price => price.Currency == code).Select(price => (decimal?)price.Amount).FirstOrDefault()));
+                product.Prices.Select(price => new StoredPrice(price.Amount, price.Currency)).ToList()));
 
         var products = (await queryableExecuter.ToListAsync(query, cancellationToken).ConfigureAwait(false)).ToDictionary(product => product.Id);
+        var converter = await priceConverterReader.ReadAsync(cancellationToken).ConfigureAwait(false);
 
-        return [.. items.Select(item => ToLine(item, products.GetValueOrDefault(item.ProductId), code))];
+        return [.. items.Select(item => ToLine(item, products.GetValueOrDefault(item.ProductId), code, converter))];
     }
 
-    private static OrderItemLine ToLine(CreateOrderItemDto item, PricedProduct? product, string currency)
+    private static OrderItemLine ToLine(CreateOrderItemDto item, PricedProduct? product, string currency, PriceConverter converter)
     {
         if (product is null)
         {
@@ -61,10 +67,12 @@ public sealed class OrderLineReader(IProductRepository productRepository, IAsync
             throw new ErrorException(ErrorCode.Conflict, OrdersMessageKeys.ProductNotAvailable, item.ProductId);
         }
 
-        return product.Amount is { } amount
-            ? new OrderItemLine(item.ProductId, item.Quantity, Money.Create(amount, currency))
+        return converter.Find([.. product.Prices.Select(price => Money.Create(price.Amount, price.Currency))], currency) is { } quote
+            ? new OrderItemLine(item.ProductId, item.Quantity, quote.Price, quote.ConvertedFrom, quote.ExchangeRate)
             : throw new ErrorException(ErrorCode.Conflict, OrdersMessageKeys.ProductHasNoPrice, item.ProductId, currency);
     }
 
-    private sealed record PricedProduct(Guid Id, bool IsActive, decimal? Amount);
+    private sealed record PricedProduct(Guid Id, bool IsActive, List<StoredPrice> Prices);
+
+    private sealed record StoredPrice(decimal Amount, string Currency);
 }

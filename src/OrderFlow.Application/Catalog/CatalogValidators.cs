@@ -19,7 +19,8 @@ public sealed class CreateCategoryValidator : IInputValidator<CreateCategoryDto>
 }
 
 /// <summary>Validates <see cref="CreateProductDto"/>.</summary>
-public sealed class CreateProductValidator : IInputValidator<CreateProductDto>
+/// <param name="supportedCurrencies">The currencies that a price can have.</param>
+public sealed class CreateProductValidator(SupportedCurrencies supportedCurrencies) : IInputValidator<CreateProductDto>
 {
     /// <inheritdoc />
     public void Validate(CreateProductDto input)
@@ -29,7 +30,7 @@ public sealed class CreateProductValidator : IInputValidator<CreateProductDto>
         ProductNameCheck.Validate(input.Name, nameof(input.Name));
         Check.NotEmpty(input.CategoryId, nameof(input.CategoryId), CatalogMessageKeys.FieldRequired);
 
-        var currencies = (input.Prices ?? []).Select(price => InputCheck.ToMoney(price, nameof(input.Prices)).Currency).ToList();
+        var currencies = (input.Prices ?? []).Select(price => supportedCurrencies.Check(InputCheck.ToMoney(price, nameof(input.Prices)).Currency)).ToList();
         InputCheck.Valid(currencies.Distinct(StringComparer.Ordinal).Count() == currencies.Count, nameof(input.Prices));
     }
 }
@@ -57,13 +58,14 @@ public sealed class SetProductImageValidator : IInputValidator<SetProductImageDt
 }
 
 /// <summary>Validates a price.</summary>
-public sealed class PriceValidator : IInputValidator<MoneyDto>
+/// <param name="supportedCurrencies">The currencies that a price can have.</param>
+public sealed class PriceValidator(SupportedCurrencies supportedCurrencies) : IInputValidator<MoneyDto>
 {
     /// <inheritdoc />
     public void Validate(MoneyDto input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        InputCheck.ToMoney(input, nameof(ProductPrice.Price));
+        supportedCurrencies.Check(InputCheck.ToMoney(input, nameof(ProductPrice.Price)).Currency);
     }
 }
 

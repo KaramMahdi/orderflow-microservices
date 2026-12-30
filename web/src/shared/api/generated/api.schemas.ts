@@ -155,6 +155,16 @@ export interface CreateStockItemDto {
 }
 
 /**
+ * The currencies that a user can choose for the prices.
+ */
+export interface CurrenciesDto {
+  /** The currency codes (ISO 4217), in the order in which they are shown. */
+  supported: string[];
+  /** The currency of a user who has not chosen one. It is one of the supported ones. */
+  default: string;
+}
+
+/**
  * A customer with its user and audit columns, for the administration.
  */
 export interface CustomerAdminDto {
@@ -687,6 +697,18 @@ export interface PagedResultDtoOfProductAdminDto {
 }
 
 /**
+ * The price of a product in one currency.
+ */
+export interface ProductPriceDto {
+  /** The amount. */
+  amount: number;
+  /** The currency code (ISO 4217). */
+  currency: string;
+  /** True for a price that the product does not have itself: it is converted with the exchange rate of now, and changes with it. */
+  isConverted: boolean;
+}
+
+/**
  * One row of the product list or of the product search.
  */
 export interface ProductListItemDto {
@@ -701,8 +723,13 @@ export interface ProductListItemDto {
      * @nullable
      */
   imageFileId?: string | null;
-  /** The prices, one per currency, sorted by currency. */
-  prices: MoneyDto[];
+  /**
+     * The prices, one per currency, sorted by currency. A supported currency without a price of its own has a converted one, unless there
+     * is no exchange rate.
+     */
+  prices: ProductPriceDto[];
+  /** How many can be ordered now: on hand minus reserved. 0 for a product without a stock record. */
+  available: number;
 }
 
 /**
@@ -761,8 +788,11 @@ export interface ProductDto {
      * @nullable
      */
   imageFileId?: string | null;
-  /** The prices, one per currency, sorted by currency. */
-  prices: MoneyDto[];
+  /**
+     * The prices, one per currency, sorted by currency. A supported currency without a price of its own has a converted one, unless there
+     * is no exchange rate.
+     */
+  prices: ProductPriceDto[];
 }
 
 /**

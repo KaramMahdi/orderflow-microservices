@@ -24,7 +24,11 @@ function closeWebsite() {
   document.body.replaceChildren()
 }
 
-beforeEach(() => history.replaceState(null, '', '/'))
+/** After everything that the last step started, such as the scrolling of the router. */
+const nextTask = () => new Promise((resolve) => setTimeout(resolve))
+
+// A page that everybody can open and that asks the API for nothing.
+beforeEach(() => history.replaceState(null, '', '/sign-in'))
 
 afterEach(() => {
   closeWebsite()
@@ -99,6 +103,76 @@ describe('the language', () => {
 
     expect(document.documentElement.lang).toBe('ar')
     expect(document.documentElement.dir).toBe('rtl')
+  })
+})
+
+describe('the change of a screen', () => {
+  it('names the screen in the title of the page, in the language of the user', async () => {
+    const { router } = await openWebsite()
+    expect(document.title).toBe('Sign in – OrderFlow')
+
+    await router.push('/')
+    expect(document.title).toBe('Products – OrderFlow')
+
+    await fireEvent.click(screen.getByRole('button', { name: 'العربية' }))
+    expect(document.title).toBe('المنتجات – OrderFlow')
+  })
+
+  it('moves the focus to the heading, so a screen reader says where the user is', async () => {
+    const { router } = await openWebsite()
+    expect(document.activeElement).toBe(document.body)
+
+    await router.push('/')
+
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Products' })
+    await vi.waitFor(() => expect(document.activeElement).toBe(heading))
+  })
+
+  it('leaves the focus where it is when only the search or the page changes', async () => {
+    const { router } = await openWebsite()
+    await router.push('/')
+    const search = await screen.findByRole('textbox', { name: 'Search for a product' })
+    search.focus()
+
+    await router.push('/?search=tea')
+    await nextTask()
+
+    expect(document.activeElement).toBe(search)
+  })
+
+  it('starts a new screen at its top', async () => {
+    const { router } = await openWebsite()
+    await nextTask()
+    const scrollTo = vi.spyOn(window, 'scrollTo')
+
+    await router.push('/')
+    await vi.waitFor(() =>
+      expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 })),
+    )
+    scrollTo.mockClear()
+    await router.push('/?page=2')
+    await nextTask()
+
+    expect(scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('marks the screen in the menu, also with a search in the address', async () => {
+    const { router } = await openWebsite()
+    const products = await screen.findByRole('link', { name: 'Products' })
+    expect(products.getAttribute('aria-current')).toBeNull()
+
+    await router.push('/?search=tea&page=2')
+
+    await vi.waitFor(() => expect(products.getAttribute('aria-current')).toBe('page'))
+  })
+
+  it('does not put the sign-in page into the menu', async () => {
+    await openWebsite()
+
+    const links = within(screen.getByRole('navigation', { hidden: true })).getAllByRole('link', {
+      hidden: true,
+    })
+    expect(links.map((link) => link.textContent)).toEqual(['Products'])
   })
 })
 

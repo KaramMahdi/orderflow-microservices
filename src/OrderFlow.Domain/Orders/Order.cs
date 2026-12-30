@@ -169,7 +169,15 @@ public sealed class Order : AggregateRoot
             throw new ErrorException(ErrorCode.ValidationFailed, OrdersMessageKeys.DuplicateProduct, line.ProductId);
         }
 
-        var item = new OrderItem(Guid.CreateVersion7(), line.ProductId, line.Quantity, line.UnitPrice.Amount, line.UnitPrice.Currency);
+        var item = new OrderItem(
+            Guid.CreateVersion7(),
+            line.ProductId,
+            line.Quantity,
+            line.UnitPrice.Amount,
+            line.UnitPrice.Currency,
+            line.OriginalPrice?.Amount,
+            line.OriginalPrice?.Currency,
+            line.ExchangeRate);
         _items.Add(item);
         TotalAmount = Total.Add(item.LineTotal).Amount;
     }

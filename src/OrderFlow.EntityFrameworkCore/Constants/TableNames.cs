@@ -12,6 +12,9 @@ public static class TableNames
     /// <summary>The prices of the products (Catalog).</summary>
     public const string ProductPrices = nameof(ProductPrices);
 
+    /// <summary>The exchange rates (Catalog, ADR-0044).</summary>
+    public const string ExchangeRates = nameof(ExchangeRates);
+
     /// <summary>The stock of the products (Catalog).</summary>
     public const string StockItems = nameof(StockItems);
 

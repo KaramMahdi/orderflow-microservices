@@ -37,6 +37,7 @@ public sealed class AuthorizationMatrixTests(AuthorizationMatrixTests.MatrixHost
         new("GET", "api/products/{id:guid}", Everyone, 200, records => new($"/api/products/{records.ProductId}")),
         new("GET", "api/products/categories", Everyone, 200, _ => new("/api/products/categories")),
         new("GET", "api/products/categories/{id:guid}", Everyone, 200, records => new($"/api/products/categories/{records.CategoryId}")),
+        new("GET", "api/products/currencies", Everyone, 200, _ => new("/api/products/currencies")),
         new("GET", "api/products/admin", Staff, 200, _ => new("/api/products/admin")),
         new("GET", "api/products/admin/{id:guid}", Staff, 200, records => new($"/api/products/admin/{records.ProductId}")),
         new("POST", "api/products", Staff, 201, records => new("/api/products", HostActions.NewProduct(records.CategoryId))),

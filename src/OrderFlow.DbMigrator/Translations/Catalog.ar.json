@@ -5,6 +5,7 @@
   "SkuAlreadyExists": "يوجد منتج آخر برمز المنتج (SKU) '{0}'.",
   "CategoryNameAlreadyExists": "يوجد تصنيف آخر بالاسم '{0}'.",
   "CategoryNotFound": "التصنيف {0} غير موجود.",
+  "ExchangeRateNotValid": "سعر الصرف {0} غير صالح.",
   "QuantityNegative": "يجب ألا تكون الكمية {0} سالبة.",
   "QuantityNotPositive": "يجب أن تكون الكمية {0} أكبر من صفر.",
   "OnHandBelowReserved": "يجب ألا تقل الكمية الموجودة في المخزون ({0}) عن الكمية المحجوزة ({1}).",

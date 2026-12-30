@@ -22,7 +22,6 @@ export function createOrderFlowI18n() {
     const language = i18n.global.locale.value
     document.documentElement.lang = language
     document.documentElement.dir = LANGUAGE_DIRECTIONS[language]
-    document.title = i18n.global.t('app.name')
   })
 
   return i18n

@@ -11,10 +11,10 @@ Last updated: 2026-12-30
 | | |
 |---|---|
 | Phase | 2, Vue.js frontend. Started by Karam on 2026-12-29. Phase 1 is merged into `main` and tagged `v1-monolith` |
-| Last finished milestone | Phase 2, Milestone 5: the sign-in and the session (2026-12-30) |
-| Current milestone | None. Milestone 6, the products, is not started |
+| Last finished milestone | Phase 2, Milestone 6: the products screen (2026-12-30) |
+| Current milestone | Milestone 7, create an order. Not started |
 | In progress | Nothing |
-| Next step | Milestone 6, screen 2, when Karam sends its prompt. The one pull request of the phase goes to `main` after the last milestone. Before it: push the branch, and add the check "Website" to the ruleset "Require CI" on GitHub |
+| Next step | The prompt of Karam for Milestone 7. The one pull request of the phase goes to `main` after the last milestone. Before it: push the branch, and add the check "Website" to the ruleset "Require CI" on GitHub |
 
 ## Branches
 
@@ -36,7 +36,7 @@ from the previous milestone branch, or the next pull request conflicts.
 - [x] 3. Scaffold: Vue 3, TypeScript, Vite, Vue Router, Pinia, ESLint, Prettier, Vitest, Vuetify 4, and vue-i18n with the direction (ADR-0042); versions pinned
 - [x] 4. The generated API client, the `ErrorCode` enum and one HTTP layer, with the check in CI
 - [x] 5. Screen 1, sign-in: token, route guards, sign-out, expiry, a menu for each role
-- [ ] 6. Screen 2, products
+- [x] 6. Screen 2, products
 - [ ] 7. Screen 3, create an order, with the countdown of a 429
 - [ ] 8. Screen 4, my orders, with a status that can change and the button to pay
 - [ ] 9. Screen 5, upload the image of a product
@@ -60,6 +60,13 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
   data of the server (ADR-0043); a budget of 250 kB after gzip for the first load, without the screens that are loaded later.
 - **The client** (Karam, 2026-12-30): Orval makes it (ADR-0036); a read is tried two more times without an answer or after a 5xx, and is fresh for
   30 seconds (ADR-0043). The message of the API stays the text that the user sees (ADR-0040), although the prompt said that the code decides.
+- **The products screen** (Karam, 2026-12-30), built in Milestone 6, part A: the lists of products return the available quantity, which everybody sees
+  (ADR-0040); the currencies are USD, EUR, SAR and AED, from Options through `GET /api/products/currencies`, and the API refuses any other one (ADR-0003);
+  the products are cards with their image; the title of the page and the focus follow the screen.
+- **Converted prices** (Karam, 2026-12-30, ADR-0044, supersedes "no conversion" of ADR-0003), built in Milestone 6, part A: a missing price is converted with
+  the rate of Frankfurter, from USD first, then in the order of the list, to the nearest cent. It can be ordered, the order item keeps the rate, and a rate is
+  used for one day. A price that the rounding would make 0.00 is 1. Milestone 7 tells the customer, only after the order is placed, when
+  the price changed since the list. New: the job `update-exchange-rates`, the project `Catalog.Infrastructure`, the migration `AddExchangeRates`.
 - **The UI kit is Vuetify 4** (Karam, 2026-12-29, ADR-0042, supersedes ADR-0041), with right-to-left from day one. A first visit is in
   English, and the choice is remembered in the browser (Karam, 2026-12-30).
 - **Errors in the website** (Karam, 2026-12-29): ADR-0040 stands, although the prompt of the frontend rules said "from the ErrorCode, not from text".
@@ -143,7 +150,9 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 - The colours of Vuetify are a `<style>` element that the page writes, which a strict Content-Security-Policy blocks (Milestone 11).
 - No tool measures the accessibility of the website yet. The sign-in was checked by hand (Milestone 5): labels, the order of the Tab key, the visible focus, and
   the contrast of the form of Keycloak. No screen reader was used.
-- The title of the page is "OrderFlow" on every screen, and the focus does not move to a new screen: a screen reader does not say that the screen changed.
+- Nobody compares a new exchange rate with the old one, and a provider that answers with old rates is not noticed (ADR-0044).
+- The images of the products come from the address of the API: a strict Content-Security-Policy must allow it in `img-src` (Milestone 11).
+- Another page of the product list keeps the scroll position, so the user is still at its end.
 - On the page of Keycloak the message of a wrong password is not tied to its field (`aria-describedby`), and its list of languages changes the page
   at once. Both are in the templates of Keycloak, which our theme does not copy.
 - "Sign out" while Keycloak is down ends on an error page of the browser. The page forgets the user, but the session at Keycloak goes on: the next visit
@@ -151,7 +160,9 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 - The first test of `web/test/lintRules.test.ts` loads ESLint. It needed more than its limit of 5 seconds while all .NET tests ran on the same machine.
 - The job "Website" of the CI never ran on GitHub: the branch is not pushed. A pull request can be merged without it until Karam adds it to the
   ruleset "Require CI".
-- The screens of the website are only titles until their milestones (`PlaceholderPage.vue`).
+- The screens of the website after the products are only titles until their milestones (`PlaceholderPage.vue`).
+- The website reads at most 1000 categories, the largest page of the API. The select shows no more.
+- An error of the search names the field as the API calls it, "Text".
 - The theme of the Keycloak pages covers signing in and registering, which were looked at. Its other pages, such as an expired link, have the same styles
   but nobody has seen them. The account page and the console keep the look of Keycloak.
 - A language that the user chooses on the page of Keycloak does not come back to the website.
@@ -230,6 +241,26 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 
 ## Last verified
 
+2026-12-30, Phase 2, Milestone 6, part B: in a clean copy of the committed files, lint, type check, 215 unit tests, the build and its size (205.1 kB of 250 kB)
+passed for `web/`; the Release build had 0 warnings, and 1413 .NET tests passed and 2 were skipped, the two that run only on demand. New tests answer the requests of
+a fast typist in every order: only the newest answer is shown, and the older requests are cancelled. Five faults put in on purpose were each caught: the last
+answer that arrives wins, no cancelling, a request during the typing, one page too few, old products under an error. In a real browser, with the build for
+production, the real API and a SQL Server of its own, since removed: both languages on a wide screen with Arabic, English and mixed names, Arabic also on a narrow one, the pages from right
+to left, the empty state, no answer of the API, and one request for six fast letters. This trial found two faults, now fixed: the kit cut off the tails of Arabic
+letters in the names, and the menu lost its mark when the address had a search. Not checked: a screen reader, a real slow network, Linux, other browsers.
+2026-12-30, Phase 2, Milestone 6, part A, with the converted prices, the images, the title and the focus: lint, type check, 204 unit tests, the check of the
+client, the build and its size (205.1 kB of 250 kB) passed for `web/`. The Release build had 0 warnings; 1413 .NET tests passed and 2 were skipped, the two that
+run only on demand. No model change is pending. After the decision about the price of 1 all .NET tests
+ran again. Seven faults put into a copy on purpose were each caught before it: the own price ignored, a free product, the wrong rounding, an old
+rate used, a rate that is not saved, a price that is not marked, a time that is not updated. In a real browser, with the dev server, the real API, the real
+Frankfurter and a SQL Server of its own, since removed: the job ran at the start and stored three rates, and the products showed their own, their converted and
+their missing prices, in both languages, also on a narrow screen. Not checked: an order with a converted price over real HTTP, only in the tests; the host in Compose;
+the migration on the volume of Karam; a screen reader; the build for production in a browser; Linux.
+2026-12-30, Phase 2, Milestone 6, part A: lint, type check, 196 unit tests, the check of the client, the build and its size (205.0 kB of 250 kB) passed for `web/`; the Release
+build had 0 warnings, and 1372 .NET tests passed, without the two that run only on demand. In a real browser, with the dev server, the real API and a SQL Server of its own, since
+removed: the list, the search with one request for twelve letters, a refresh that kept it, a page that no longer exists, the empty state of a search and an error of the API, no
+answer of the API, a category chosen with the keyboard, Arabic, and a narrow screen in Arabic. This trial found a fault, "back" to a page of a longer category went to page 1,
+which is fixed and has a test. Not checked: the build for production in a browser, a screen reader, a signed-in user on this page, Linux.
 2026-12-30, Phase 2, Milestone 5, part B: in a clean copy of the committed files, lint, type check, 162 unit tests, the build and its size (202.4 kB of 250 kB) passed for `web/`. The Release build had 0 warnings; 1360 .NET tests passed and 2 were skipped, the two that run only on demand, in 5m 13s. The first full run
 found a fault of part A: the host tests did not have the theme of Keycloak, so three failed. Twelve faults
 put into a copy on purpose were each caught: the token in the console, in a storage and in an address, a sign-out that keeps the user, the token, the
@@ -420,6 +451,11 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
+- 2026-12-30: Phase 2, Milestone 6 finished and committed: the products screen is proven, with converted prices, images and a fast typist.
+- 2026-12-30: Karam decided that a price which rounds to 0.00 is 1 (built), and that the website tells a customer about a changed price after the order (Milestone 7).
+- 2026-12-30: Karam decided that a missing price is converted with a live exchange rate, and can be ordered (ADR-0044). Built, with Frankfurter.
+- 2026-12-30: Karam decided that the API refuses other currencies, that the products show their image, and that the title and the focus follow the screen. Built.
+- 2026-12-30: Phase 2, Milestone 6, part A built: the products screen, the available quantity in the lists and the endpoint of the currencies, as Karam decided.
 - 2026-12-30: Phase 2, Milestone 5 finished and committed: the sign-in is proven, and "Sign out" now also empties the page itself.
 - 2026-12-30: Karam decided that the pages of Keycloak have the look and the language of the website, instead of a login form of our own (ADR-0025). Built.
 - 2026-12-30: Phase 2, Milestone 5, part A built: the sign-in, the session, the guard and the menu. Karam chose one button that opens Keycloak, and `keycloak-js`.
@@ -430,9 +466,3 @@ Newest first, one line per event. Keep the last 15; older history is in Git.
 - 2026-12-30: Karam chose TanStack Query for the data of the server (ADR-0043). Added to the scaffold.
 - 2026-12-30: Phase 2, Milestone 3, part A built: the scaffold of the website in `web/`.
 - 2026-12-30: Karam decided that a first visit is in English and that the choice of the language is remembered (ADR-0042).
-- 2026-12-30: Karam decided that the endpoint that changes a customer comes with the screen "My details" (ADR-0040). Milestone 2 is finished.
-- 2026-12-30: Phase 2, Milestone 2, parts A and B committed: CORS from Options, the true `Retry-After`, the stable OpenAPI document.
-- 2026-12-29: Karam changed the UI kit to Vuetify 4 (ADR-0042, supersedes ADR-0041).
-- 2026-12-29: Karam decided R-072, Vuetify 3 (ADR-0041), and confirmed the six screens.
-- 2026-12-29: frontend rules added to AGENTS.md and `docs/frontend.md`; R-072 (UI kit) registered as Open; the list of ADRs moved to
-  `docs/decisions-summary.md`.

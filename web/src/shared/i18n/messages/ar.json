@@ -1,13 +1,15 @@
 {
   "app": {
-    "name": "OrderFlow"
+    "name": "OrderFlow",
+    "pageTitle": "{page} – {app}"
   },
   "language": {
     "en": "English",
     "ar": "العربية"
   },
   "actions": {
-    "close": "إغلاق"
+    "close": "إغلاق",
+    "tryAgain": "حاول مرة أخرى"
   },
   "navigation": {
     "label": "القائمة الرئيسية",
@@ -24,6 +26,21 @@
     "ended": "انتهت جلستك. يرجى تسجيل الدخول مرة أخرى.",
     "failed": "تعذر تسجيل الدخول. حاول مرة أخرى.",
     "unavailable": "لم ترد خدمة تسجيل الدخول. يرجى المحاولة لاحقًا."
+  },
+  "products": {
+    "search": "ابحث عن منتج",
+    "searchHint": "يجد الأسماء التي تبدأ بما تكتبه، في كل الفئات.",
+    "category": "الفئة",
+    "currency": "العملة",
+    "found": "عدد المنتجات: {count}",
+    "available": "المتوفر: {count}",
+    "noPrice": "لا يوجد سعر بعملة {currency}",
+    "noneFound": "لم نجد أي منتج",
+    "noneFoundHint": "لا يوجد اسم يبدأ بـ «{search}». جرّب نصًا أقصر أو كتابة أخرى.",
+    "noneInCategory": "لا توجد منتجات هنا",
+    "noneInCategoryHint": "اختر فئة أخرى، أو ابحث عن اسم.",
+    "image": "صورة {name}",
+    "converted": "محوّل بسعر الصرف اليوم"
   },
   "errors": {
     "unexpected": "حدث خطأ غير متوقع. حاول مرة أخرى لاحقًا.",

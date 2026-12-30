@@ -7,8 +7,10 @@ declare module 'vue-router' {
     isPublic?: true
     /** One of these roles is needed. Without a value, every signed-in user can open it. */
     roles?: readonly Role[]
-    /** The key of its name in the menu. A route without one is not in the menu. */
+    /** The key of its name: the title of the page, and the entry in the menu. */
     titleKey?: string
+    /** Its name is only the title of the page. */
+    isHiddenFromMenu?: true
   }
 }
 
@@ -28,7 +30,7 @@ export const routes: RouteRecordRaw[] = [
   {
     path: '/',
     name: PRODUCTS_ROUTE,
-    component: placeholder,
+    component: () => import('@/features/products/ProductsPage.vue'),
     meta: { isPublic: true, titleKey: 'navigation.products' },
   },
   {
@@ -55,6 +57,6 @@ export const routes: RouteRecordRaw[] = [
     path: '/sign-in',
     name: SIGN_IN_ROUTE,
     component: () => import('@/features/auth/SignInPage.vue'),
-    meta: { isPublic: true },
+    meta: { isPublic: true, titleKey: 'session.signIn', isHiddenFromMenu: true },
   },
 ]

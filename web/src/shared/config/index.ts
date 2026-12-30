@@ -29,5 +29,9 @@ export const config = {
     defaultPageSize: 10,
     maxPageSize: 1000,
   },
+  search: {
+    /** A search starts this long after the last key, not with every letter. */
+    debounceMs: 300,
+  },
   languageStorageKey: 'orderflow.language',
 } as const

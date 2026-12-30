@@ -4660,6 +4660,117 @@
         }
       }
     },
+    "/api/products/currencies": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Returns the currencies that a user can choose for the prices.",
+        "operationId": "getCurrencies",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrenciesDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrenciesDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrenciesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/products/stock": {
       "post": {
         "tags": [
@@ -5993,6 +6104,27 @@
         },
         "description": "The input of the first stock record of a product."
       },
+      "CurrenciesDto": {
+        "required": [
+          "supported",
+          "default"
+        ],
+        "type": "object",
+        "properties": {
+          "supported": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The currency codes (ISO 4217), in the order in which they are shown."
+          },
+          "default": {
+            "type": "string",
+            "description": "The currency of a user who has not chosen one. It is one of the supported ones."
+          }
+        },
+        "description": "The currencies that a user can choose for the prices."
+      },
       "CustomerAdminDto": {
         "required": [
           "name",
@@ -7207,9 +7339,9 @@
           "prices": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/MoneyDto"
+              "$ref": "#/components/schemas/ProductPriceDto"
             },
-            "description": "The prices, one per currency, sorted by currency."
+            "description": "The prices, one per currency, sorted by currency. A supported currency without a price of its own has a converted one, unless there\nis no exchange rate."
           }
         },
         "description": "A product."
@@ -7218,7 +7350,8 @@
         "required": [
           "sku",
           "name",
-          "prices"
+          "prices",
+          "available"
         ],
         "type": "object",
         "properties": {
@@ -7246,12 +7379,41 @@
           "prices": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/MoneyDto"
+              "$ref": "#/components/schemas/ProductPriceDto"
             },
-            "description": "The prices, one per currency, sorted by currency."
+            "description": "The prices, one per currency, sorted by currency. A supported currency without a price of its own has a converted one, unless there\nis no exchange rate."
+          },
+          "available": {
+            "type": "integer",
+            "description": "How many can be ordered now: on hand minus reserved. 0 for a product without a stock record.",
+            "format": "int32"
           }
         },
         "description": "One row of the product list or of the product search."
+      },
+      "ProductPriceDto": {
+        "required": [
+          "amount",
+          "currency",
+          "isConverted"
+        ],
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "description": "The amount.",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string",
+            "description": "The currency code (ISO 4217)."
+          },
+          "isConverted": {
+            "type": "boolean",
+            "description": "True for a price that the product does not have itself: it is converted with the exchange rate of now, and changes with it."
+          }
+        },
+        "description": "The price of a product in one currency."
       },
       "RegisterCustomerDto": {
         "type": "object",

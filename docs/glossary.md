@@ -42,8 +42,8 @@ Rules:
 | Term | Meaning |
 |------|---------|
 | Order | A customer's request to buy products, in one currency. The aggregate root of this context. |
-| Order item | One product line of an order: product, quantity, unit price. Lives only inside an Order. Given when the order is placed, never added or removed afterwards; one item per product. An order has no maximum number of items (decided by Karam, 2026-12-25). |
-| Order item line | The input of one item when an order is placed (`OrderItemLine`): product, quantity, unit price. |
+| Order item | One product line of an order: product, quantity, unit price. With a converted price also the original price and the rate (ADR-0044). Lives only inside an Order. Given when the order is placed, never added or removed afterwards; one item per product. An order has no maximum number of items (decided by Karam, 2026-12-25). |
+| Order item line | The input of one item when an order is placed (`OrderItemLine`): product, quantity, unit price, and the original price and the rate of a converted one. |
 | Order number | The business number of an order. Unique. Different from the Guid Id. Produced by `IOrderNumberGenerator`; the format is `ORD-2026-000123`: the year and a six-digit number that starts again every year (ADR-0024). |
 | Order number counter | The last number given in a year (`OrderNumberCounter`, one row per year). A technical record of the database layer, not a domain concept: Orders only knows `IOrderNumberGenerator`. |
 | Order status | The lifecycle state of an order, controlled by the Order (ADR-0001): `Placed` (1), `Confirmed` (2), `Paid` (3), `Cancelled` (4). Allowed: Placed to Confirmed or Cancelled; Confirmed to Paid or Cancelled. Paid and Cancelled are final. |
@@ -65,6 +65,10 @@ Rules:
 | SKU | The stock-keeping unit: the business code of a product. Unique among non-deleted products. Stored in upper case; letters, digits, '-' and '_' only. |
 | Normalized name | The product name after the ADR-0014 normalization (`NormalizedName`), with Latin letters in upper case. Prefix search runs on it. Set by the Product whenever the name changes. |
 | Product price | The price of a product in one currency. One per currency. |
+| Converted price | The price in a currency in which the product has none, calculated with the exchange rate of today. Nobody has set it, and it changes with the rate (`PriceConverter`, ADR-0044). |
+| Exchange rate | How much of a currency one unit of the base currency is worth, as the rate provider said it last. Used for one day. |
+| Base currency | The currency that every stored rate starts from: the default currency, USD. |
+| Rate provider | The external service that knows the exchange rates, Frankfurter. `IExchangeRateProvider` is the rate provider in our own terms. |
 | Stock item | The stock of one product: on hand and reserved. The aggregate root for stock. |
 | On hand | The quantity physically in stock. |
 | Reserved | The counter of the quantity held by Reserved movements. Never above on hand. |

@@ -65,6 +65,9 @@ internal sealed class HostFactory(string connectionString, params (string Key, s
         // Nothing listens here either: a test that uploads replaces the scanner.
         builder.UseSetting("FileStorage:ClamAv:Host", "127.0.0.1");
         builder.UseSetting("FileStorage:ClamAv:Port", "1");
+        // And here: no test asks the real provider of the exchange rates, and no job runs that the test did not start.
+        builder.UseSetting("ExchangeRates:Frankfurter:BaseAddress", "http://127.0.0.1:1/");
+        builder.UseSetting("ExchangeRates:UpdateOnStart", "false");
         builder.UseSetting("Cors:AllowedOrigins:0", WebsiteOrigin);
         builder.UseSetting("Swagger:AuthorizationUrl", "https://keycloak.test/auth");
         builder.UseSetting("Swagger:TokenUrl", "https://keycloak.test/token");

@@ -27,6 +27,7 @@ public sealed partial class SwaggerTests : IAsyncDisposable
         "GET /api/products",
         "GET /api/products/categories",
         "GET /api/products/categories/{id}",
+        "GET /api/products/currencies",
         "GET /api/products/search",
         "GET /api/products/{id}",
     ];
@@ -57,6 +58,7 @@ public sealed partial class SwaggerTests : IAsyncDisposable
         ["GET /api/products/admin/{id}"] = "getProductForAdmin",
         ["GET /api/products/categories"] = "getCategories",
         ["GET /api/products/categories/{id}"] = "getCategory",
+        ["GET /api/products/currencies"] = "getCurrencies",
         ["GET /api/products/search"] = "searchProducts",
         ["GET /api/products/{id}"] = "getProduct",
         ["GET /api/products/{productId}/stock"] = "getStock",

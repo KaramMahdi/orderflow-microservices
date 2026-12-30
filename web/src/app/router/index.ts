@@ -4,6 +4,7 @@ import { config } from '@/shared/config'
 import { takeReturnPath } from '@/shared/session/returnPath'
 import { useSessionStore } from '@/shared/session/sessionStore'
 import { canOpen } from './access'
+import { announceScreen } from './announceScreen'
 import { PRODUCTS_ROUTE, routes, SIGN_IN_ROUTE } from './routes'
 
 /** The way to the sign-in page, which leads back to the page that the user wanted. */
@@ -15,6 +16,9 @@ export function createOrderFlowRouter(pinia: Pinia) {
   const session = useSessionStore(pinia)
   const router = createRouter({
     history: createWebHistory(),
+    // A new screen starts at its top. A new search or page of the same screen leaves the user where they are.
+    scrollBehavior: (to, from, savedPosition) =>
+      savedPosition ?? (to.path === from.path ? false : { top: 0 }),
     routes: [
       ...routes,
       {
@@ -43,6 +47,8 @@ export function createOrderFlowRouter(pinia: Pinia) {
     }
     return canOpen(to.meta, session.user) || { name: PRODUCTS_ROUTE }
   })
+
+  router.afterEach(announceScreen)
 
   return router
 }
