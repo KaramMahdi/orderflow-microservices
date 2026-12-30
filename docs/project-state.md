@@ -11,10 +11,10 @@ Last updated: 2026-12-30
 | | |
 |---|---|
 | Phase | 2, Vue.js frontend. Started by Karam on 2026-12-29. Phase 1 is merged into `main` and tagged `v1-monolith` |
-| Last finished milestone | Phase 2, Milestone 4: the generated client and the HTTP layer. The workflow of CI does not run the checks of `web/` yet |
+| Last finished milestone | Phase 2, Milestone 4: the generated client and the HTTP layer. |
 | Current milestone | None. Milestone 5 has not started |
 | In progress | Nothing |
-| Next step | Milestone 5, the sign-in, when Karam says so. Before the first pull request: push the branch and add it to the ruleset "Require CI" on GitHub |
+| Next step | Milestone 5, the sign-in, when Karam says so. Before the first pull request: push the branch, and add the branch and the check "Website" to the ruleset "Require CI" on GitHub |
 
 ## Branches
 
@@ -34,7 +34,7 @@ from the previous milestone branch, or the next pull request conflicts.
 - [x] 2. Backend preparation, with tests: CORS from Options with the exposed headers, a stable OpenAPI document (`operationId`, the download, the
   missing errors), and the true `Retry-After` (ADR-0035, ADR-0036, ADR-0040)
 - [x] 3. Scaffold: Vue 3, TypeScript, Vite, Vue Router, Pinia, ESLint, Prettier, Vitest, Vuetify 4, and vue-i18n with the direction (ADR-0042); versions pinned
-- [x] 4. The generated API client, the `ErrorCode` enum and one HTTP layer. The checks are npm scripts; the job in CI is a question for Karam
+- [x] 4. The generated API client, the `ErrorCode` enum and one HTTP layer, with the check in CI
 - [ ] 5. Screen 1, sign-in: token, route guards, sign-out, expiry, a menu for each role
 - [ ] 6. Screen 2, products
 - [ ] 7. Screen 3, create an order, with the countdown of a 429
@@ -129,7 +129,6 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 
 | Question | Needed by |
 |----------|-----------|
-| Does the workflow of CI get a job for `web/` now, with the scripts of [frontend.md](frontend.md)? | The first pull request |
 | What stays in Milestone 10, now that both languages and the direction come with Milestone 3 and with every screen (ADR-0042)? | Milestone 10 |
 | How does the theme of Vuetify get through a strict Content-Security-Policy (a nonce, or another way; ADR-0042)? | Milestone 11 |
 | Where does screen 6, "My details", go: with Milestone 7 (before the first order) or in a milestone of its own? | Milestone 7 |
@@ -143,8 +142,8 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 
 - The colours of Vuetify are a `<style>` element that the page writes, which a strict Content-Security-Policy blocks (Milestone 11).
 - No tool measures the accessibility of the website yet: the contrast and the keyboard were not checked beyond what Vuetify brings.
-- CI does not check `web/` yet. Only a test of the host runs there, which compares `web/openapi.json` with the API. Until then a client that was not
-  generated again is only found by `npm run check:client` on a developer machine.
+- The job "Website" of the CI never ran on GitHub: the branch is not pushed. A pull request can be merged without it until Karam adds it to the
+  ruleset "Require CI".
 - After a 401 the token is gone, but the cache of TanStack Query keeps its data until the sign-out of Milestone 5 (ADR-0043).
 - The website never called the real API: the HTTP layer is only tested with answers that the tests make.
 - The pages `/` and `/sign-in` of the website are empty until Milestone 5. A 401 leads to `/sign-in` and does not remember where the user was.
@@ -391,6 +390,7 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
+- 2026-12-30: the CI got the job "Website" for `web/`, as Karam decided.
 - 2026-12-30: Phase 2, Milestone 4 finished and committed: the client from Orval, the HTTP layer, the texts of the errors. Karam decided the rule for retries.
 - 2026-12-30: Phase 2, Milestone 3 finished and committed: the scaffold of the website, its lint rule for texts and its size budget.
 - 2026-12-30: Karam chose TanStack Query for the data of the server (ADR-0043). Added to the scaffold.
@@ -406,4 +406,3 @@ Newest first, one line per event. Keep the last 15; older history is in Git.
 - 2026-12-29: Karam decided R-032 to R-037 and the open points of Phase 2 (ADR-0034 to ADR-0040).
 - 2026-12-28: tag `v1-monolith` set on `3da8b08` and pushed. Phase 1 is finished.
 - 2026-12-28: pull request 18 (Phase 1) merged into `main` as `3da8b08`, its CI check green.
-- 2026-12-28: pull request 18 (Phase 1) opened from `phase-1-modular-monolith` to `main`.

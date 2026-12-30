@@ -15,7 +15,7 @@ In the folder `web`, with Node 26 or newer. The same commands, ready to copy, ar
 
 ## The checks
 
-These are the scripts for CI, in this order, after `npm ci`. The workflow does not run them yet: that waits for Karam. Each one ends with an error code when something is wrong. The build needs
+The job "Website" of the CI runs these scripts, in this order, after `npm ci`. Each one ends with an error code when something is wrong. The build needs
 `VITE_API_ORIGIN`, from `web/.env` or from the environment.
 
 | Script | Checks |

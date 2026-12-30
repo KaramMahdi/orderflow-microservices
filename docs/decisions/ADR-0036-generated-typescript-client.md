@@ -38,7 +38,7 @@ Option chosen: **A, a generated client with a check in CI.** The build fails whe
   Both are committed. A test of the host fails when the document of the API and the file differ. The comments of the code are in the document, so
   line endings are made the same: Git gives them others on Windows than on Linux.
 - **The client is compared with the file** by `npm run check:client`: it generates again and fails when Git shows a difference. The test of the host
-  runs in CI already. This script does not, until the workflow gets a job for `web/`.
+  runs in the job "Build and test" of the CI, and this script in the job "Website".
 - Tests: the CI check, and a test in the host that every operation has a unique `operationId`.
 
 ## Revisit when
