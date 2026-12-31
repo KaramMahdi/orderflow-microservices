@@ -72,7 +72,7 @@ What came up while building is decided in [ADR-0032](decisions/ADR-0032-choices-
 | R-033 | CORS and origins | Decided | Different origins. The host allows the origins of a list from Options. The website is `http://localhost:5173`, for the container and for Vite. | [ADR-0035](decisions/ADR-0035-website-and-api-on-different-origins.md) |
 | R-034 | Frontend and API drift apart | Decided | A TypeScript client generated from the OpenAPI document. CI fails when it is out of date. | [ADR-0036](decisions/ADR-0036-generated-typescript-client.md) |
 | R-035 | UI permissions mistaken for security | Decided | The API enforces everything. The website only hides what a role cannot use. | [ADR-0037](decisions/ADR-0037-permissions-in-the-website.md) |
-| R-036 | How the frontend is served | Decided | An nginx container in Compose, on 127.0.0.1. It serves files only, without a proxy to the API. | [ADR-0038](decisions/ADR-0038-website-in-an-nginx-container.md) |
+| R-036 | How the frontend is served | Decided | An nginx container in Compose, on 127.0.0.1. It serves files only, without a proxy to the API. The public addresses are put in at build time, and nginx makes a CSP nonce for every answer. | [ADR-0038](decisions/ADR-0038-website-in-an-nginx-container.md) |
 | R-037 | Rendering needs | Decided | A plain Vue single-page app. No server-side rendering. | [ADR-0039](decisions/ADR-0039-plain-single-page-app.md) |
 | R-072 | The UI kit, and right-to-left | Decided | Vuetify 4, the only kit. Arabic and English, right-to-left from day one: the direction follows the language, and all screens are tested in both. | [ADR-0042](decisions/ADR-0042-vuetify-4.md) |
 

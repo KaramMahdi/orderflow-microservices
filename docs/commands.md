@@ -52,7 +52,8 @@ The addresses that the website calls. Do it once:
 Copy-Item .env.example .env
 ```
 
-The dev server, on <http://localhost:5173>. The port is fixed, because the API and Keycloak allow no other one:
+The dev server, on <http://localhost:5173>. The port is fixed, because the API and Keycloak allow no other one. The container of the
+website uses it too, so stop that one first (`docker compose stop web`, in the folder of the repository):
 
 ```powershell
 npm run dev

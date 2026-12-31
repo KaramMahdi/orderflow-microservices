@@ -239,6 +239,7 @@ The ports are the values of `.env.example`.
 | OpenAPI document | <http://localhost:8080/openapi/v1.json> | `HOST_HTTP_PORT` | The network |
 | Health | <http://localhost:8080/health> | `HOST_HTTP_PORT` | The network |
 | Hangfire dashboard | <http://localhost:8082/hangfire> | `HANGFIRE_DASHBOARD_PORT` | This machine only, without a login |
+| Website | <http://localhost:5173> | `WEB_HTTP_PORT` | This machine only |
 | Keycloak account page | <http://localhost:8081/realms/orderflow/account> | `KEYCLOAK_HTTP_PORT` | This machine only |
 | Keycloak console | <http://localhost:8081/admin/> | `KEYCLOAK_HTTP_PORT` | This machine only |
 

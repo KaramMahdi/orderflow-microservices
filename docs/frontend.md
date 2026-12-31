@@ -14,6 +14,9 @@ In the folder `web`, with Node 26 or newer. The same commands, ready to copy, ar
 3. `npm run dev` starts the website on <http://localhost:5173>. Keycloak must run to sign in, and the API as soon as a screen
    reads data. The port is fixed: Keycloak and the API know no other one.
 
+`docker compose up --build` also starts the website, built and served by nginx, on the same port: stop the container `web` before you start the
+dev server. A change of an address in the `.env` of the repository needs `--build`.
+
 ## The checks
 
 The job "Website" of the CI runs these scripts, in this order, after `npm ci`. Each one ends with an error code when something is wrong. The build needs
@@ -261,7 +264,8 @@ Add a new screen that follows a status to the list `SCREENS` of `web/test/pollin
 - Never use `v-html`, and never build HTML from the text of the server. An exception needs the written approval of Karam.
 - Write nothing inline, neither scripts nor styles, so that a strict Content-Security-Policy works. nginx sends the policy
   ([ADR-0038](decisions/ADR-0038-website-in-an-nginx-container.md)), and Phase 7 tests it. It is the main defence of the token in
-  memory (ADR-0034).
+  memory (ADR-0034). The dev server sends no policy: what it blocks is seen only in the container.
+- A new address that the page calls, frames or loads images from must be added to the policy in `web/nginx/nginx.conf.template`.
 
 ## Part of "done"
 

@@ -22,6 +22,10 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       strictPort: true,
     },
+    html: {
+      // nginx puts a new number in the place of this word with every answer (ADR-0042). The dev server sends no policy.
+      cspNonce: 'CSP_NONCE',
+    },
     build: {
       sourcemap: false,
     },

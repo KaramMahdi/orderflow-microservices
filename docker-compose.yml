@@ -1,4 +1,4 @@
-# OrderFlow Phase 1: the host, the database migrator, Keycloak, ClamAV and SQL Server.
+# OrderFlow: the website, the host, the database migrator, Keycloak, ClamAV and SQL Server.
 # Every value comes from .env (copy .env.example to .env and fill it in).
 
 # The migrator and the host use the same database and login.
@@ -207,6 +207,34 @@ services:
       timeout: ${HEALTHCHECK_TIMEOUT}
       retries: ${HEALTHCHECK_RETRIES}
       start_period: ${HOST_HEALTHCHECK_START_PERIOD}
+
+  # The website (ADR-0038). nginx serves its files and calls no other container, so it waits for none: the browser calls the API and
+  # Keycloak at their own addresses (ADR-0035).
+  web:
+    build:
+      context: ./web
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:?NODE_IMAGE must be set in .env}
+        NGINX_IMAGE: ${NGINX_IMAGE:?NGINX_IMAGE must be set in .env}
+        # As the browser sees them. The build writes them into the files.
+        VITE_API_ORIGIN: ${API_PUBLIC_URL:?API_PUBLIC_URL must be set in .env}
+        VITE_KEYCLOAK_ORIGIN: ${KEYCLOAK_PUBLIC_URL}
+        WEB_CONTAINER_PORT: ${WEB_CONTAINER_PORT:?WEB_CONTAINER_PORT must be set in .env}
+    image: ${WEB_IMAGE:?WEB_IMAGE must be set in .env}
+    ports:
+      # Only from this machine: there is no TLS, and the sign-in works only here too.
+      - "127.0.0.1:${WEB_HTTP_PORT:?WEB_HTTP_PORT must be set in .env}:${WEB_CONTAINER_PORT}"
+    environment:
+      TZ: ${SERVER_TIMEZONE}
+    mem_limit: ${WEB_MEM_LIMIT:?WEB_MEM_LIMIT must be set in .env}
+    logging: *limited-log
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent --show-error --output /dev/null http://127.0.0.1:${WEB_CONTAINER_PORT}/health || exit 1"]
+      interval: ${HEALTHCHECK_INTERVAL}
+      timeout: ${HEALTHCHECK_TIMEOUT}
+      retries: ${HEALTHCHECK_RETRIES}
+      start_period: ${WEB_HEALTHCHECK_START_PERIOD:?WEB_HEALTHCHECK_START_PERIOD must be set in .env}
 
 volumes:
   sqldata:

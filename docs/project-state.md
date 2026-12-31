@@ -11,10 +11,10 @@ Last updated: 2026-12-31
 | | |
 |---|---|
 | Phase | 2, Vue.js frontend. Started by Karam on 2026-12-29. Phase 1 is merged into `main` and tagged `v1-monolith` |
-| Last finished milestone | Phase 2, Milestone 9: the image of a product, with upload, status and download (2026-12-31) |
-| Current milestone | Milestone 10, both languages and the direction. Not started |
-| In progress | Nothing |
-| Next step | The prompt of Karam for Milestone 10. It starts with a question for him: see "Waiting for Karam". The one pull request of the phase goes to `main` after the last milestone. Before it: push the branch, and add the check "Website" to the ruleset "Require CI" on GitHub |
+| Last finished milestone | Phase 2, Milestone 11: the website in its nginx container (2026-12-31). Milestone 10 is not finished |
+| Current milestone | Milestone 10, both languages and the direction. Part A is built and approved by Karam (2026-12-31), not committed. Its part B has not come: Milestone 11 was done first |
+| In progress | Not committed: Milestone 10, part A, with the words inside the messages of the API, and before it the encoding of ids in the paths of the client |
+| Next step | Karam says how the work of Milestone 10 is committed: with its part B, or before it. Then Milestone 12. The one pull request of the phase goes to `main` after the last milestone. Before it: push the branch, and add the check "Website" to the ruleset "Require CI" on GitHub |
 
 ## Branches
 
@@ -40,8 +40,8 @@ from the previous milestone branch, or the next pull request conflicts.
 - [x] 7. Screen 3, create an order, with the countdown of a 429, and screen 6, "My details"
 - [x] 8. Screen 4, my orders, with a status that can change and the button to pay
 - [x] 9. Screen 5, upload the image of a product
-- [ ] 10. Arabic and English with vue-i18n, right to left
-- [ ] 11. Docker: the image, the nginx configuration (no `/api` proxy), the service in Compose
+- [ ] 10. Arabic and English with vue-i18n, right to left (part A approved)
+- [x] 11. Docker: the image, the nginx configuration (no `/api` proxy), the service in Compose
 - [ ] 12. Tests: Vitest, and Playwright on the Compose stack
 - [ ] 13. README of the phase, pull request, tag `v2-frontend`
 
@@ -73,6 +73,11 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
   again every 10 seconds (`config.polling`): an assumption that Karam accepted with part A.
 - **The file screen** (Karam, 2026-12-31), built in Milestone 9, part A: an uploaded file becomes the image of the product at once (ADR-0040), and
   GIF is a new type of the API (ADR-0012), next to PNG, JPEG and PDF. The screen takes the three images only.
+- **The time of the server** (Karam, 2026-12-31), built in Milestone 10, part A: next to a time, or in the head of its column, the page says "server time" (ADR-0040).
+- **The words inside the messages of the API** (Karam, 2026-12-31), built in Milestone 10, part A: the API translates a status and the name of a field too (ADR-0021).
+  A new enum or field in a message needs its `MessageKey` and its text in both languages.
+- **The website in Docker** (Karam, 2026-12-31), built in Milestone 11: no proxy from `/api` in nginx, although both prompts named one (ADR-0035 and
+  ADR-0038 stand); nginx makes a nonce for every answer, for the colours of Vuetify (ADR-0042); the public addresses of the API and of Keycloak are put in while the image is built (ADR-0038).
 - **The UI kit is Vuetify 4** (Karam, 2026-12-29, ADR-0042, supersedes ADR-0041), with right-to-left from day one. A first visit is in
   English, and the choice is remembered in the browser (Karam, 2026-12-30).
 - **Errors in the website** (Karam, 2026-12-29): ADR-0040 stands, although the prompt of the frontend rules said "from the ErrorCode, not from text".
@@ -142,8 +147,6 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 
 | Question | Needed by |
 |----------|-----------|
-| What stays in Milestone 10, now that both languages and the direction come with Milestone 3 and with every screen (ADR-0042)? | Milestone 10 |
-| How does the theme of Vuetify get through a strict Content-Security-Policy (a nonce, or another way; ADR-0042)? | Milestone 11 |
 | Is an email of a customer that nobody verified good enough for notifications (ADR-0040)? | Phase 4 |
 | How does a production realm leave out the test users? | Phase 6 |
 | Does Phase 5 still build our own Identity service, when Keycloak does the work? | Phase 5 |
@@ -152,11 +155,11 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 
 ## Known gaps in the code
 
-- The colours of Vuetify are a `<style>` element that the page writes, which a strict Content-Security-Policy blocks (Milestone 11).
+- The image of the website works for one pair of addresses, the ones of its build. An image in a registry needs another way (Phase 6, ADR-0038).
+- The website has no icon: a browser that asks for `/favicon.ico` gets a 404.
 - No tool measures the accessibility of the website yet. The sign-in was checked by hand (Milestone 5): labels, the order of the Tab key, the visible focus, and
   the contrast of the form of Keycloak. No screen reader was used.
 - Nobody compares a new exchange rate with the old one, and a provider that answers with old rates is not noticed (ADR-0044).
-- The images of the products come from the address of the API: a strict Content-Security-Policy must allow it in `img-src` (Milestone 11).
 - Another page of the product list keeps the scroll position, so the user is still at its end.
 - On the page of Keycloak the message of a wrong password is not tied to its field (`aria-describedby`), and its list of languages changes the page
   at once. Both are in the templates of Keycloak, which our theme does not copy.
@@ -175,15 +178,16 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 - The job "Website" of the CI never ran on GitHub: the branch is not pushed. A pull request can be merged without it until Karam adds it to the
   ruleset "Require CI".
 - The screen for the image of a product finds only products that are for sale: the search of the API returns no others.
-- An id from the address of a page goes into the path of a request without encoding, because the generated client does not encode it. A made-up link such as
-  `/product-image?product=../categories` lets the page read another address of the API with the token of the user. The API still checks every request, and no
-  harm was found. Orval has a setting for it (`urlEncodeParameters`), which was not tried.
 - An upload has 60 seconds in all, the virus scan included: a very slow connection does not get 5 MB through. If the user leaves the screen, the upload goes on.
 - After an upload while ClamAV is down, the file is "Being checked" until the job marks it as Failed, for up to two hours.
 - An animated GIF moves in the products page without a way to stop it (accessibility).
 - A database that was seeded before Milestone 9 keeps the old text of `Catalog.ImageNotUsable`, which does not name GIF: the seed only adds.
 - The website reads at most 1000 categories, the largest page of the API. The select shows no more.
-- An error of the search names the field as the API calls it, "Text".
+- The message of the API about a file that is too large writes the size as it is, "5242880 bytes". The one about an unknown owner of a file writes the module and the
+  entity as the client sent them.
+- The Arabic messages of the API call a category "تصنيف", the website calls it "فئة".
+- A database gets the words inside the messages (statuses, names of fields) when the migrator runs. Before that a message has their English names.
+- The digits of an Arabic number are those that the browser takes for `ar`. In Chrome and Node they are 1, 2, 3; other browsers were not checked.
 - The theme of the Keycloak pages covers signing in and registering, which were looked at. Its other pages, such as an expired link, have the same styles
   but nobody has seen them. The account page and the console keep the look of Keycloak.
 - A language that the user chooses on the page of Keycloak does not come back to the website.
@@ -261,6 +265,33 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 - Orders and Catalog use the manager or the repository of each other directly ([context-map.md](context-map.md), until R-016).
 
 ## Last verified
+
+2026-12-31, Phase 2, Milestone 11, part B, in a clean copy with only the files of the commit, so without the work of Milestone 10: the Release build had 0 warnings; 1441 .NET tests passed and 2 were skipped, the two that run only on demand.
+For `web/` lint, 448 unit tests, the build with its type check, its size (209.7 kB of 250 kB) and the generated client passed. `docker compose up --build` in a separate project, from empty volumes, since removed, ended with 0 after 3m 14s.
+Checked: eight deep links, and in a real browser a refresh on "My orders" that kept the page and the user; the headers of the page, the scripts, the 404s and the health check. This trial found one fault, now fixed with a test: a missing file outside
+`/assets`, such as `/robots.txt`, got the page with 200; now it is a 404. The port of the website never reaches the host: `/api` and `/hangfire` get the page there. The dashboard answers on port 8082 of this machine only, not on 5173, not on 8080, also with a false `Host` header,
+and not at the network address. The image has 103 MB, 102 of them nginx. Every layer was searched: no Node, no source file, no source map, no `.env`, and none of the nine passwords and secrets of the trial. nginx used 15 MB of 64 at rest and 7 MB at most in the samples under the load of 40 connections; its highest
+value was 11 MB after a new start. Not checked: a start with the `.env` and the volumes of Karam, other browsers than the one of the app, Linux.
+
+2026-12-31, Phase 2, Milestone 11, part A: the Release build had 0 warnings; 1454 .NET tests passed and 2 were skipped, the two that run only on demand. For `web/` lint, 470 unit tests, the build with its type check, its size (209.7 kB
+of 250 kB) and the check of the client passed. Eight faults put in on purpose, among them root, a proxy, `unsafe-inline`, an open port and no memory limit, were each caught. `docker compose up --build` in a separate project, from
+empty volumes, since removed, ended with 0 after 5m 43s: five containers healthy and two ended with 0. The website used 11 MB of 64 MB, and its image has 103 MB. Checked at nginx: a new nonce for every answer, the same in the policy
+and in the page, no 304 for the page, a year for `/assets`, 404 for a lost file there, gzip, the user `nginx`, only 127.0.0.1. In a real browser at port 5173: signing in as an administrator and as a customer, a reload that kept the
+user, an image that was uploaded and downloaded, an order that was paid, Arabic, and signing out. This trial found one fault, now fixed and covered by a test: the policy stopped the form of `keycloak-js` for signing out, so the session at Keycloak went on. An inline script, an inline
+style and a call to another address, put in on purpose, were blocked, and the website itself broke no rule after the fix. Not checked: a start with the `.env` and the volumes of Karam, a clean clone, a narrow phone screen, other browsers than the one of the
+app, Linux.
+
+2026-12-31, Phase 2, Milestone 10, part A, with the words inside the messages of the API: lint, type check, 468 unit tests, the build and its size (209.7 kB of 250 kB) passed for `web/`, and the check
+of the client with the new client staged. The Release build had 0 warnings; 1445 .NET tests passed and 2 were skipped, the two that run only on demand. The first full run failed one test, which still expected
+the name "Content" instead of the new word "File"; after its correction the projects of the host, the database and the architecture ran again. Five of the six new tests of the
+words failed before the change, and the new check for enums found a value that nobody had listed. Through the real host and a real SQL Server an Arabic message named a field and a
+status in Arabic. Before this change nine faults put into copies of `web/` on purpose were each caught, among them a missing, an unused and an untranslated text, a time that moves to the zone of the browser, and a
+language that is not remembered. Our texts for Keycloak have the same keys in both languages, and so has Vuetify for what the website uses. Not checked: a real browser, other browsers than Chrome, and the
+new texts in the database of Karam.
+
+2026-12-31, the encoding of ids in the paths of the client: lint, type check, 453 unit tests, the build and its size (209.7 kB of 250 kB) passed for `web/`, and the check of the client with the new
+client staged. Six of the new tests failed before the change: `../categories` as the id of a product then asked for `/api/categories`. Not checked: a real browser with the real API, and the .NET tests,
+because nothing in `src` changed. An id that is only `..` is not changed by the encoding: the request goes to `/api/`, which is no address of the API.
 
 2026-12-31, Phase 2, Milestone 9, part B: in a clean copy of the files of the commit, lint, type check, 446 unit tests, the build and its size (209.7 kB of 250 kB) passed for `web/`, and the check
 of the client in the repository; the Release build had 0 warnings, and 1431 .NET tests passed and 2 were skipped, the two that run only on demand. Twelve faults put into copies on purpose
@@ -477,6 +508,10 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 ## Working notes
 
+- An existing `.env` needs eight new lines (Milestone 11), or Compose stops with a message: `NODE_IMAGE`, `NGINX_IMAGE`, `WEB_IMAGE`, `WEB_HTTP_PORT`,
+  `WEB_CONTAINER_PORT`, `API_PUBLIC_URL`, `WEB_MEM_LIMIT` and `WEB_HEALTHCHECK_START_PERIOD`, with the values of `.env.example`. With the older ones below, 17 lines are missing in Karam's
+  local `.env` (2026-12-31).
+- The container `web` and the dev server use the same port, 5173: stop one of them.
 - The dev server and the build of the website need `web/.env`, a copy of `web/.env.example`. Karam's machine has it since 2026-12-30, with
   `VITE_KEYCLOAK_ORIGIN` of Milestone 5.
 - TypeScript is 6.0.3, not 7: `typescript-eslint` 8.79.0 accepts nothing from 6.1 on.
@@ -526,18 +561,18 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
+- 2026-12-31: Phase 2, Milestone 11 finished and committed, without the open work of Milestone 10: the container of the website is proven, and a missing file is a 404.
+- 2026-12-31: Karam approved Milestone 11, part A.
+- 2026-12-31: Phase 2, Milestone 11, part A built, not committed: nginx serves the website in Compose, with a strict policy, and signing in and out works through it.
+- 2026-12-31: Karam decided: no proxy in nginx, a nonce made by nginx for every answer, and the public addresses at build time.
+- 2026-12-31: Karam approved Milestone 10, part A.
+- 2026-12-31: Karam had the API translate the statuses and the names of the fields inside its messages. Built, not committed.
+- 2026-12-31: Karam decided that the page says "server time" next to its times. Built, not committed.
+- 2026-12-31: Phase 2, Milestone 10, part A built, not committed: every text has both languages, with tests for missing, unused and untranslated keys.
+- 2026-12-31: Karam had the generated client encode every id in a path. Built, not committed: an id in a link can no longer lead to another address of the API.
 - 2026-12-31: Phase 2, Milestone 9 finished and committed: the file screen is proven, and the name of a file can never be a path or HTML.
 - 2026-12-31: Karam approved Milestone 9, part A.
 - 2026-12-31: Phase 2, Milestone 9, part A built, not committed: uploading the image of a product with its progress, the status of its files, and the download.
 - 2026-12-31: Karam decided that an uploaded file becomes the image of the product at once, and that GIF is allowed next to PNG and JPEG.
 - 2026-12-31: Phase 2, Milestone 8 finished and committed: my orders is proven, with no timer left behind after leaving a screen.
 - 2026-12-31: Karam approved Milestone 8, part A.
-- 2026-12-31: Phase 2, Milestone 8, part A built, not committed: my orders with paging, the details of an order, a status that follows the API, and paying.
-- 2026-12-31: Karam decided that the API reads the current name of a product for an order, and that paying is part of Milestone 8, part A.
-- 2026-12-31: Phase 2, Milestone 7 finished and committed: the order screen is proven, with every error of the API, and names in the other direction.
-- 2026-12-31: Karam approved Milestone 7, part A.
-- 2026-12-30: Phase 2, Milestone 7, part A built: creating an order and "My details", with the endpoint that changes a customer.
-- 2026-12-30: Karam decided that the messages of the API say the name of the product, and that "My details" is built with the order screen.
-- 2026-12-30: Phase 2, Milestone 6 finished and committed: the products screen is proven, with converted prices, images and a fast typist.
-- 2026-12-30: Karam decided that a price which rounds to 0.00 is 1 (built), and that the website tells a customer about a changed price after the order (Milestone 7).
-- 2026-12-30: Karam decided that a missing price is converted with a live exchange rate, and can be ordered (ADR-0044). Built, with Frankfurter.

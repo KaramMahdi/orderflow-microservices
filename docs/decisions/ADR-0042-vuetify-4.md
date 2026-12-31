@@ -47,8 +47,9 @@ Checked on 2026-12-29 in the documentation, the npm registry and the source of V
   component: one more reason to write no CSS for what the kit does.
 - **The strict Content-Security-Policy needs care (ADR-0034, ADR-0038),** as with version 3. Vuetify writes the colours of its theme into a
   `<style>` element while the page runs. A policy without `'unsafe-inline'` blocks it, unless the element has the nonce of the policy (option
-  `theme.cspNonce`). A nonce must be new for every answer, and nginx serves fixed files. How this is solved is settled with the nginx
-  configuration in Milestone 11.
+  `theme.cspNonce`). A nonce must be new for every answer, and nginx serves fixed files. **nginx makes it** (Karam, 2026-12-31): the build
+  writes a fixed word into the page, nginx replaces it with a random number in every answer and names the same number in the policy,
+  and the website gives it to Vuetify. No package was needed.
 - vue-i18n and the direction are part of the scaffold (Milestone 3), and every screen is built and tested in both languages in its own
   milestone. The plan has all of this in Milestone 10, after the screens.
 - This decision approves `vuetify`. Other packages around it, such as the plugin for Vite or an icon font, still need approval.

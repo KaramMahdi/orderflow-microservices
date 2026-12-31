@@ -41,7 +41,7 @@ All Accepted, decided by Karam. Full register: [risks.md](risks.md).
 - [ADR-0035](decisions/ADR-0035-website-and-api-on-different-origins.md): website and API on different origins, CORS from Options; the website is `http://localhost:5173` (R-033).
 - [ADR-0036](decisions/ADR-0036-generated-typescript-client.md): a TypeScript client generated from the OpenAPI document with Orval, checked in CI (R-034).
 - [ADR-0037](decisions/ADR-0037-permissions-in-the-website.md): the API enforces every permission; the website only hides (R-035).
-- [ADR-0038](decisions/ADR-0038-website-in-an-nginx-container.md): an nginx container serves the website, files only, no proxy to the API (R-036).
+- [ADR-0038](decisions/ADR-0038-website-in-an-nginx-container.md): an nginx container serves the website, files only, no proxy to the API; the public addresses are put in at build time, and nginx makes a CSP nonce for every answer (R-036).
 - [ADR-0039](decisions/ADR-0039-plain-single-page-app.md): a plain Vue single-page app, no server-side rendering (R-037).
 - [ADR-0040](decisions/ADR-0040-scope-of-the-website.md): six screens (My details is new); customers change their details; `Retry-After` is the time really left; everybody sees the available stock and the image; messages and order items say the current name of a product; an uploaded file becomes the image of its product at once (PNG, JPEG, GIF).
 - [ADR-0041](decisions/ADR-0041-vuetify-and-right-to-left.md): superseded by ADR-0042.
