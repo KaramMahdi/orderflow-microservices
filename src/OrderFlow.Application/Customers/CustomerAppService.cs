@@ -26,6 +26,7 @@ public sealed class CustomerAppService(
     PagedQueryReader pagedQueryReader,
     IMapper mapper,
     IInputValidator<RegisterCustomerDto> registerValidator,
+    IInputValidator<UpdateCustomerDto> updateValidator,
     IInputValidator<PagedRequestDto> pageValidator,
     ILogger<CustomerAppService> logger) : ICustomerAppService
 {
@@ -55,6 +56,23 @@ public sealed class CustomerAppService(
         logger.CustomerRead(customer.Id);
 
         return customer;
+    }
+
+    /// <inheritdoc />
+    public async Task<CustomerDto> UpdateMineAsync(UpdateCustomerDto input, CancellationToken cancellationToken = default)
+    {
+        updateValidator.Validate(input);
+
+        var customerId = await currentCustomerReader.GetIdAsync(cancellationToken).ConfigureAwait(false);
+        logger.ChangingCustomer(customerId);
+
+        var customer = await customerRepository.FindAsync(customerId, cancellationToken).ConfigureAwait(false) ?? throw CurrentCustomerReader.NotRegistered();
+        var address = InputCheck.ToAddress(input.Address, nameof(input.Address));
+        await customerManager.ChangeDetailsAsync(customer, input.Name, input.Email, address, cancellationToken).ConfigureAwait(false);
+        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        logger.CustomerChanged(customerId);
+
+        return mapper.Map<CustomerDto>(customer);
     }
 
     /// <inheritdoc />

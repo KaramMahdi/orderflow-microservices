@@ -870,6 +870,23 @@ export interface StockItemAdminDto {
 export type Stream = Blob;
 
 /**
+ * The new details of the signed-in customer. All of them are replaced.
+ */
+export interface UpdateCustomerDto {
+  /**
+     * The name.
+     * @nullable
+     */
+  name?: string | null;
+  /**
+     * The email address, unique among customers.
+     * @nullable
+     */
+  email?: string | null;
+  address?: null | AddressDto;
+}
+
+/**
  * A user with its roles. Users live in Keycloak, so they have no audit columns (ADR-0025).
  */
 export interface UserDto {

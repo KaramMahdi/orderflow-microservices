@@ -105,6 +105,8 @@ public sealed class ValidatorTests
     {
         AssertInvalid(CustomersMessageKeys.FieldRequired, () => new RegisterCustomerValidator().Validate(new RegisterCustomerDto { Email = "a@example.com", Address = Shop.Address }));
         AssertInvalid(CommonMessageKeys.FieldRequired, () => new RegisterCustomerValidator().Validate(new RegisterCustomerDto { Name = "Karam", Email = "a@example.com" }));
+        AssertInvalid(CustomersMessageKeys.EmailInvalid, () => new UpdateCustomerValidator().Validate(new UpdateCustomerDto { Name = "Karam", Email = "bad", Address = Shop.Address }));
+        AssertInvalid(CommonMessageKeys.FieldRequired, () => new UpdateCustomerValidator().Validate(new UpdateCustomerDto { Name = "Karam", Email = "a@example.com" }));
     }
 
     private static void AssertInvalid(MessageKey key, Action action) => ErrorAssert.Throws(ErrorCode.ValidationFailed, key, action);

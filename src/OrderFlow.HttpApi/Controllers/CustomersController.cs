@@ -38,6 +38,15 @@ public sealed class CustomersController(ICustomerAppService customerAppService) 
     public async Task<ActionResult<CustomerDto>> GetMineAsync(CancellationToken cancellationToken) =>
         await customerAppService.GetMineAsync(cancellationToken);
 
+    /// <summary>Changes the name, the email and the address of the signed-in customer. Orders that exist do not change.</summary>
+    /// <param name="input">The new details.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    [HttpPut(ApiRoutes.Customers.Me)]
+    [EndpointName(OperationIds.UpdateMyCustomer)]
+    [Authorize(PolicyNames.CustomersOwn)]
+    public async Task<ActionResult<CustomerDto>> UpdateMineAsync(UpdateCustomerDto input, CancellationToken cancellationToken) =>
+        await customerAppService.UpdateMineAsync(input, cancellationToken);
+
     /// <summary>Returns a customer.</summary>
     /// <param name="id">The customer id.</param>
     /// <param name="cancellationToken">The cancellation token.</param>

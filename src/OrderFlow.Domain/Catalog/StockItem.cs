@@ -39,6 +39,10 @@ public sealed class StockItem : AggregateRoot
     /// <summary>The movements of this stock.</summary>
     public IReadOnlyList<StockMovement> Movements => _movements.AsReadOnly();
 
+    /// <summary>True when the quantity is available. <see cref="Reserve"/> throws without it.</summary>
+    /// <param name="quantity">The quantity.</param>
+    public bool CanReserve(int quantity) => quantity <= Available;
+
     /// <summary>Creates the stock of a product. Prefer <see cref="StockManager.CreateAsync"/>, which checks there is no other.</summary>
     /// <param name="productId">The product.</param>
     /// <param name="onHand">The initial quantity, not negative.</param>
@@ -81,7 +85,7 @@ public sealed class StockItem : AggregateRoot
             throw new ErrorException(ErrorCode.Conflict, CatalogMessageKeys.ReservationAlreadyExists, ProductId, orderId);
         }
 
-        if (quantity > Available)
+        if (!CanReserve(quantity))
         {
             throw new ErrorException(ErrorCode.Conflict, CatalogMessageKeys.OutOfStock, ProductId, quantity);
         }

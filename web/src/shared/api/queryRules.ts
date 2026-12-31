@@ -12,10 +12,13 @@ export function shouldRetryRead(failureCount: number, error: Error) {
   )
 }
 
-/** The rules for reading (ADR-0043). A change, such as an order or a payment, is never sent again by itself. */
+/**
+ * The rules for reading (ADR-0043). A change, such as an order or a payment, is never sent again by itself. Without "always", the
+ * library would keep it while the browser is offline, and send it later, when the user has long given up.
+ */
 export const queryClientConfig: QueryClientConfig = {
   defaultOptions: {
     queries: { retry: shouldRetryRead, staleTime: config.reading.staleTimeMs },
-    mutations: { retry: false },
+    mutations: { retry: false, networkMode: 'always' },
   },
 }

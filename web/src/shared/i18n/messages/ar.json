@@ -9,7 +9,9 @@
   },
   "actions": {
     "close": "إغلاق",
-    "tryAgain": "حاول مرة أخرى"
+    "tryAgain": "حاول مرة أخرى",
+    "loading": "جارٍ التحميل",
+    "secondsLeft": "الثواني المتبقية قبل أن تحاول مرة أخرى: {count}"
   },
   "navigation": {
     "label": "القائمة الرئيسية",
@@ -41,6 +43,57 @@
     "noneInCategoryHint": "اختر فئة أخرى، أو ابحث عن اسم.",
     "image": "صورة {name}",
     "converted": "محوّل بسعر الصرف اليوم"
+  },
+  "customers": {
+    "name": "الاسم",
+    "email": "البريد الإلكتروني",
+    "address": "العنوان",
+    "register": "حفظ ومتابعة",
+    "save": "حفظ التعديلات",
+    "registerHint": "نحتاج بياناتك مرة واحدة، قبل أول طلب.",
+    "saved": "تم حفظ بياناتك."
+  },
+  "orders": {
+    "addProduct": "أضف منتجًا",
+    "pickHint": "اكتب بداية الاسم.",
+    "quantity": "الكمية",
+    "remove": "إزالة {name}",
+    "noLines": "أضف منتجًا واحدًا على الأقل.",
+    "currencyHint": "للطلب كله عملة واحدة.",
+    "deliveryAddress": "عنوان التوصيل",
+    "totalHint": "يظهر المجموع بعد إرسال الطلب، والدفع لاحقًا.",
+    "place": "إرسال الطلب",
+    "unanswered": "ربما وصل طلبك. قبل أن ترسله مرة أخرى، راجع",
+    "detailsMissing": "لا نعرف بياناتك بعد",
+    "detailsMissingHint": "أدخل اسمك وعنوانك أولًا، ثم يمكنك الطلب.",
+    "placed": "استلمنا طلبك",
+    "placedAt": "تاريخ الطلب:",
+    "statusLabel": "الحالة:",
+    "readStatus": "تحديث الحالة",
+    "product": "المنتج",
+    "unitPrice": "سعر الوحدة",
+    "lineTotal": "المبلغ",
+    "total": "المجموع",
+    "priceChanged": "تغيّر أحد الأسعار قبل وصول طلبك. يعرض الجدول السعرين.",
+    "priceBefore": "السعر الذي رأيته:",
+    "status": {
+      "placed": "تم الإرسال",
+      "confirmed": "مؤكد، بانتظار الدفع",
+      "paid": "مدفوع",
+      "cancelled": "ملغى",
+      "unknown": "غير معروفة. أعد تحميل الصفحة."
+    }
+  },
+  "address": {
+    "street": "الشارع والمبنى",
+    "city": "المدينة",
+    "postalCode": "الرمز البريدي (اختياري)",
+    "countryCode": "رمز الدولة",
+    "countryCodeHint": "حرفان، مثل JO"
+  },
+  "fields": {
+    "required": "يرجى تعبئة هذا الحقل.",
+    "countryCodeWrong": "الرمز حرفان لاتينيان، مثل JO."
   },
   "errors": {
     "unexpected": "حدث خطأ غير متوقع. حاول مرة أخرى لاحقًا.",

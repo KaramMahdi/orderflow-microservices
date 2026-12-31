@@ -35,7 +35,7 @@ A website on the API of Phase 1. Its scope is closed: these six screens and noth
 |---|--------|-----|--------------|
 | 1 | Sign-in | Everybody | One button that leads to the page of Keycloak |
 | 2 | Products | Everybody | The products of a category, page by page, and the search by the start of a name |
-| 3 | Create an order | Customer | Currency, products and delivery address |
+| 3 | Create an order | Customer | Currency, products and delivery address, then the order with its status |
 | 4 | My orders | Customer | The orders with their status, and the button to pay |
 | 5 | Upload | Admin, Manager | The image of a product |
 | 6 | My details | Customer | Registers the customer, shows the details and changes them |

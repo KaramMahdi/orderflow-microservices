@@ -1,5 +1,5 @@
 import { ESLint } from 'eslint'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
 const eslint = new ESLint()
 const TEXT_RULES = ['vue/no-bare-strings-in-template', 'vue/no-restricted-syntax']
@@ -18,6 +18,12 @@ async function findHardCodedText(template: string) {
     .map((message) => message.ruleId ?? `not linted: ${message.message}`)
     .filter((rule) => TEXT_RULES.includes(rule) || rule.startsWith('not linted'))
 }
+
+// The first file that ESLint reads also loads the configuration and TypeScript. While every test file runs, that takes longer
+// than the time of one test.
+beforeAll(async () => {
+  await eslint.lintText('', { filePath: 'src/sample.ts' })
+}, 60_000)
 
 describe('a visible text that is written into a template', () => {
   it.each([

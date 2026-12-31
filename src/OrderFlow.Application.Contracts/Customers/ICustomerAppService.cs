@@ -17,6 +17,11 @@ public interface ICustomerAppService
     /// <param name="cancellationToken">The cancellation token.</param>
     Task<CustomerDto> GetMineAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>Changes the name, the email and the address of the signed-in customer. Orders that exist do not change.</summary>
+    /// <param name="input">The new details.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    Task<CustomerDto> UpdateMineAsync(UpdateCustomerDto input, CancellationToken cancellationToken = default);
+
     /// <summary>Returns a customer. Administration only.</summary>
     /// <param name="id">The customer id.</param>
     /// <param name="cancellationToken">The cancellation token.</param>

@@ -27,6 +27,7 @@ internal static class OperationIds
 
     public const string RegisterCustomer = "registerCustomer";
     public const string GetMyCustomer = "getMyCustomer";
+    public const string UpdateMyCustomer = "updateMyCustomer";
     public const string GetCustomer = "getCustomer";
     public const string GetCustomers = "getCustomers";
 

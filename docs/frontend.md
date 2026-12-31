@@ -42,15 +42,16 @@ A folder belongs to a feature, not to a kind of file: the components, composable
 | `src/app/layout` | The parts of the frame: the header, the menu, signing in and out, and the switch of the language |
 | `src/features/auth` | The sign-in page |
 | `src/features/products` | The products: the page with its queries, the filters, the cards with their images, and what the address keeps |
-| `src/features/orders` | Create an order, my orders, pay (Milestones 7 and 8) |
+| `src/features/customers` | "My details": registering as a customer, and changing the details |
+| `src/features/orders` | Create an order: the form with its product search, and the placed order. My orders and paying come with Milestone 8 |
 | `src/features/files` | The upload of an image (Milestone 9) |
-| `src/shared/api` | The one HTTP layer, the error class and the texts of the errors |
+| `src/shared/api` | The one HTTP layer, the error class, the texts of the errors, `useChange` for everything that changes something, and the data that more than one feature reads |
 | `src/shared/api/generated` | The generated client. Never edited |
 | `src/shared/session` | Who is signed in: the store, the roles, the way back after the sign-in |
-| `src/shared/config` | The one config module: the addresses of the API and of Keycloak, timeouts, retries, page sizes |
-| `src/shared/i18n` | The texts in both languages, the direction, and the remembered choice of the user |
-| `src/shared/ui` | The theme of Vuetify, and components that more than one feature uses |
-| `test` | The setup of the unit tests, `renderPage` for the test of a page, and the tests of the lint rules, of `ErrorCode` and of the page sizes. Every other test is next to its file, as `*.test.ts` |
+| `src/shared/config` | The one config module: the addresses of the API and of Keycloak, timeouts, retries, page sizes, the paths of screens and the lengths of fields |
+| `src/shared/i18n` | The texts in both languages, the direction, the remembered choice of the user, and how money and times look |
+| `src/shared/ui` | The theme of Vuetify, and the components, rules and countdown that more than one feature uses |
+| `test` | The setup of the unit tests, `renderPage` and `mockApi` for the test of a page, and the tests of the lint rules, of `ErrorCode`, of the page sizes and of the lengths of fields. Every other test is next to its file, as `*.test.ts` |
 | `scripts` | The checks of the size of the build and of the generated client |
 
 - A feature may use `src/shared`, never another feature. `src/shared` knows no feature. Only `src/app` knows them all.
@@ -89,6 +90,7 @@ A folder belongs to a feature, not to a kind of file: the components, composable
 3. Show it with `const { t } = useI18n()` and `t('products.search')`. A value goes in by name: `"found": "{count} products"` with
    `t('products.found', { count })`.
 4. Look at the screen in both languages. Put a number, an id or a code inside Arabic text into `<bdi>`, or its parts can change their order.
+   The same holds for a name that a user typed and for a message of the API: either can be in the other language.
 
 The texts of Vuetify itself come with the kit, in both languages. Do not translate them again.
 
@@ -170,6 +172,22 @@ Put the language (`useLanguage`) into the key of a query whose error the page sh
 
 A failed read is tried again by the rule in [ADR-0043](decisions/ADR-0043-tanstack-query.md), a change never.
 
+### Send a change
+
+Everything that changes something, such as an order, goes through `useChange` from `@/shared/api/useChange`:
+
+```ts
+const { run, error, isPending, secondsLeft } = useChange({ name: 'create-order', send: createOrder })
+```
+
+- A second click does nothing until the answer is there, so a double click sends one request. A disabled button alone is too late for that.
+- After a 429, `secondsLeft` counts the seconds of `Retry-After` down. Disable the button until it is 0. `ChangeError` shows the message and the seconds.
+- Without an answer, nobody knows whether the API did the work. Say so when a second try could do it twice.
+- Put the message before the button: after it, it is below the end of a small screen.
+- Check a form with `isFormValid` before you send it. It moves the focus to the first wrong field. This is a convenience: the API checks again.
+
+A status is what the API said last. Read it from the API, never work it out, and have a text for a number that the website does not know.
+
 ## The UI kit and CSS
 
 - The kit is **Vuetify 4** (R-072, [ADR-0042](decisions/ADR-0042-vuetify-4.md)). Use it for every component. Do not mix in a second kit.
@@ -179,6 +197,10 @@ A failed read is tried again by the rule in [ADR-0043](decisions/ADR-0043-tansta
 - A first visit is in English. The choice of the user is remembered in the browser: the language only, never the token.
 - Arabic letters go lower than Latin ones. A title of the kit that hides its overflow (`VCardTitle`) cuts off their tails: give it the class
   `overflow-visible`. No unit test sees this, only a look at the screen.
+- The kit cuts a long name in a list (`VListItem`) off, and on an Arabic page it cuts the **start** of an English one. Give the text
+  the class `text-wrap`. No unit test sees this either.
+- A field in which the user writes in any language gets `:dir="textDirection(value)"` (`src/shared/ui/textDirection.ts`).
+- White text needs a contrast of 4.5 to 1. The green and the orange of the kit are too light for it, so the theme has darker ones.
 - Do not write custom CSS for what the kit already does.
 - Use logical CSS properties, so that right-to-left works: `margin-inline-start`, not `margin-left`; `text-align: start`, not `left`.
 

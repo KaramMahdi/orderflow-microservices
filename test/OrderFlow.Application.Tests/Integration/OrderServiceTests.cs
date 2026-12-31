@@ -64,7 +64,9 @@ public sealed class OrderServiceTests(SqlServerFixture sqlServer) : IAsyncDispos
         await _host.RegisterCustomerAsync();
         var (enough, tooFew) = (await _host.CreateProductForSaleAsync(onHand: 5), await _host.CreateProductForSaleAsync(onHand: 1));
 
-        await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CatalogMessageKeys.OutOfStock, () => _host.PlaceOrderAsync((enough, 1), (tooFew, 2)));
+        var error = await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CatalogMessageKeys.OutOfStock, () => _host.PlaceOrderAsync((enough, 1), (tooFew, 2)));
+
+        Assert.Equal([await NameOfAsync(tooFew), 2], error.Args);
 
         Assert.Equal((5, 0, 5), await StockAsync(enough));
         Assert.Equal(0, (await MyListAsync(new GetMyOrdersDto())).TotalCount);
@@ -79,8 +81,12 @@ public sealed class OrderServiceTests(SqlServerFixture sqlServer) : IAsyncDispos
         var onlyDollars = await _host.CreateProductAsync(prices: Shop.Money(1m, "USD"));
 
         await ErrorAssert.ThrowsAsync(ErrorCode.NotFound, CatalogMessageKeys.ProductNotFound, () => _host.PlaceOrderAsync((Guid.CreateVersion7(), 1)));
-        await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, OrdersMessageKeys.ProductNotAvailable, () => _host.PlaceOrderAsync((inactive, 1)));
-        await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, OrdersMessageKeys.ProductHasNoPrice, () => _host.PlaceOrderAsync((onlyDollars.Id, 1)));
+        var notAvailable = await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, OrdersMessageKeys.ProductNotAvailable, () => _host.PlaceOrderAsync((inactive, 1)));
+        var noPrice = await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, OrdersMessageKeys.ProductHasNoPrice, () => _host.PlaceOrderAsync((onlyDollars.Id, 1)));
+
+        // The customer reads these messages, so they name the product and not its id.
+        Assert.Equal([await NameOfAsync(inactive)], notAvailable.Args);
+        Assert.Equal([onlyDollars.Name, Shop.Currency], noPrice.Args);
     }
 
     [Fact]
@@ -150,6 +156,9 @@ public sealed class OrderServiceTests(SqlServerFixture sqlServer) : IAsyncDispos
 
     private static IEnumerable<(Guid, int, decimal, decimal)> Lines(OrderDto order) =>
         order.Items.Select(item => (item.ProductId, item.Quantity, item.UnitPriceAmount, item.LineTotalAmount));
+
+    private async Task<string> NameOfAsync(Guid productId) =>
+        (await _host.CallAsync((IProductAppService service) => service.GetAsync(productId, CancellationToken))).Name;
 
     private async Task<string[]> PlaceOrdersAsync(int count)
     {

@@ -8,12 +8,8 @@ import { VEmptyState } from 'vuetify/components/VEmptyState'
 import { VPagination } from 'vuetify/components/VPagination'
 import { VProgressLinear } from 'vuetify/components/VProgressLinear'
 import { errorText } from '@/shared/api/errorText'
-import {
-  getCategories,
-  getCurrencies,
-  getProducts,
-  searchProducts,
-} from '@/shared/api/generated/api'
+import { getCategories, getProducts, searchProducts } from '@/shared/api/generated/api'
+import { useCurrencies } from '@/shared/api/useCurrencies'
 import { config } from '@/shared/config'
 import { useLanguage } from '@/shared/i18n/useLanguage'
 import ProductFilters from './ProductFilters.vue'
@@ -33,11 +29,7 @@ const categoriesQuery = useQuery({
   queryFn: ({ signal }) => getCategories({ PageSize: maxPageSize }, { signal }),
   placeholderData: keepPreviousData,
 })
-const currenciesQuery = useQuery({
-  queryKey: ['currencies', language],
-  queryFn: ({ signal }) => getCurrencies({ signal }),
-  placeholderData: keepPreviousData,
-})
+const currenciesQuery = useCurrencies()
 
 const search = computed(() => address.value.search)
 const page = computed(() => address.value.page)

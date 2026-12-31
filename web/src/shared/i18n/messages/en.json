@@ -9,7 +9,9 @@
   },
   "actions": {
     "close": "Close",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "loading": "Loading",
+    "secondsLeft": "Seconds until you can try again: {count}"
   },
   "navigation": {
     "label": "Main menu",
@@ -41,6 +43,57 @@
     "noneInCategoryHint": "Choose another category, or search for a name.",
     "image": "Picture of {name}",
     "converted": "Converted at today's exchange rate"
+  },
+  "customers": {
+    "name": "Name",
+    "email": "Email",
+    "address": "Address",
+    "register": "Save and continue",
+    "save": "Save the changes",
+    "registerHint": "We need your details once, before your first order.",
+    "saved": "Your details are saved."
+  },
+  "orders": {
+    "addProduct": "Add a product",
+    "pickHint": "Type the start of a name.",
+    "quantity": "Quantity",
+    "remove": "Remove {name}",
+    "noLines": "Add at least one product.",
+    "currencyHint": "The whole order has one currency.",
+    "deliveryAddress": "Delivery address",
+    "totalHint": "You see the total after you place the order. You pay later.",
+    "place": "Place the order",
+    "unanswered": "Your order may have been placed. Before you send it again, look at",
+    "detailsMissing": "We do not know you yet",
+    "detailsMissingHint": "Give us your name and your address first. Then you can order.",
+    "placed": "We have your order",
+    "placedAt": "Placed on",
+    "statusLabel": "Status:",
+    "readStatus": "Read the status again",
+    "product": "Product",
+    "unitPrice": "Unit price",
+    "lineTotal": "Sum",
+    "total": "Total",
+    "priceChanged": "A price changed before we got your order. The table shows both prices.",
+    "priceBefore": "You saw:",
+    "status": {
+      "placed": "Placed",
+      "confirmed": "Confirmed, waiting for payment",
+      "paid": "Paid",
+      "cancelled": "Cancelled",
+      "unknown": "Unknown. Reload the page."
+    }
+  },
+  "address": {
+    "street": "Street and building",
+    "city": "City",
+    "postalCode": "Postal code (optional)",
+    "countryCode": "Country code",
+    "countryCodeHint": "Two letters, for example JO"
+  },
+  "fields": {
+    "required": "Please fill in this field.",
+    "countryCodeWrong": "The code has two Latin letters, for example JO."
   },
   "errors": {
     "unexpected": "Something went wrong. Please try again later.",

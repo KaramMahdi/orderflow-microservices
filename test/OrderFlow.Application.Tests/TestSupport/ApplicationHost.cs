@@ -166,9 +166,11 @@ internal static class ErrorAssert
         Assert.Equal((code, key), (exception.Code, exception.Key));
     }
 
-    public static async Task ThrowsAsync(ErrorCode code, MessageKey key, Func<Task> action)
+    public static async Task<ErrorException> ThrowsAsync(ErrorCode code, MessageKey key, Func<Task> action)
     {
         var exception = await Assert.ThrowsAsync<ErrorException>(action);
         Assert.Equal((code, key), (exception.Code, exception.Key));
+
+        return exception;
     }
 }

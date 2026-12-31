@@ -1,13 +1,17 @@
-/* The look of the website. The two colours are those of web/src/shared/ui/vuetify.ts; a test compares them. */
+/* The look of the website. The colours with a name of the website are those of web/src/shared/ui/vuetify.ts; a test compares them. */
 :root {
   --orderflow-primary: #1867C0;
   --orderflow-error: #B00020;
+  --orderflow-success: #2E7D32;
+  --orderflow-warning: #B54708;
   --orderflow-border: #757575;
   --orderflow-bar-height: 64px;
 
   --pf-v5-global--primary-color--100: var(--orderflow-primary);
   --pf-v5-global--link--Color: var(--orderflow-primary);
   --pf-v5-global--danger-color--100: var(--orderflow-error);
+  --pf-v5-global--success-color--100: var(--orderflow-success);
+  --pf-v5-global--warning-color--100: var(--orderflow-warning);
   --pf-v5-global--FontFamily--text: Roboto, sans-serif;
   --pf-v5-global--FontFamily--heading: Roboto, sans-serif;
 }

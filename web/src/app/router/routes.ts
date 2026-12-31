@@ -1,4 +1,5 @@
 import type { RouteRecordRaw } from 'vue-router'
+import { config } from '@/shared/config'
 import type { Role } from '@/shared/session/roles'
 
 declare module 'vue-router' {
@@ -34,18 +35,18 @@ export const routes: RouteRecordRaw[] = [
     meta: { isPublic: true, titleKey: 'navigation.products' },
   },
   {
-    path: '/orders/new',
-    component: placeholder,
+    path: config.paths.createOrder,
+    component: () => import('@/features/orders/CreateOrderPage.vue'),
     meta: { roles: CUSTOMER, titleKey: 'navigation.createOrder' },
   },
   {
-    path: '/orders',
+    path: config.paths.myOrders,
     component: placeholder,
     meta: { roles: CUSTOMER, titleKey: 'navigation.myOrders' },
   },
   {
-    path: '/my-details',
-    component: placeholder,
+    path: config.paths.myDetails,
+    component: () => import('@/features/customers/MyDetailsPage.vue'),
     meta: { roles: CUSTOMER, titleKey: 'navigation.myDetails' },
   },
   {

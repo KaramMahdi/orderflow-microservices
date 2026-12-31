@@ -53,6 +53,7 @@ public sealed class AuthorizationMatrixTests(AuthorizationMatrixTests.MatrixHost
 
         new("POST", "api/customers", Customer, 201, _ => new("/api/customers", HostActions.NewCustomer()), IsNewUser: true),
         new("GET", "api/customers/me", Customer, 200, _ => new("/api/customers/me")),
+        new("PUT", "api/customers/me", Customer, 200, _ => new("/api/customers/me", HostActions.NewCustomer())),
         new("GET", "api/customers/{id:guid}", Staff, 200, records => new($"/api/customers/{records.CustomerId}")),
         new("GET", "api/customers", Staff, 200, _ => new("/api/customers")),
 

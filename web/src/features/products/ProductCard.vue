@@ -5,6 +5,7 @@ import { VCard, VCardItem, VCardSubtitle, VCardText, VCardTitle } from 'vuetify/
 import { VChip } from 'vuetify/components/VChip'
 import { VHover } from 'vuetify/components/VHover'
 import type { ProductListItemDto } from '@/shared/api/generated/api.schemas'
+import { useFormats } from '@/shared/i18n/useFormats'
 import ProductImage from './ProductImage.vue'
 
 const { product, currency } = defineProps<{
@@ -13,6 +14,7 @@ const { product, currency } = defineProps<{
 }>()
 
 const { t, n } = useI18n()
+const { formatMoney } = useFormats()
 
 /** The API converts a missing price (ADR-0044). Nothing is calculated here. */
 const price = computed(() => product.prices.find((candidate) => candidate.currency === currency))
@@ -57,7 +59,7 @@ const price = computed(() => product.prices.find((candidate) => candidate.curren
       <VCardText class="d-flex flex-column">
         <template v-if="price">
           <bdi class="text-title-large font-weight-bold text-primary">
-            {{ n(price.amount, { style: 'currency', currency, currencyDisplay: 'code' }) }}
+            {{ formatMoney(price.amount, currency) }}
           </bdi>
           <span v-if="price.isConverted" class="text-body-small text-medium-emphasis">
             {{ t('products.converted') }}

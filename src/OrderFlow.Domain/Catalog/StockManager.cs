@@ -13,8 +13,12 @@ namespace OrderFlow.Domain.Catalog;
 /// <see cref="IUnitOfWork.ExecuteInTransactionAsync"/>: a failure rolls everything back.
 /// </summary>
 /// <param name="stockItemRepository">The stock item repository.</param>
-/// <param name="queryableExecuter">Executes the uniqueness query.</param>
-public sealed class StockManager(IStockItemRepository stockItemRepository, IAsyncQueryableExecuter queryableExecuter)
+/// <param name="productRepository">The product repository, for the names in the messages.</param>
+/// <param name="queryableExecuter">Executes the queries.</param>
+public sealed class StockManager(
+    IStockItemRepository stockItemRepository,
+    IProductRepository productRepository,
+    IAsyncQueryableExecuter queryableExecuter)
 {
     /// <summary>Creates the stock of a product after checking it has none.</summary>
     /// <param name="productId">The product.</param>
@@ -33,7 +37,10 @@ public sealed class StockManager(IStockItemRepository stockItemRepository, IAsyn
         return StockItem.Create(productId, onHand);
     }
 
-    /// <summary>Reserves every product of an order, in ProductId order. Throws on the first product that cannot be reserved.</summary>
+    /// <summary>
+    /// Reserves every product of an order, in ProductId order. Throws on the first product that cannot be reserved, with
+    /// the name of the product: the customer reads the message (ADR-0040).
+    /// </summary>
     /// <param name="orderId">The order.</param>
     /// <param name="quantitiesByProduct">The quantity of each product.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
@@ -50,15 +57,19 @@ public sealed class StockManager(IStockItemRepository stockItemRepository, IAsyn
 
         foreach (var productId in productIds)
         {
-            var stockItem = stockItems.Find(item => item.ProductId == productId)
-                ?? throw new ErrorException(ErrorCode.NotFound, CatalogMessageKeys.StockItemNotFound, productId);
+            var quantity = quantitiesByProduct[productId];
+            var stockItem = stockItems.Find(item => item.ProductId == productId);
 
-            var movement = stockItem.Reserve(orderId, quantitiesByProduct[productId]);
-
-            // Another order can take the stock after it was read. Only this statement decides.
-            if (!await stockItemRepository.TryReserveAsync(stockItem.Id, movement, cancellationToken).ConfigureAwait(false))
+            if (stockItem is null)
             {
-                throw new ErrorException(ErrorCode.Conflict, CatalogMessageKeys.OutOfStock, productId, movement.Quantity);
+                throw new ErrorException(ErrorCode.NotFound, CatalogMessageKeys.StockItemNotFound, await ReadNameAsync(productId, cancellationToken).ConfigureAwait(false));
+            }
+
+            // Another order can take the stock after it was read. Only the statement decides.
+            if (!stockItem.CanReserve(quantity)
+                || !await stockItemRepository.TryReserveAsync(stockItem.Id, stockItem.Reserve(orderId, quantity), cancellationToken).ConfigureAwait(false))
+            {
+                throw new ErrorException(ErrorCode.Conflict, CatalogMessageKeys.OutOfStock, await ReadNameAsync(productId, cancellationToken).ConfigureAwait(false), quantity);
             }
 
             reserved.Add(stockItem);
@@ -109,6 +120,14 @@ public sealed class StockManager(IStockItemRepository stockItemRepository, IAsyn
         }
 
         return changed;
+    }
+
+    /// <summary>The name of a product, read by its primary key. Without a product, its id.</summary>
+    private async Task<string> ReadNameAsync(Guid productId, CancellationToken cancellationToken)
+    {
+        var query = productRepository.GetQueryable().Where(product => product.Id == productId).Select(product => product.Name);
+
+        return await queryableExecuter.FirstOrDefaultAsync(query, cancellationToken).ConfigureAwait(false) ?? productId.ToString();
     }
 
     /// <summary>A payment and the expiry job met: the one that came second changes nothing. As with a rowversion, it is a conflict.</summary>

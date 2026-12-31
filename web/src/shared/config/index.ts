@@ -33,5 +33,20 @@ export const config = {
     /** A search starts this long after the last key, not with every letter. */
     debounceMs: 300,
   },
+  /** The screens that another screen leads to. */
+  paths: {
+    createOrder: '/orders/new',
+    myOrders: '/orders',
+    myDetails: '/my-details',
+  },
+  /** The same values as in the domain of the API, which enforces them. The fields take no more letters than this. */
+  limits: {
+    customerName: 200,
+    email: 254,
+    street: 200,
+    city: 100,
+    postalCode: 20,
+    countryCode: 2,
+  },
   languageStorageKey: 'orderflow.language',
 } as const

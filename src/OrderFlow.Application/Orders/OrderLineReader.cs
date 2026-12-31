@@ -24,7 +24,7 @@ public sealed class OrderLineReader(
 {
     /// <summary>
     /// Returns one line per item, in the same order. Throws when a product does not exist, is not active, or has no
-    /// price in the currency and none that can be converted (ADR-0044).
+    /// price in the currency and none that can be converted (ADR-0044). The messages name the product (ADR-0040).
     /// </summary>
     /// <remarks>
     /// The products are read by their primary key, and their prices by the index
@@ -46,6 +46,7 @@ public sealed class OrderLineReader(
             .Where(product => productIds.Contains(product.Id))
             .Select(product => new PricedProduct(
                 product.Id,
+                product.Name,
                 product.IsActive,
                 product.Prices.Select(price => new StoredPrice(price.Amount, price.Currency)).ToList()));
 
@@ -64,15 +65,15 @@ public sealed class OrderLineReader(
 
         if (!product.IsActive)
         {
-            throw new ErrorException(ErrorCode.Conflict, OrdersMessageKeys.ProductNotAvailable, item.ProductId);
+            throw new ErrorException(ErrorCode.Conflict, OrdersMessageKeys.ProductNotAvailable, product.Name);
         }
 
         return converter.Find([.. product.Prices.Select(price => Money.Create(price.Amount, price.Currency))], currency) is { } quote
             ? new OrderItemLine(item.ProductId, item.Quantity, quote.Price, quote.ConvertedFrom, quote.ExchangeRate)
-            : throw new ErrorException(ErrorCode.Conflict, OrdersMessageKeys.ProductHasNoPrice, item.ProductId, currency);
+            : throw new ErrorException(ErrorCode.Conflict, OrdersMessageKeys.ProductHasNoPrice, product.Name, currency);
     }
 
-    private sealed record PricedProduct(Guid Id, bool IsActive, List<StoredPrice> Prices);
+    private sealed record PricedProduct(Guid Id, string Name, bool IsActive, List<StoredPrice> Prices);
 
     private sealed record StoredPrice(decimal Amount, string Currency);
 }

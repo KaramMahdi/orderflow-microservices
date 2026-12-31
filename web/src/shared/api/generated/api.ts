@@ -50,6 +50,7 @@ import type {
   SetProductImageDto,
   StartPaymentDto,
   StockItemAdminDto,
+  UpdateCustomerDto,
   UploadFileBody,
   UserDto
 } from './api.schemas';
@@ -154,6 +155,28 @@ export const getMyCustomer = async ( options?: Parameters<typeof sendRequest>[1]
     method: 'GET'
 
 
+  }
+);}
+
+
+
+export const getUpdateMyCustomerUrl = () => {
+
+
+
+
+  return `/api/customers/me`
+}
+
+/**
+ * @summary Changes the name, the email and the address of the signed-in customer. Orders that exist do not change.
+ */
+export const updateMyCustomer = async (updateCustomerDto: UpdateCustomerDto, options?: Parameters<typeof sendRequest>[1]): Promise<CustomerDto> => {
+
+  return sendRequest<CustomerDto>(getUpdateMyCustomerUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', updateCustomerDto, options?.headers)
   }
 );}
 

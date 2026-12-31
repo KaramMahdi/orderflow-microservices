@@ -169,7 +169,7 @@ public sealed partial class RealmTests(KeycloakFixture keycloak)
         var styles = await keycloak.Http.GetStringAsync(address, TestContext.Current.CancellationToken);
         var website = ColourPattern().Matches(string.Concat(RepositoryFiles.ReadLines("vuetify.ts"))).ToDictionary(match => match.Groups[1].Value, match => match.Groups[2].Value);
 
-        Assert.Equal(["error", "primary"], website.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(["error", "primary", "success", "warning"], website.Keys.Order(StringComparer.Ordinal));
         Assert.All(website, colour => Assert.Contains($"--orderflow-{colour.Key}: {colour.Value};", styles, StringComparison.OrdinalIgnoreCase));
     }
 

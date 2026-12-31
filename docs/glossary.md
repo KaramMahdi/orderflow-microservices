@@ -90,6 +90,7 @@ Rules:
 | Email | A validated email address (value object), stored in lower case. Unique among customers. |
 | Address | A customer's address (the shared Address value object). |
 | Register | Becoming a customer. The Customer keeps the Identity user id (`UserId`); one customer per user (decided by Karam, 2026-11-27). |
+| My details | The name, email and address of the customer of the signed-in user, who can change them. Orders that exist keep their address (ADR-0040). |
 | Cart | *(to confirm: Phase 3 mentions a cart, but its owner context is not decided)* |
 
 ## Payments (supporting)

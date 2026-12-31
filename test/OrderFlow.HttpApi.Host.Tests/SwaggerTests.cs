@@ -75,6 +75,7 @@ public sealed partial class SwaggerTests : IAsyncDisposable
         ["POST /api/products/{id}/activate"] = "activateProduct",
         ["POST /api/products/{id}/deactivate"] = "deactivateProduct",
         ["POST /api/users/{id}/disable"] = "disableUser",
+        ["PUT /api/customers/me"] = "updateMyCustomer",
         ["PUT /api/products/{id}/image"] = "setProductImage",
         ["PUT /api/products/{id}/name"] = "renameProduct",
         ["PUT /api/products/{id}/price"] = "setProductPrice",
