@@ -11,7 +11,7 @@ const { error, secondsLeft } = defineProps<{
 
 defineSlots<{ default?: () => unknown }>()
 
-const { t } = useI18n()
+const { t, n } = useI18n()
 </script>
 
 <template>
@@ -22,6 +22,6 @@ const { t } = useI18n()
   </VAlert>
   <!-- Outside the alert: a screen reader would read the whole alert again with every second. -->
   <p v-if="secondsLeft" role="timer" class="my-4">
-    {{ t('actions.secondsLeft', { count: secondsLeft }) }}
+    {{ t('actions.secondsLeft', { count: n(secondsLeft) }) }}
   </p>
 </template>

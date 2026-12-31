@@ -16,6 +16,9 @@ const emit = defineEmits<{ download: [file: FileRecordAdminDto] }>()
 
 const { t } = useI18n()
 const { formatFileSize, formatServerTime } = useFormats()
+
+const nameOf = ({ originalName }: FileRecordAdminDto) =>
+  safeFileName(originalName, t('files.nameless'))
 </script>
 
 <template>
@@ -32,7 +35,7 @@ const { formatFileSize, formatServerTime } = useFormats()
     <tbody>
       <tr v-for="file in files" :key="file.id">
         <td class="py-2">
-          <bdi>{{ safeFileName(file.originalName) }}</bdi>
+          <bdi>{{ nameOf(file) }}</bdi>
         </td>
         <td>
           <VChip :color="statusColor(file.status)">{{ t(statusKey(file.status)) }}</VChip>
@@ -48,7 +51,7 @@ const { formatFileSize, formatServerTime } = useFormats()
           <VBtn
             v-if="file.status === FileStatus.Active"
             variant="outlined"
-            :aria-label="t('files.downloadName', { name: safeFileName(file.originalName) })"
+            :aria-label="t('files.downloadName', { name: nameOf(file) })"
             :loading="downloadingId === file.id"
             @click="emit('download', file)"
           >

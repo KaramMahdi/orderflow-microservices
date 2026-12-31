@@ -100,7 +100,7 @@ function start() {
   >
     <!-- The kit writes the name without a direction of its own. -->
     <template v-if="chosen" #selection>
-      <bdi class="text-break">{{ safeFileName(chosen.name) }}</bdi>
+      <bdi class="text-break">{{ safeFileName(chosen.name, t('files.nameless')) }}</bdi>
     </template>
   </VFileInput>
 

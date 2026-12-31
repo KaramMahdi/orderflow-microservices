@@ -9,6 +9,8 @@ export default defineConfig({
       mode: 'split',
       client: 'fetch',
       clean: true,
+      // An id can come from the address of a page. Without this, "../categories" would lead to another address of the API.
+      urlEncodeParameters: true,
       override: {
         // An operation returns its data. A failure is an ApiError.
         fetch: { includeHttpResponseReturnType: false },

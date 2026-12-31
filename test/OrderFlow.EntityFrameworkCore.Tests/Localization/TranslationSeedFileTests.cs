@@ -69,6 +69,28 @@ public sealed partial class TranslationSeedFileTests : IDisposable
         Assert.Throws<JsonException>(() => TranslationSeedFile.ReadAll(_folder.FullName));
     }
 
+    [Fact]
+    public void AnObjectIsAListOfTexts()
+    {
+        Write("Orders.en.json", """{ "A": "one", "Fields": { "A": "two" } }""");
+
+        var texts = Assert.Single(TranslationSeedFile.ReadAll(_folder.FullName)).Texts;
+
+        Assert.Equal(new Dictionary<MessageKey, string> { [new("Orders", "A")] = "one", [new("Orders", "A", "Fields")] = "two" }, texts);
+    }
+
+    [Theory]
+    [InlineData("""{ "Fields": { "A": "one", "A": "two" } }""")]
+    [InlineData("""{ "Fields": { "A": { "B": "one" } } }""")]
+    [InlineData("""{ "Fields": { "A": null } }""")]
+    [InlineData("""{ "A": 1 }""")]
+    public void AListWithAWrongContentIsAnError(string content)
+    {
+        Write("Orders.en.json", content);
+
+        Assert.ThrowsAny<Exception>(() => TranslationSeedFile.ReadAll(_folder.FullName));
+    }
+
     private void Write(string fileName, string content) => File.WriteAllText(Path.Combine(_folder.FullName, fileName), content);
 
     private static string Placeholders(string text) =>

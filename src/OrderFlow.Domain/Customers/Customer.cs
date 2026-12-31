@@ -1,4 +1,5 @@
 using Domain.Shared.Layer.DomainModel;
+using Domain.Shared.Layer.Localization;
 using Domain.Shared.Layer.ValueObjects;
 using OrderFlow.Domain.Customers.Events;
 using OrderFlow.Domain.Shared.Customers;
@@ -50,7 +51,7 @@ public sealed class Customer : AggregateRoot
     {
         ArgumentNullException.ThrowIfNull(email);
         ArgumentNullException.ThrowIfNull(address);
-        Check.NotEmpty(userId, nameof(UserId), CustomersMessageKeys.FieldRequired);
+        Check.NotEmpty(userId, CustomersFieldKeys.UserId, CustomersMessageKeys.FieldRequired);
 
         var customer = new Customer(Guid.CreateVersion7(), userId, ValidName(name), email, address);
         customer.AddDomainEvent(new CustomerRegistered(customer.Id, userId, email.Value));
@@ -76,5 +77,5 @@ public sealed class Customer : AggregateRoot
     }
 
     private static string ValidName(string? name) =>
-        Check.Text(name, nameof(Name), CustomerConstants.NameMaxLength, CustomersMessageKeys.FieldRequired, CustomersMessageKeys.FieldTooLong);
+        Check.Text(name, CommonFieldKeys.Name, CustomerConstants.NameMaxLength, CustomersMessageKeys.FieldRequired, CustomersMessageKeys.FieldTooLong);
 }

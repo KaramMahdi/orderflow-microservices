@@ -45,7 +45,7 @@ public sealed class OrderAppService(
         logger.CreatingOrder(customerId, input.Items!.Count);
 
         var lines = await orderLineReader.ReadAsync(input.Items, input.Currency, cancellationToken).ConfigureAwait(false);
-        var address = InputCheck.ToAddress(input.DeliveryAddress, nameof(input.DeliveryAddress));
+        var address = InputCheck.ToAddress(input.DeliveryAddress, OrdersFieldKeys.DeliveryAddress);
         var order = await orderManager.PlaceAsync(customerId, input.Currency, address, requestContext.Source, lines, cancellationToken).ConfigureAwait(false);
 
         // Before the order is saved: an error of this query must not hide an order that exists.
@@ -100,7 +100,7 @@ public sealed class OrderAppService(
     /// <remarks>Index: <see cref="Domain.Shared.Persistence.IndexNames.Orders.UniqueOrderNumber"/>.</remarks>
     public Task<OrderAdminDto> GetByNumberAsync(string? orderNumber, CancellationToken cancellationToken = default)
     {
-        var number = Check.Text(orderNumber, nameof(orderNumber), OrderConstants.OrderNumberMaxLength, OrdersMessageKeys.FieldRequired, OrdersMessageKeys.FieldTooLong);
+        var number = Check.Text(orderNumber, OrdersFieldKeys.OrderNumber, OrderConstants.OrderNumberMaxLength, OrdersMessageKeys.FieldRequired, OrdersMessageKeys.FieldTooLong);
         var query = orderRepository.GetQueryable().Where(new OrderByNumberSpecification(number).ToExpression());
 
         return ReadAsync<OrderAdminDto>(query, result => result.Items, number, nameof(GetByNumberAsync), cancellationToken);

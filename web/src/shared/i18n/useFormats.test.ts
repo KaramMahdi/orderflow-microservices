@@ -1,5 +1,5 @@
 import { render } from '@testing-library/vue'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createOrderFlowI18n } from '.'
 import { useFormats } from './useFormats'
 
@@ -21,6 +21,8 @@ function mountFormats() {
   return { ...formats, i18n }
 }
 
+afterEach(() => vi.unstubAllEnvs())
+
 describe('the formats', () => {
   it.each([
     '2026-12-30T23:59:07.1234567',
@@ -29,6 +31,16 @@ describe('the formats', () => {
     '2026-12-30T23:59:07Z',
   ])('show %s as the clock of the server had it', (time) => {
     expect(mountFormats().formatServerTime(time)).toMatch(/^Dec 30, 2026, 11:59\sPM$/)
+  })
+
+  it.each([
+    ['Pacific/Kiritimati', -840],
+    ['America/New_York', 300],
+  ])('show the clock of the server also to a browser in %s', (zone, offset) => {
+    vi.stubEnv('TZ', zone)
+    expect(new Date('2026-12-30T23:59:07Z').getTimezoneOffset()).toBe(offset)
+
+    expect(mountFormats().formatServerTime('2026-12-30T23:59:07')).toMatch(/^Dec 30, 2026, 11:59/)
   })
 
   it('show an amount with the code of its currency', () => {
@@ -46,9 +58,16 @@ describe('the formats', () => {
   })
 
   it('follow the language', () => {
-    const { formatServerTime, formatFileSize, i18n } = mountFormats()
+    const { formatServerTime, formatFileSize, formatMoney, i18n } = mountFormats()
     i18n.global.locale.value = 'ar'
 
+    expect(formatMoney(1234.5, 'USD')).toBe(
+      new Intl.NumberFormat('ar', {
+        style: 'currency',
+        currency: 'USD',
+        currencyDisplay: 'code',
+      }).format(1234.5),
+    )
     expect(formatFileSize(1_536)).toMatch(/^1[.٫]5\s/)
     expect(formatServerTime('2026-12-30T23:59:07')).toMatch(/11:59\sم$/)
   })

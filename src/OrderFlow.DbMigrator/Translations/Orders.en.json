@@ -8,5 +8,19 @@
   "InvalidStatusTransition": "The order status cannot change from {0} to {1}.",
   "OrderNotFound": "The order {0} was not found.",
   "ProductNotAvailable": "The product {0} is not available.",
-  "ProductHasNoPrice": "The product {0} has no price in {1}."
+  "ProductHasNoPrice": "The product {0} has no price in {1}.",
+  "Fields": {
+    "OrderNumber": "Order number",
+    "CustomerId": "Customer",
+    "DeliveryAddress": "Delivery address",
+    "Items": "Items",
+    "SortBy": "Sort by",
+    "Status": "Status"
+  },
+  "OrderStatus": {
+    "Placed": "Placed",
+    "Confirmed": "Confirmed",
+    "Paid": "Paid",
+    "Cancelled": "Cancelled"
+  }
 }

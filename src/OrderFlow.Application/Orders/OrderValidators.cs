@@ -1,5 +1,6 @@
 using Domain.Shared.Layer.DomainModel;
 using Domain.Shared.Layer.Errors;
+using Domain.Shared.Layer.Localization;
 using OrderFlow.Application.Catalog;
 using OrderFlow.Application.Contracts.Orders.Dtos;
 using OrderFlow.Application.Validation;
@@ -19,7 +20,7 @@ public sealed class CreateOrderValidator(SupportedCurrencies supportedCurrencies
     {
         ArgumentNullException.ThrowIfNull(input);
         supportedCurrencies.Check(input.Currency);
-        InputCheck.ToAddress(input.DeliveryAddress, nameof(input.DeliveryAddress));
+        InputCheck.ToAddress(input.DeliveryAddress, OrdersFieldKeys.DeliveryAddress);
 
         if (input.Items is null or { Count: 0 })
         {
@@ -30,8 +31,8 @@ public sealed class CreateOrderValidator(SupportedCurrencies supportedCurrencies
 
         foreach (var item in input.Items)
         {
-            InputCheck.Required(item, nameof(input.Items));
-            Check.NotEmpty(item.ProductId, nameof(item.ProductId), OrdersMessageKeys.FieldRequired);
+            InputCheck.Required(item, OrdersFieldKeys.Items);
+            Check.NotEmpty(item.ProductId, CommonFieldKeys.ProductId, OrdersMessageKeys.FieldRequired);
 
             if (item.Quantity <= 0)
             {
@@ -57,7 +58,7 @@ public sealed class GetMyOrdersValidator : IInputValidator<GetMyOrdersDto>
     internal static void ValidateList(GetMyOrdersDto input)
     {
         PagedRequestValidator.ValidatePage(input);
-        InputCheck.Valid(Enum.IsDefined(input.SortBy), nameof(input.SortBy));
+        InputCheck.Valid(Enum.IsDefined(input.SortBy), OrdersFieldKeys.SortBy);
     }
 }
 
@@ -68,6 +69,6 @@ public sealed class GetOrdersValidator : IInputValidator<GetOrdersDto>
     public void Validate(GetOrdersDto input)
     {
         GetMyOrdersValidator.ValidateList(input);
-        InputCheck.Valid(input.Status is not { } status || Enum.IsDefined(status), nameof(input.Status));
+        InputCheck.Valid(input.Status is not { } status || Enum.IsDefined(status), OrdersFieldKeys.Status);
     }
 }

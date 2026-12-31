@@ -86,14 +86,21 @@ A folder belongs to a feature, not to a kind of file: the components, composable
 
 ### Add a translation key
 
-1. Add the key to `web/src/shared/i18n/messages/en.json` and, with the same name, to `ar.json`. A test fails when one of them misses it, or
-   when a text is empty.
+1. Add the key to `web/src/shared/i18n/messages/en.json` and, with the same name, to `ar.json`. A test fails when one of them misses it,
+   when a text is empty or not translated, or when the two have different placeholders. `web/test/messageKeys.test.ts` also fails for a key that the code uses and
+   nobody wrote, and for a key that nobody uses. Write the whole key as one text, or as `` `group.${value}` ``: the test finds no other form.
 2. Group it by where it is used: `app`, `actions` for buttons that many screens have, `errors`, or the name of the feature, for example
    `products.search`. Write the names in camelCase.
 3. Show it with `const { t } = useI18n()` and `t('products.search')`. A value goes in by name: `"found": "{count} products"` with
    `t('products.found', { count })`.
 4. Look at the screen in both languages. Put a number, an id or a code inside Arabic text into `<bdi>`, or its parts can change their order.
    The same holds for a name that a user typed and for a message of the API: either can be in the other language.
+   Such a name inside a sentence of ours goes in through a slot of `<I18nT>`, with a `<bdi>` in it, as in `ProductsPage.vue`. The option of a select needs a
+   `<bdi>` too, and a field in which the user writes a text needs `:dir="textDirection(value)"`.
+
+Every number, amount, time and size goes through `n` of vue-i18n or through `useFormats`, also a number inside a text: `t('products.found', { count: n(total) })`.
+A time of the API is the clock of the server and has no time zone: show it only with `formatServerTime`, with the
+words "server time" next to it or in the head of its column, and never calculate with it.
 
 The texts of Vuetify itself come with the kit, in both languages. Do not translate them again.
 
@@ -117,6 +124,8 @@ The texts of Vuetify itself come with the kit, in both languages. Do not transla
   ([ADR-0034](decisions/ADR-0034-browser-token-in-memory.md)). Not in `localStorage`, `sessionStorage`, IndexedDB or a cookie, and not
   in a URL that we build.
 - Cancel the requests of a screen when the user leaves it.
+- The client encodes every id in a path (`urlEncodeParameters` in `orval.config.ts`): an id can come from the address of a page, and must not lead to another
+  address of the API.
 - After a change of the API, write `web/openapi.json` again and run `npm run generate`. Both commands are in [commands.md](commands.md),
   "Website".
 - Never fire requests in a loop, or in a watcher without a guard. A guard is, for example, a debounce, a check that the value really

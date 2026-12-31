@@ -19,5 +19,18 @@
   "CurrencyMismatch": "Amounts in different currencies cannot be combined: {0} and {1}.",
   "CountryCodeInvalid": "The country code '{0}' is not valid. Use two letters, for example JO.",
   "FieldInvalid": "The value of the field {0} is not valid.",
-  "Unauthorized": "Sign in to continue."
+  "Unauthorized": "Sign in to continue.",
+  "Fields": {
+    "Name": "Name",
+    "Street": "Street",
+    "City": "City",
+    "PostalCode": "Postal code",
+    "PageNumber": "Page number",
+    "PageSize": "Page size",
+    "OrderId": "Order",
+    "ProductId": "Product",
+    "ModuleName": "Module",
+    "ListName": "List",
+    "Value": "Value"
+  }
 }

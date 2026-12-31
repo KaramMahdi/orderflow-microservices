@@ -11,16 +11,25 @@ const TEXTS = {
 }
 
 type Texts = (typeof TEXTS)['en']
+type Names<ModuleTexts> = {
+  [Name in keyof ModuleTexts]: ModuleTexts[Name] extends string ? Name : never
+}[keyof ModuleTexts] &
+  string
 export type MessageKey = {
-  [Module in keyof Texts]: `${Module}.${keyof Texts[Module] & string}`
+  [Module in keyof Texts]: `${Module}.${Names<Texts[Module]>}`
 }[keyof Texts]
+
+/** The real name of a field in the messages of the API. */
+export function apiField(language: 'en' | 'ar', field: keyof (typeof commonEn)['Fields']) {
+  return TEXTS[language].Common.Fields[field]
+}
 
 /** The real message of the API, from the files that fill its table of translations, with its values put in. */
 export function apiMessage(language: 'en' | 'ar', key: MessageKey, ...values: unknown[]) {
   const [module = '', name = ''] = key.split('.')
-  const texts: Record<string, Record<string, string>> = TEXTS[language]
+  const texts: Record<string, Record<string, unknown>> = TEXTS[language]
   const text = texts[module]?.[name]
-  if (!text) {
+  if (typeof text !== 'string') {
     throw new Error(`The API has no text ${key}.`)
   }
   return text.replace(/\{(\d+)\}/g, (_, index) => String(values[Number(index)]))

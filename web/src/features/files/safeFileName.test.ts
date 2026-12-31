@@ -11,7 +11,7 @@ describe('a safe file name', () => {
     'می\u200Cخواهم.png',
     'a & b, 100% #1.png',
   ])('is the name itself for "%s"', (name) => {
-    expect(safeFileName(name)).toBe(name)
+    expect(safeFileName(name, 'file')).toBe(name)
   })
 
   it.each([
@@ -25,7 +25,7 @@ describe('a safe file name', () => {
     ['.bashrc', 'bashrc'],
     ['photo.png. . ', 'photo.png'],
   ])('has no path and no hidden name: "%s"', (name, safe) => {
-    expect(safeFileName(name)).toBe(safe)
+    expect(safeFileName(name, 'file')).toBe(safe)
   })
 
   it.each([
@@ -33,17 +33,17 @@ describe('a safe file name', () => {
     ['"><script>alert(1)</script>.png', 'script_.png'],
     ['a\u0000b\r\nc\u007F.png', 'a_b__c_.png'],
   ])('has no sign that a file system or HTML reads: %j', (name, safe) => {
-    expect(safeFileName(name)).toBe(safe)
+    expect(safeFileName(name, 'file')).toBe(safe)
   })
 
   it.each(['\u202E', '\u202D', '\u2066', '\u2069'])(
     'does not turn its letters around, so the end of the name is really its end',
     (sign) => {
-      expect(safeFileName(`photo${sign}gnp.exe`)).toBe('photognp.exe')
+      expect(safeFileName(`photo${sign}gnp.exe`, 'file')).toBe('photognp.exe')
     },
   )
 
   it.each(['', '..', '/', '../', ' . ', '\u202E'])('is never empty: %j', (name) => {
-    expect(safeFileName(name)).toBe('file')
+    expect(safeFileName(name, 'ملف')).toBe('ملف')
   })
 })

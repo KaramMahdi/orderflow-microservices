@@ -11,7 +11,7 @@ public class ErrorException : Exception
     /// <summary>Creates the exception.</summary>
     /// <param name="code">The error code.</param>
     /// <param name="key">The key of the message in the Translations table.</param>
-    /// <param name="args">The values formatted into the message.</param>
+    /// <param name="args">The values formatted into the message. A <see cref="MessageKey"/> is a word that is translated with it.</param>
     public ErrorException(ErrorCode code, MessageKey key, params object?[] args)
         : this(innerException: null, code, key, args)
     {
@@ -21,7 +21,7 @@ public class ErrorException : Exception
     /// <param name="innerException">The original exception. It comes first, so it is never mistaken for a value of the message.</param>
     /// <param name="code">The error code.</param>
     /// <param name="key">The key of the message in the Translations table.</param>
-    /// <param name="args">The values formatted into the message.</param>
+    /// <param name="args">The values formatted into the message. A <see cref="MessageKey"/> is a word that is translated with it.</param>
     public ErrorException(Exception? innerException, ErrorCode code, MessageKey key, params object?[] args)
         : base(key?.ToString(), innerException)
     {

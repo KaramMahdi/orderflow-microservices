@@ -41,8 +41,6 @@ export const config = {
   download: {
     /** The browser may still read the file from the memory of the page for a moment after the click. */
     releaseAfterMs: 10_000,
-    /** For a file whose name has nothing that can be used. */
-    fallbackName: 'file',
   },
   search: {
     /** A search starts this long after the last key, not with every letter. */

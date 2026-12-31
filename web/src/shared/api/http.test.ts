@@ -55,6 +55,32 @@ afterEach(() => {
   vi.resetAllMocks()
 })
 
+describe('an id in the path of a request', () => {
+  it.each([
+    ['../categories', '/api/products/..%2Fcategories'],
+    ['..\\categories', '/api/products/..%5Ccategories'],
+    ['p-1/image', '/api/products/p-1%2Fimage'],
+    ['p-1?PageSize=1000', '/api/products/p-1%3FPageSize%3D1000'],
+    ['p-1#x', '/api/products/p-1%23x'],
+    ['%2e%2e/categories', '/api/products/%252e%252e%2Fcategories'],
+  ])('cannot lead to another address of the API: %s', async (id, path) => {
+    fetchMock.mockResolvedValue(json({}))
+
+    await getProduct(id)
+
+    expect(sentRequest().url).toBe(`${config.api.origin}${path}`)
+  })
+
+  it('stays as it is when it is a real one', async () => {
+    const id = 'f732da23-3f3f-4e7d-9881-39d6c8138a27'
+    fetchMock.mockResolvedValue(json({}))
+
+    await getProduct(id)
+
+    expect(sentRequest().url).toBe(`${config.api.origin}/api/products/${id}`)
+  })
+})
+
 describe('a request', () => {
   it('goes to the address of the API and returns the data', async () => {
     fetchMock.mockResolvedValue(json({ items: [], totalCount: 0 }))

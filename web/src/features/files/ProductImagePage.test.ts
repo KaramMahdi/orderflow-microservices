@@ -260,6 +260,7 @@ describe('the files', () => {
       (await screen.findByRole('row', { name: new RegExp(`^${status}\\.png`) })).textContent
 
     expect(await textOf(PENDING)).toContain('Being checked')
+    expect(screen.getByRole('columnheader', { name: 'Date (server time)' })).toBeTruthy()
     expect(await textOf(ACTIVE)).toContain('Ready')
     expect(await textOf(REJECTED)).toContain('Rejected')
     expect(await textOf(FAILED)).toContain('The check did not finish')
@@ -439,6 +440,7 @@ describe('a download', () => {
     ['C%3A%5CWindows%5Chosts', 'hosts'],
     ['%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E.png', '_img src=x onerror=alert(1)_.png'],
     ['photo%E2%80%AEgnp.exe', 'photognp.exe'],
+    ['..%2F', 'file'],
     ['%D8%B5%D9%88%D8%B1%D8%A9%20%28%D9%A1%29.png', 'صورة (١).png'],
   ])('is never saved under a path, whatever the header says: %s', async (encoded, name) => {
     replies[DOWNLOAD] = () => content(`attachment; filename=_.png; filename*=UTF-8''${encoded}`)

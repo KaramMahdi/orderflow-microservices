@@ -136,6 +136,19 @@ describe('a customer', () => {
     expect(field('المدينة')).toHaveProperty('value', 'Irbid')
   })
 
+  it('keeps the order of the characters in the fields of the other direction', async () => {
+    await renderPage(MyDetailsPage, '/')
+    await screen.findByRole('button', { name: 'Save the changes' })
+    // An empty field follows the page, or its cursor would stand on the wrong side.
+    expect(field('Postal code (optional)')).toHaveProperty('dir', '')
+
+    await type('Postal code (optional)', '123 45')
+
+    // Without it, an Arabic page shows "123 45" as "45 123", and "karam@" during the typing as "@karam".
+    expect(field('Postal code (optional)')).toHaveProperty('dir', 'auto')
+    expect(field('Email')).toHaveProperty('dir', 'auto')
+  })
+
   it('sees the name of the country', async () => {
     await renderPage(MyDetailsPage, '/')
     expect(await screen.findByText('Jordan')).toBeTruthy()

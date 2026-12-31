@@ -1,5 +1,6 @@
 using Domain.Shared.Layer.DomainModel;
 using Domain.Shared.Layer.Dtos;
+using Domain.Shared.Layer.Localization;
 using OrderFlow.Application.Contracts.Customers.Dtos;
 using OrderFlow.Application.Validation;
 using OrderFlow.Domain.Customers;
@@ -23,9 +24,9 @@ public sealed class RegisterCustomerValidator : IInputValidator<RegisterCustomer
     /// <param name="address">The address.</param>
     internal static void ValidateDetails(string? name, string? email, AddressDto? address)
     {
-        Check.Text(name, nameof(RegisterCustomerDto.Name), CustomerConstants.NameMaxLength, CustomersMessageKeys.FieldRequired, CustomersMessageKeys.FieldTooLong);
+        Check.Text(name, CommonFieldKeys.Name, CustomerConstants.NameMaxLength, CustomersMessageKeys.FieldRequired, CustomersMessageKeys.FieldTooLong);
         Email.Create(email);
-        InputCheck.ToAddress(address, nameof(RegisterCustomerDto.Address));
+        InputCheck.ToAddress(address, CustomersFieldKeys.Address);
     }
 }
 

@@ -1,6 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { apiMessage, type MessageKey } from '../../../test/apiMessage'
+import { apiField, apiMessage, type MessageKey } from '../../../test/apiMessage'
 import { failed, mockApi, ok, type Answer, type Replies } from '../../../test/mockApi'
 import { renderPage } from '../../../test/renderPage'
 import CreateOrderPage from './CreateOrderPage.vue'
@@ -238,8 +238,8 @@ describe('sending', () => {
       [422, 'Orders.DuplicateProduct', 'p-tea'],
       [422, 'Common.CurrencyNotSupported', 'JPY', 'USD, EUR'],
       [422, 'Common.CountryCodeInvalid', 'XXX'],
-      [422, 'Common.FieldRequired', 'Street'],
-      [422, 'Common.FieldTooLong', 'Street', 200],
+      [422, 'Common.FieldRequired', apiField(language, 'Street')],
+      [422, 'Common.FieldTooLong', apiField(language, 'Street'), 200],
       [400, 'Common.BadRequest'],
     ])('with %i %s, says why and keeps the draft', async (status, key, ...values) => {
       const message = apiMessage(language, key, ...values)

@@ -59,6 +59,7 @@ describe('the list', () => {
     const cells = within(screen.getByRole('row', { name: /000002/ })).getAllByRole('cell')
     expect(cells[2]?.textContent.trim()).toMatch(/^USD\s1,234\.50$/)
     expect(cells[3]?.textContent.trim()).toMatch(/^Dec 31, 2026, 2:05\sPM$/)
+    expect(screen.getByRole('columnheader', { name: 'Date (server time)' })).toBeTruthy()
     expect([1, 2, 3, 4, 5].map(statusOf)).toEqual([
       'Placed',
       'Confirmed, waiting for payment',
@@ -76,6 +77,7 @@ describe('the list', () => {
 
     await screen.findByRole('heading', { name: 'طلباتي' })
     await screen.findByRole('link', { name: 'ORD-2026-000001' })
+    expect(screen.getByRole('columnheader', { name: 'التاريخ (بتوقيت الخادم)' })).toBeTruthy()
     expect([1, 2, 3, 4].map(statusOf)).toEqual([
       'تم الإرسال',
       'مؤكد، بانتظار الدفع',

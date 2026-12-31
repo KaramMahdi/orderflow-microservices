@@ -187,7 +187,7 @@ export const getGetCustomerUrl = (id: string,) => {
 
 
 
-  return `/api/customers/${id}`
+  return `/api/customers/${encodeURIComponent(String(id))}`
 }
 
 /**
@@ -279,7 +279,7 @@ export const getDownloadFileUrl = (id: string,) => {
 
 
 
-  return `/api/files/${id}/content`
+  return `/api/files/${encodeURIComponent(String(id))}/content`
 }
 
 /**
@@ -303,7 +303,7 @@ export const getGetFileUrl = (id: string,) => {
 
 
 
-  return `/api/files/${id}`
+  return `/api/files/${encodeURIComponent(String(id))}`
 }
 
 /**
@@ -411,7 +411,7 @@ export const getGetMyOrderUrl = (id: string,) => {
 
 
 
-  return `/api/orders/mine/${id}`
+  return `/api/orders/mine/${encodeURIComponent(String(id))}`
 }
 
 /**
@@ -435,7 +435,7 @@ export const getGetOrderUrl = (id: string,) => {
 
 
 
-  return `/api/orders/${id}`
+  return `/api/orders/${encodeURIComponent(String(id))}`
 }
 
 /**
@@ -459,7 +459,7 @@ export const getGetOrderByNumberUrl = (orderNumber: string,) => {
 
 
 
-  return `/api/orders/by-number/${orderNumber}`
+  return `/api/orders/by-number/${encodeURIComponent(String(orderNumber))}`
 }
 
 /**
@@ -536,7 +536,7 @@ export const getRetryPaymentUrl = (id: string,) => {
 
 
 
-  return `/api/payments/${id}/attempts`
+  return `/api/payments/${encodeURIComponent(String(id))}/attempts`
 }
 
 /**
@@ -591,7 +591,7 @@ export const getGetPaymentUrl = (id: string,) => {
 
 
 
-  return `/api/payments/${id}`
+  return `/api/payments/${encodeURIComponent(String(id))}`
 }
 
 /**
@@ -699,7 +699,7 @@ export const getGetProductUrl = (id: string,) => {
 
 
 
-  return `/api/products/${id}`
+  return `/api/products/${encodeURIComponent(String(id))}`
 }
 
 /**
@@ -754,7 +754,7 @@ export const getGetProductForAdminUrl = (id: string,) => {
 
 
 
-  return `/api/products/admin/${id}`
+  return `/api/products/admin/${encodeURIComponent(String(id))}`
 }
 
 /**
@@ -778,7 +778,7 @@ export const getRenameProductUrl = (id: string,) => {
 
 
 
-  return `/api/products/${id}/name`
+  return `/api/products/${encodeURIComponent(String(id))}/name`
 }
 
 /**
@@ -801,7 +801,7 @@ export const getSetProductPriceUrl = (id: string,) => {
 
 
 
-  return `/api/products/${id}/price`
+  return `/api/products/${encodeURIComponent(String(id))}/price`
 }
 
 /**
@@ -824,7 +824,7 @@ export const getSetProductImageUrl = (id: string,) => {
 
 
 
-  return `/api/products/${id}/image`
+  return `/api/products/${encodeURIComponent(String(id))}/image`
 }
 
 /**
@@ -847,7 +847,7 @@ export const getActivateProductUrl = (id: string,) => {
 
 
 
-  return `/api/products/${id}/activate`
+  return `/api/products/${encodeURIComponent(String(id))}/activate`
 }
 
 /**
@@ -871,7 +871,7 @@ export const getDeactivateProductUrl = (id: string,) => {
 
 
 
-  return `/api/products/${id}/deactivate`
+  return `/api/products/${encodeURIComponent(String(id))}/deactivate`
 }
 
 /**
@@ -948,7 +948,7 @@ export const getGetCategoryUrl = (id: string,) => {
 
 
 
-  return `/api/products/categories/${id}`
+  return `/api/products/categories/${encodeURIComponent(String(id))}`
 }
 
 /**
@@ -1018,7 +1018,7 @@ export const getGetStockUrl = (productId: string,) => {
 
 
 
-  return `/api/products/${productId}/stock`
+  return `/api/products/${encodeURIComponent(String(productId))}/stock`
 }
 
 /**
@@ -1042,7 +1042,7 @@ export const getAdjustStockUrl = (productId: string,) => {
 
 
 
-  return `/api/products/${productId}/stock`
+  return `/api/products/${encodeURIComponent(String(productId))}/stock`
 }
 
 /**
@@ -1096,7 +1096,7 @@ export const getGetUserUrl = (id: string,) => {
 
 
 
-  return `/api/users/${id}`
+  return `/api/users/${encodeURIComponent(String(id))}`
 }
 
 /**
@@ -1121,7 +1121,7 @@ export const getAssignUserRoleUrl = (id: string,
 
 
 
-  return `/api/users/${id}/roles/${role}`
+  return `/api/users/${encodeURIComponent(String(id))}/roles/${encodeURIComponent(String(role))}`
 }
 
 /**
@@ -1147,7 +1147,7 @@ export const getRemoveUserRoleUrl = (id: string,
 
 
 
-  return `/api/users/${id}/roles/${role}`
+  return `/api/users/${encodeURIComponent(String(id))}/roles/${encodeURIComponent(String(role))}`
 }
 
 /**
@@ -1172,7 +1172,7 @@ export const getDisableUserUrl = (id: string,) => {
 
 
 
-  return `/api/users/${id}/disable`
+  return `/api/users/${encodeURIComponent(String(id))}/disable`
 }
 
 /**

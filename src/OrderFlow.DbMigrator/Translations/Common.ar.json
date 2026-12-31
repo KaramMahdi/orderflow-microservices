@@ -19,5 +19,18 @@
   "CurrencyMismatch": "لا يمكن جمع مبالغ بعملات مختلفة: {0} و{1}.",
   "CountryCodeInvalid": "رمز الدولة '{0}' غير صالح. استخدم حرفين، مثل JO.",
   "FieldInvalid": "قيمة الحقل {0} غير صالحة.",
-  "Unauthorized": "سجّل الدخول للمتابعة."
+  "Unauthorized": "سجّل الدخول للمتابعة.",
+  "Fields": {
+    "Name": "الاسم",
+    "Street": "الشارع والمبنى",
+    "City": "المدينة",
+    "PostalCode": "الرمز البريدي",
+    "PageNumber": "رقم الصفحة",
+    "PageSize": "حجم الصفحة",
+    "OrderId": "الطلب",
+    "ProductId": "المنتج",
+    "ModuleName": "الوحدة",
+    "ListName": "القائمة",
+    "Value": "القيمة"
+  }
 }

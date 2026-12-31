@@ -213,6 +213,24 @@ describe('a signed-in user', () => {
     expect(readMenu()).toEqual(menu)
   })
 
+  it('gets the room of the title in the header of a narrow screen', async () => {
+    // The kit asks for one minimum width after the other, and this screen reaches none of them.
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (media) => Object.assign(new EventTarget(), { media, matches: false }) as MediaQueryList,
+    )
+    await openWebsite('/')
+    const header = within(screen.getByRole('banner'))
+    expect(header.getByText('OrderFlow')).toBeTruthy()
+
+    keycloakServer.signedIn = CUSTOMER
+    await openWebsite('/')
+
+    const headerOfUser = within(screen.getByRole('banner'))
+    expect(await headerOfUser.findByText(CUSTOMER.name)).toBeTruthy()
+    // Only a letter or two of it would fit there, on an Arabic page the last ones.
+    expect(headerOfUser.queryByText('OrderFlow')).toBeNull()
+  })
+
   it('stays on the page after a refresh', async () => {
     keycloakServer.signedIn = CUSTOMER
 

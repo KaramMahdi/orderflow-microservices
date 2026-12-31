@@ -129,7 +129,7 @@ public sealed class OrderInvariantTests
 
         var exception = ErrorAssert.Throws(ErrorCode.Conflict, OrdersMessageKeys.InvalidStatusTransition, order.MarkPaid);
 
-        Assert.Equal([OrderStatus.Placed, OrderStatus.Paid], exception.Args);
+        Assert.Equal([OrderStatusKeys.Placed, OrderStatusKeys.Paid], exception.Args);
     }
 
     [Fact]

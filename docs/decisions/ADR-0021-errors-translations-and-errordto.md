@@ -51,6 +51,10 @@ R-058 (fallback when a message cannot be loaded): embedded minimal messages in t
 - **The seed only adds missing texts (decided by Karam, 2026-12-24):** it never changes a row that exists. A text
   that differs from its file is logged as a Warning. So a text corrected in a file does not reach a database
   that already has the old one. How texts are edited, and the cache refreshed, stays open (R-059).
+- **The words inside a message are translated too (decided by Karam, 2026-12-31):** a status and the name of a field are texts of the
+  same table, in the lists `Fields` and, for example, `OrderStatus`. An argument of an `ErrorException` that is a `MessageKey`
+  is such a word: the handler reads it in the language of the text that it uses, and keeps its name when there is no translation.
+  Every other argument stays as it is, so a value that a user typed is never translated. An enum is no argument: a test fails for it.
 - **Language codes are string constants (decided by Karam, 2026-11-26):** the `Languages` class in
   Domain.Shared.Layer holds `ar`, `en`, the default (`en`) and the supported list. The Language column
   stores the two-letter code and `IRequestContext.Language` is a string; no enum.

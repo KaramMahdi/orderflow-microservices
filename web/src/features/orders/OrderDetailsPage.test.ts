@@ -98,6 +98,17 @@ describe('the details', () => {
     expect(screen.getByRole('link', { name: 'My orders' }).getAttribute('href')).toBe('/orders')
   })
 
+  it('say that the time is the one of the server, in both languages', async () => {
+    const { i18n } = await open()
+    const placed = await screen.findByText(/^Placed on/)
+    expect(placed.textContent).toMatch(/Dec 31, 2026, 2:05\sPM \(server time\)$/)
+
+    i18n.global.locale.value = 'ar'
+
+    const arabic = await screen.findByText(/^تاريخ الطلب:/)
+    expect(arabic.textContent).toMatch(/2:05\sم \(بتوقيت الخادم\)$/)
+  })
+
   it('follow the status until it is final', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     await open()

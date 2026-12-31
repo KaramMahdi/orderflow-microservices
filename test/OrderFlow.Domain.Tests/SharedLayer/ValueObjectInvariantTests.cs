@@ -83,6 +83,6 @@ public sealed class ValueObjectInvariantTests
     {
         var exception = ErrorAssert.Throws(ErrorCode.ValidationFailed, CommonMessageKeys.FieldTooLong, () => Address.Create(Street, new string('c', Address.CityMaxLength + 1), null, Country));
 
-        Assert.Equal([nameof(Address.City), Address.CityMaxLength], exception.Args);
+        Assert.Equal([CommonFieldKeys.City, Address.CityMaxLength], exception.Args);
     }
 }

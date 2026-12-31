@@ -2,10 +2,12 @@
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { VCol, VRow } from 'vuetify/components/VGrid'
+import { VListItem } from 'vuetify/components/VList'
 import { VSelect } from 'vuetify/components/VSelect'
 import { VTextField } from 'vuetify/components/VTextField'
 import type { CategoryDto } from '@/shared/api/generated/api.schemas'
 import { config } from '@/shared/config'
+import { textDirection } from '@/shared/ui/textDirection'
 
 const { search, categories, currencies } = defineProps<{
   search: string
@@ -52,12 +54,17 @@ watch(
     :label="t('products.search')"
     :hint="t('products.searchHint')"
     persistent-hint
+    :dir="textDirection(draft)"
     prepend-inner-icon="$search"
     variant="outlined"
     rounded="lg"
     class="mb-4"
     @change="submit"
-  />
+  >
+    <!-- With this slot, the kit pads a box around the input, which keeps the direction of the page: the padding is not the same
+      on both sides, and a text of the other direction would touch the edge. -->
+    <template #default />
+  </VTextField>
   <VRow>
     <VCol cols="12" sm="8">
       <VSelect
@@ -68,7 +75,18 @@ watch(
         :label="t('products.category')"
         variant="outlined"
         rounded="lg"
-      />
+      >
+        <template #selection="{ item }">
+          <bdi>{{ item.name }}</bdi>
+        </template>
+        <template #item="{ props: itemProps, item }">
+          <VListItem v-bind="itemProps">
+            <template #title>
+              <bdi class="text-wrap">{{ item.name }}</bdi>
+            </template>
+          </VListItem>
+        </template>
+      </VSelect>
     </VCol>
     <VCol cols="12" sm="4">
       <VSelect

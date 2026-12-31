@@ -4,17 +4,17 @@ The open book of the project: where the work stands now. It is loaded at the sta
 and updated during the work (rules in [AGENTS.md](../AGENTS.md), "Project state"). It holds the current
 state only. Decisions live in [decisions/](decisions/) and risks in [risks.md](risks.md).
 
-Last updated: 2026-12-31
+Last updated: 2027-01-01
 
 ## Now
 
 | | |
 |---|---|
 | Phase | 2, Vue.js frontend. Started by Karam on 2026-12-29. Phase 1 is merged into `main` and tagged `v1-monolith` |
-| Last finished milestone | Phase 2, Milestone 11: the website in its nginx container (2026-12-31). Milestone 10 is not finished |
-| Current milestone | Milestone 10, both languages and the direction. Part A is built and approved by Karam (2026-12-31), not committed. Its part B has not come: Milestone 11 was done first |
-| In progress | Not committed: Milestone 10, part A, with the words inside the messages of the API, and before it the encoding of ids in the paths of the client |
-| Next step | Karam says how the work of Milestone 10 is committed: with its part B, or before it. Then Milestone 12. The one pull request of the phase goes to `main` after the last milestone. Before it: push the branch, and add the check "Website" to the ruleset "Require CI" on GitHub |
+| Last finished milestone | Phase 2, Milestone 10: both languages and the direction (2027-01-01). Milestone 11, the website in its nginx container, was done before it |
+| Current milestone | None. Milestone 12, the tests with Playwright, comes next |
+| In progress | Nothing |
+| Next step | Karam sends the prompt of Milestone 12. The one pull request of the phase goes to `main` after the last milestone. Before it: push the branch, and add the check "Website" to the ruleset "Require CI" on GitHub |
 
 ## Branches
 
@@ -40,7 +40,7 @@ from the previous milestone branch, or the next pull request conflicts.
 - [x] 7. Screen 3, create an order, with the countdown of a 429, and screen 6, "My details"
 - [x] 8. Screen 4, my orders, with a status that can change and the button to pay
 - [x] 9. Screen 5, upload the image of a product
-- [ ] 10. Arabic and English with vue-i18n, right to left (part A approved)
+- [x] 10. Arabic and English with vue-i18n, right to left
 - [x] 11. Docker: the image, the nginx configuration (no `/api` proxy), the service in Compose
 - [ ] 12. Tests: Vitest, and Playwright on the Compose stack
 - [ ] 13. README of the phase, pull request, tag `v2-frontend`
@@ -147,6 +147,7 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 
 | Question | Needed by |
 |----------|-----------|
+| Does the API put invisible direction marks around a name inside its messages (first line of the gaps below)? | The end of Phase 2 |
 | Is an email of a customer that nobody verified good enough for notifications (ADR-0040)? | Phase 4 |
 | How does a production realm leave out the test users? | Phase 6 |
 | Does Phase 5 still build our own Identity service, when Keycloak does the work? | Phase 5 |
@@ -155,6 +156,8 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 
 ## Known gaps in the code
 
+- A name in the other direction inside a message of the API can be shown in the wrong order, for example "50% خصم على Nescafé Gold!" in the English message about
+  the stock. The website gets one finished text and cannot know where the name starts. The API would have to mark it (`ErrorMessageReader`), for every client.
 - The image of the website works for one pair of addresses, the ones of its build. An image in a registry needs another way (Phase 6, ADR-0038).
 - The website has no icon: a browser that asks for `/favicon.ico` gets a 404.
 - No tool measures the accessibility of the website yet. The sign-in was checked by hand (Milestone 5): labels, the order of the Tab key, the visible focus, and
@@ -171,7 +174,7 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 - A refused order also uses the one request per minute (ADR-0002): whoever orders too much of a product waits before the next try.
 - A sign-in fails once with "Please try again" when the check of the cookies by `keycloak-js` takes longer than five seconds, for example with a Keycloak that has
   just started. It happened once in the trial of Milestone 7; the next try worked.
-- On a narrow screen the name of the website in the header is cut off for a signed-in user.
+- On a narrow screen the header shows a signed-in user without the name of the website: there is no room for both.
 - The message of a failed change stays in its old language when the user switches the language. It is readable: it has its own direction.
 - On a narrow screen the tables of the orders are wider than the screen: the sums of the lines, and in the list the total and the date, are seen only after
   moving them sideways. The total of one order is below its table.
@@ -265,6 +268,13 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 - Orders and Catalog use the manager or the repository of each other directly ([context-map.md](context-map.md), until R-016).
 
 ## Last verified
+
+2027-01-01, Phase 2, Milestone 10, part B: the Release build had 0 warnings; 1455 .NET tests passed and 2 were skipped, the two that run only on demand. For `web/` lint, 473 unit tests, the build with its type check, its
+size (209.7 kB of 250 kB) and the check of the client passed. In a real browser, with the real API, a Keycloak and a SQL Server of their own, since removed, all five screens and "My details" were opened in both
+languages, wide (1280) and narrow (375), with Arabic, English and mixed names of products, categories, files and addresses. The menu, the header, the tables, the arrows of the pages and the buttons of the quantity turn
+with the language. This trial found seven faults in the website, now fixed: the text of the search and its copy in "nothing found" had their end on the wrong side, the name of a category had no direction of its own, a postal
+code such as "123 45" was turned around, a long text touched the edge of the search field, the label of the postal code was cut off, and on a narrow screen the header showed two letters of the name of the website.
+The fixes were looked at again behind nginx, where nothing broke the policy of the page. One fault is open, in the messages of the API: it is the first of the gaps. Not checked: a screen reader, other browsers than the one of the app, a real phone, Linux.
 
 2026-12-31, Phase 2, Milestone 11, part B, in a clean copy with only the files of the commit, so without the work of Milestone 10: the Release build had 0 warnings; 1441 .NET tests passed and 2 were skipped, the two that run only on demand.
 For `web/` lint, 448 unit tests, the build with its type check, its size (209.7 kB of 250 kB) and the generated client passed. `docker compose up --build` in a separate project, from empty volumes, since removed, ended with 0 after 3m 14s.
@@ -561,6 +571,7 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
+- 2027-01-01: Phase 2, Milestone 10 finished and committed: every screen is checked in both languages, and seven faults with mixed text and narrow screens are fixed.
 - 2026-12-31: Phase 2, Milestone 11 finished and committed, without the open work of Milestone 10: the container of the website is proven, and a missing file is a 404.
 - 2026-12-31: Karam approved Milestone 11, part A.
 - 2026-12-31: Phase 2, Milestone 11, part A built, not committed: nginx serves the website in Compose, with a strict policy, and signing in and out works through it.
@@ -575,4 +586,3 @@ Newest first, one line per event. Keep the last 15; older history is in Git.
 - 2026-12-31: Phase 2, Milestone 9, part A built, not committed: uploading the image of a product with its progress, the status of its files, and the download.
 - 2026-12-31: Karam decided that an uploaded file becomes the image of the product at once, and that GIF is allowed next to PNG and JPEG.
 - 2026-12-31: Phase 2, Milestone 8 finished and committed: my orders is proven, with no timer left behind after leaving a screen.
-- 2026-12-31: Karam approved Milestone 8, part A.

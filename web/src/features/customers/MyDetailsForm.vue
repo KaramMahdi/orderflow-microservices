@@ -59,6 +59,7 @@ async function submit(submission: SubmitEventPromise) {
       :label="t('customers.email')"
       :rules="[required]"
       :maxlength="limits.email"
+      :dir="textDirection(details.email)"
       type="email"
       autocomplete="email"
       variant="outlined"

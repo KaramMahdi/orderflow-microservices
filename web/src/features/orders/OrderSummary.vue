@@ -35,6 +35,7 @@ const addressParts = computed(() => {
   </div>
   <p v-if="order.placedAt">
     {{ t('orders.placedAt') }} <bdi>{{ formatServerTime(order.placedAt) }}</bdi>
+    {{ t('orders.serverTime') }}
   </p>
 
   <OrderLines :order="order" v-bind="pricesBefore && { pricesBefore }" />

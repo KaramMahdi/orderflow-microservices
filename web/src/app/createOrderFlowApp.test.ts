@@ -211,6 +211,21 @@ describe('the API', () => {
     expect(headers.get('Accept-Language')).toBe('ar')
   })
 
+  it('is asked in that language also when the browser does not let the website remember it', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => answer(404))
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError')
+    })
+    await openWebsite()
+
+    await fireEvent.click(screen.getByRole('button', { name: 'العربية' }))
+    await getProduct('1').catch(() => {})
+
+    expect(document.documentElement.lang).toBe('ar')
+    const headers = new Headers(fetchMock.mock.lastCall?.[1]?.headers)
+    expect(headers.get('Accept-Language')).toBe('ar')
+  })
+
   it('is not asked again for something that does not exist', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => answer(404))
     const { router } = await openWebsite()

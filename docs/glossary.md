@@ -27,7 +27,7 @@ Rules:
 | CorrelationId | The id that follows one request through logs, messages and jobs. Returned in X-Correlation-ID. |
 | ErrorCode | An HTTP-like number that classifies an error (400, 401, 403, 404, 409, 422, 429, 500, 503). |
 | ErrorDto | What the client receives on error: a code and a message. |
-| MessageKey | The module, name and optional list that identify a text in the Translations table. |
+| MessageKey | The module, name and optional list that identify a text in the Translations table: a message, or a word inside one, such as a status or the name of a field (`OrderStatusKeys`, `OrdersFieldKeys`). |
 | Translation | One text in one language (ar or en) for one message key. |
 | Unit of work | `IUnitOfWork`: the only one that saves. It also runs several steps in one transaction. |
 | Application service | A use case of one context (`...AppService`), called by a controller or a job. It loads, calls the domain, saves and maps to a DTO. |

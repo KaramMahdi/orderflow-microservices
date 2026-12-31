@@ -1,4 +1,5 @@
 using Domain.Shared.Layer.DomainModel;
+using Domain.Shared.Layer.Localization;
 using Domain.Shared.Layer.ValueObjects;
 using OrderFlow.Domain.Catalog.Events;
 using OrderFlow.Domain.Shared.Catalog;
@@ -55,7 +56,7 @@ public sealed class Product : AggregateRoot
     {
         ArgumentNullException.ThrowIfNull(sku);
         var validName = ValidName(name);
-        Check.NotEmpty(categoryId, nameof(CategoryId), CatalogMessageKeys.FieldRequired);
+        Check.NotEmpty(categoryId, CatalogFieldKeys.CategoryId, CatalogMessageKeys.FieldRequired);
 
         return new Product(Guid.CreateVersion7(), sku, validName, categoryId);
     }
@@ -69,7 +70,7 @@ public sealed class Product : AggregateRoot
     /// <summary>Sets or replaces the image.</summary>
     /// <param name="imageFileId">The file record of the image.</param>
     public void SetImage(Guid imageFileId) =>
-        ImageFileId = Check.NotEmpty(imageFileId, nameof(ImageFileId), CatalogMessageKeys.FieldRequired);
+        ImageFileId = Check.NotEmpty(imageFileId, CatalogFieldKeys.ImageFileId, CatalogMessageKeys.FieldRequired);
 
     /// <summary>Changes the name and its normalized form.</summary>
     /// <param name="name">The new name.</param>
@@ -118,5 +119,5 @@ public sealed class Product : AggregateRoot
     }
 
     private static string ValidName(string? name) =>
-        Check.Text(name, nameof(Name), CatalogConstants.ProductNameMaxLength, CatalogMessageKeys.FieldRequired, CatalogMessageKeys.FieldTooLong);
+        Check.Text(name, CommonFieldKeys.Name, CatalogConstants.ProductNameMaxLength, CatalogMessageKeys.FieldRequired, CatalogMessageKeys.FieldTooLong);
 }

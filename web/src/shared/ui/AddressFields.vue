@@ -37,7 +37,7 @@ const countryName = computed(() => {
     class="mb-2"
   />
   <VRow>
-    <VCol cols="12" sm="5">
+    <VCol cols="12" md="4">
       <VTextField
         v-model="address.city"
         :label="t('address.city')"
@@ -48,16 +48,17 @@ const countryName = computed(() => {
         variant="outlined"
       />
     </VCol>
-    <VCol cols="12" sm="3">
+    <VCol cols="12" md="4">
       <VTextField
         v-model="address.postalCode"
         :label="t('address.postalCode')"
         :maxlength="limits.postalCode"
+        :dir="textDirection(address.postalCode)"
         autocomplete="postal-code"
         variant="outlined"
       />
     </VCol>
-    <VCol cols="12" sm="4">
+    <VCol cols="12" md="4">
       <VTextField
         v-model="address.countryCode"
         :label="t('address.countryCode')"

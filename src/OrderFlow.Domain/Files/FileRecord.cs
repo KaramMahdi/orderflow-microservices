@@ -1,6 +1,7 @@
 using System.Globalization;
 using Domain.Shared.Layer.DomainModel;
 using Domain.Shared.Layer.Errors;
+using Domain.Shared.Layer.Localization;
 using OrderFlow.Domain.Files.Events;
 using OrderFlow.Domain.Shared.Files;
 
@@ -79,11 +80,11 @@ public sealed class FileRecord : AggregateRoot
     {
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        var validOriginalName = Check.Text(originalName, nameof(OriginalName), FileConstants.OriginalNameMaxLength, FilesMessageKeys.FieldRequired, FilesMessageKeys.FieldTooLong);
-        var validContentType = Check.Text(contentType, nameof(ContentType), FileConstants.ContentTypeMaxLength, FilesMessageKeys.FieldRequired, FilesMessageKeys.FieldTooLong);
-        var validModuleName = Check.Text(moduleName, nameof(ModuleName), FileConstants.ModuleNameMaxLength, FilesMessageKeys.FieldRequired, FilesMessageKeys.FieldTooLong);
-        var validEntityName = Check.Text(entityName, nameof(EntityName), FileConstants.EntityNameMaxLength, FilesMessageKeys.FieldRequired, FilesMessageKeys.FieldTooLong);
-        Check.NotEmpty(entityId, nameof(EntityId), FilesMessageKeys.FieldRequired);
+        var validOriginalName = Check.Text(originalName, FilesFieldKeys.OriginalName, FileConstants.OriginalNameMaxLength, FilesMessageKeys.FieldRequired, FilesMessageKeys.FieldTooLong);
+        var validContentType = Check.Text(contentType, FilesFieldKeys.ContentType, FileConstants.ContentTypeMaxLength, FilesMessageKeys.FieldRequired, FilesMessageKeys.FieldTooLong);
+        var validModuleName = Check.Text(moduleName, CommonFieldKeys.ModuleName, FileConstants.ModuleNameMaxLength, FilesMessageKeys.FieldRequired, FilesMessageKeys.FieldTooLong);
+        var validEntityName = Check.Text(entityName, FilesFieldKeys.EntityName, FileConstants.EntityNameMaxLength, FilesMessageKeys.FieldRequired, FilesMessageKeys.FieldTooLong);
+        Check.NotEmpty(entityId, FilesFieldKeys.EntityId, FilesMessageKeys.FieldRequired);
         var validExtension = ValidExtension(extension);
 
         var id = Guid.CreateVersion7();
@@ -166,7 +167,7 @@ public sealed class FileRecord : AggregateRoot
     {
         if (Status != FileStatus.Pending)
         {
-            throw new ErrorException(ErrorCode.Conflict, FilesMessageKeys.FileNotPending, Id, Status);
+            throw new ErrorException(ErrorCode.Conflict, FilesMessageKeys.FileNotPending, Id, FileStatusKeys.For(Status));
         }
     }
 }

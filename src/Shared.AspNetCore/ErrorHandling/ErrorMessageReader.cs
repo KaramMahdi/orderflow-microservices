@@ -13,7 +13,8 @@ namespace Shared.AspNetCore.ErrorHandling;
 /// <summary>
 /// Finds the text of an error (ADR-0021): the requested language, then English, then the Common message of the code.
 /// When the translations cannot be read, it uses the last texts kept in memory, and an empty text when there are none.
-/// It never throws.
+/// A value that is a message key itself, such as a status or the name of a field, is a word: it gets the language of the
+/// text, or keeps its name without a translation. It never throws.
 /// </summary>
 /// <param name="scopeFactory">Creates a scope of its own: the services of the failed request may be unusable.</param>
 /// <param name="options">The limits.</param>
@@ -47,24 +48,16 @@ internal sealed class ErrorMessageReader(
 
         foreach (var id in candidates.Distinct())
         {
-            string? text = null;
+            (canLoad, var text) = await FindAsync(id, canLoad, cancellationToken).ConfigureAwait(false);
 
-            // After one failure the others would only make the client wait longer.
-            if (canLoad)
+            if (text is null)
             {
-                (canLoad, text) = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
+                continue;
             }
 
-            if (!canLoad)
-            {
-                text = _lastTexts.Get<string>(id);
-            }
-            else if (text is null)
-            {
-                logger.TranslationMissing(id.Key.Module, id.Key.List, id.Key.Name, id.Language);
-            }
+            (canLoad, var values) = await TranslateWordsAsync(args, id.Language, canLoad, cancellationToken).ConfigureAwait(false);
 
-            if (text is not null && TryFormat(id, text, args, out var message))
+            if (TryFormat(id, text, values, out var message))
             {
                 return message;
             }
@@ -74,6 +67,48 @@ internal sealed class ErrorMessageReader(
     }
 
     public void Dispose() => _lastTexts.Dispose();
+
+    private async Task<(bool CanLoad, object?[] Values)> TranslateWordsAsync(
+        IReadOnlyList<object?> args,
+        string language,
+        bool canLoad,
+        CancellationToken cancellationToken)
+    {
+        object?[] values = [.. args];
+
+        for (var index = 0; index < values.Length; index++)
+        {
+            if (values[index] is MessageKey word)
+            {
+                (canLoad, var text) = await FindAsync(new TextId(word, language), canLoad, cancellationToken).ConfigureAwait(false);
+                values[index] = text ?? word.Name;
+            }
+        }
+
+        return (canLoad, values);
+    }
+
+    private async Task<(bool CanLoad, string? Text)> FindAsync(TextId id, bool canLoad, CancellationToken cancellationToken)
+    {
+        string? text = null;
+
+        // After one failure the others would only make the client wait longer.
+        if (canLoad)
+        {
+            (canLoad, text) = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (!canLoad)
+        {
+            text = _lastTexts.Get<string>(id);
+        }
+        else if (text is null)
+        {
+            logger.TranslationMissing(id.Key.Module, id.Key.List, id.Key.Name, id.Language);
+        }
+
+        return (canLoad, text);
+    }
 
     private async Task<(bool IsLoaded, string? Text)> LoadAsync(TextId id, CancellationToken cancellationToken)
     {
@@ -105,18 +140,18 @@ internal sealed class ErrorMessageReader(
         }
     }
 
-    private bool TryFormat(TextId id, string text, IReadOnlyList<object?> args, [NotNullWhen(true)] out string? message)
+    private bool TryFormat(TextId id, string text, object?[] args, [NotNullWhen(true)] out string? message)
     {
         // A text with wrong placeholders, or with more than the error has values, is as good as missing.
         try
         {
-            message = string.Format(CultureInfo.InvariantCulture, text, [.. args]);
+            message = string.Format(CultureInfo.InvariantCulture, text, args);
 
             return true;
         }
         catch (FormatException exception)
         {
-            logger.TranslationPlaceholdersWrong(exception, id.Key.Module, id.Key.Name, id.Language, args.Count);
+            logger.TranslationPlaceholdersWrong(exception, id.Key.Module, id.Key.Name, id.Language, args.Length);
             message = null;
 
             return false;

@@ -1,5 +1,6 @@
 using Domain.Shared.Layer.DomainModel;
 using Domain.Shared.Layer.Errors;
+using Domain.Shared.Layer.Localization;
 using Microsoft.Extensions.Options;
 using OrderFlow.Application.Contracts.Files.Dtos;
 using OrderFlow.Application.Validation;
@@ -18,11 +19,11 @@ public sealed class UploadFileValidator(IOptions<FileStorageOptions> options) : 
     public void Validate(UploadFileDto input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        Check.Text(input.ModuleName, nameof(input.ModuleName), FileConstants.ModuleNameMaxLength, FilesMessageKeys.FieldRequired, FilesMessageKeys.FieldTooLong);
-        Check.Text(input.EntityName, nameof(input.EntityName), FileConstants.EntityNameMaxLength, FilesMessageKeys.FieldRequired, FilesMessageKeys.FieldTooLong);
-        Check.NotEmpty(input.EntityId, nameof(input.EntityId), FilesMessageKeys.FieldRequired);
-        InputCheck.Required(input.Content, nameof(input.Content));
-        Check.Text(input.OriginalName, nameof(input.OriginalName), FileConstants.OriginalNameMaxLength, FilesMessageKeys.FieldRequired, FilesMessageKeys.FieldTooLong);
+        Check.Text(input.ModuleName, CommonFieldKeys.ModuleName, FileConstants.ModuleNameMaxLength, FilesMessageKeys.FieldRequired, FilesMessageKeys.FieldTooLong);
+        Check.Text(input.EntityName, FilesFieldKeys.EntityName, FileConstants.EntityNameMaxLength, FilesMessageKeys.FieldRequired, FilesMessageKeys.FieldTooLong);
+        Check.NotEmpty(input.EntityId, FilesFieldKeys.EntityId, FilesMessageKeys.FieldRequired);
+        InputCheck.Required(input.Content, FilesFieldKeys.Content);
+        Check.Text(input.OriginalName, FilesFieldKeys.OriginalName, FileConstants.OriginalNameMaxLength, FilesMessageKeys.FieldRequired, FilesMessageKeys.FieldTooLong);
 
         if (!options.Value.AllowedContentTypes.Contains(input.ContentType, StringComparer.OrdinalIgnoreCase))
         {

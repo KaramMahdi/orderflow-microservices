@@ -54,7 +54,7 @@ public sealed class ProductAppService(
 
         foreach (var price in input.Prices ?? [])
         {
-            product.SetPrice(InputCheck.ToMoney(price, nameof(input.Prices)));
+            product.SetPrice(InputCheck.ToMoney(price, CatalogFieldKeys.Prices));
         }
 
         await productRepository.InsertAsync(product, cancellationToken).ConfigureAwait(false);
@@ -77,7 +77,7 @@ public sealed class ProductAppService(
     {
         priceValidator.Validate(input);
 
-        return ChangeAsync(id, product => product.SetPrice(InputCheck.ToMoney(input, nameof(ProductPrice.Price))), nameof(SetPriceAsync), cancellationToken);
+        return ChangeAsync(id, product => product.SetPrice(InputCheck.ToMoney(input, CatalogFieldKeys.Price)), nameof(SetPriceAsync), cancellationToken);
     }
 
     /// <inheritdoc />

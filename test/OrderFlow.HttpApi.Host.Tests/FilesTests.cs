@@ -118,7 +118,7 @@ public sealed class FilesTests(SeededDatabase database) : IClassFixture<SeededDa
         Assert.Contains("text/html", await RefusalOfAsync(html, "en"), StringComparison.Ordinal);
         Assert.Contains("image/png", await RefusalOfAsync(falseImage, "ar"), StringComparison.Ordinal);
         Assert.Contains("5242880", await RefusalOfAsync(tooLarge, "en"), StringComparison.Ordinal);
-        Assert.Contains("Content", await RefusalOfAsync(withoutFile, "en"), StringComparison.Ordinal);
+        Assert.Equal("The field File is required.", await RefusalOfAsync(withoutFile, "en"));
     }
 
     /// <summary>Kestrel itself stops a body far above the limit, so this one needs a real port. The answer is still our error.</summary>

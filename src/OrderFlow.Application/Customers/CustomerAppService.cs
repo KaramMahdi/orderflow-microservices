@@ -37,7 +37,7 @@ public sealed class CustomerAppService(
         registerValidator.Validate(input);
         logger.RegisteringCustomer();
 
-        var address = InputCheck.ToAddress(input.Address, nameof(input.Address));
+        var address = InputCheck.ToAddress(input.Address, CustomersFieldKeys.Address);
         var customer = await customerManager.RegisterAsync(userId, input.Name, input.Email, address, cancellationToken).ConfigureAwait(false);
         await customerRepository.InsertAsync(customer, cancellationToken).ConfigureAwait(false);
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -67,7 +67,7 @@ public sealed class CustomerAppService(
         logger.ChangingCustomer(customerId);
 
         var customer = await customerRepository.FindAsync(customerId, cancellationToken).ConfigureAwait(false) ?? throw CurrentCustomerReader.NotRegistered();
-        var address = InputCheck.ToAddress(input.Address, nameof(input.Address));
+        var address = InputCheck.ToAddress(input.Address, CustomersFieldKeys.Address);
         await customerManager.ChangeDetailsAsync(customer, input.Name, input.Email, address, cancellationToken).ConfigureAwait(false);
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         logger.CustomerChanged(customerId);

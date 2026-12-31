@@ -488,7 +488,7 @@ describe('the states', () => {
     await renderPage(ProductsPage, '/?search=xyz')
 
     expect(await screen.findByText('No product was found')).toBeTruthy()
-    expect(screen.getByText(/“xyz”/)).toBeTruthy()
+    expect(screen.getByText(/^No name starts with/).textContent).toContain('“xyz”')
   })
 
   it.each(['/api/products', '/api/products/categories', '/api/products/currencies'])(
@@ -540,7 +540,43 @@ describe('in Arabic', () => {
 
     expect(await screen.findByText('لم نجد أي منتج')).toBeTruthy()
   })
+
+  it('keeps the order of the letters in a search and in the name of a category', async () => {
+    replies['/api/products/search'] = () => ok({ items: [], totalCount: 0 })
+    replies['/api/products/categories'] = () =>
+      ok({ items: [{ ...DRINKS, name: 'Drinks!' }, SWEETS], totalCount: 2 })
+    const { router } = await renderPage(ProductsPage, '/?search=Tea!')
+
+    // Without its own direction, "Tea!" is shown as "!Tea" on an Arabic page.
+    expect((await screen.findByText('Tea!')).tagName).toBe('BDI')
+    const field = () => screen.getByRole('textbox', { name: 'ابحث عن منتج' })
+    expect(field()).toHaveProperty('dir', 'auto')
+
+    await router.push('/')
+
+    expect((await screen.findByText('Drinks!')).tagName).toBe('BDI')
+    // An empty field follows the page, or its cursor would stand on the wrong side.
+    expect(field()).toHaveProperty('dir', '')
+    await fireEvent.mouseDown(screen.getByRole('combobox', { name: 'الفئة' }))
+    const option = await screen.findByRole('option', { name: 'Drinks!' })
+    expect(within(option).getByText('Drinks!').tagName).toBe('BDI')
+  })
 })
+
+it.each([
+  ['en', 'Number of products: 12,345'],
+  ['ar', `عدد المنتجات: ${new Intl.NumberFormat('ar').format(12_345)}`],
+] as const)(
+  'writes a large number of products the way of the language "%s"',
+  async (language, text) => {
+    replies['/api/products'] = () => ok({ items: [TEA], totalCount: 12_345 })
+    const { i18n } = await renderPage(ProductsPage, '/')
+
+    i18n.global.locale.value = language
+
+    expect(await screen.findByText(text)).toBeTruthy()
+  },
+)
 
 it('asks for the message of an error again in the language that the user changes to', async () => {
   replies['/api/products'] = () => failed(422, 'The message of the API.')

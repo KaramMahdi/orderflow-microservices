@@ -68,6 +68,7 @@
     "detailsMissingHint": "Give us your name and your address first. Then you can order.",
     "placed": "We have your order",
     "placedAt": "Placed on",
+    "serverTime": "(server time)",
     "statusLabel": "Status:",
     "readStatus": "Read the status again",
     "product": "Product",
@@ -81,7 +82,7 @@
     "noneHint": "Choose your products, and the order appears here.",
     "refresh": "Refresh",
     "number": "Order number",
-    "date": "Date",
+    "date": "Date (server time)",
     "totalLabel": "Total:",
     "statusTitle": "Status",
     "status": {
@@ -119,9 +120,10 @@
     "name": "Name",
     "statusTitle": "Status",
     "size": "Size",
-    "date": "Date",
+    "date": "Date (server time)",
     "download": "Download",
     "downloadName": "Download {name}",
+    "nameless": "file",
     "status": {
       "pending": "Being checked",
       "active": "Ready",

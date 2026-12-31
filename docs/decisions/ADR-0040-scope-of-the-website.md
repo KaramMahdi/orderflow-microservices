@@ -32,7 +32,8 @@ They are in the table of [phase-2-preparation.md](../phase-2-preparation.md), ne
 
 - **A customer changes the name, the address and the email.** The API gets a new endpoint for it. The email stays unique among customers.
 - **Errors:** the website shows the message of the API, which is already in the language of the user. `ErrorDto` does not change (ADR-0021).
-- **Times** are shown as the API sends them, in the time of the server, without converting them. ADR-0004 does not change.
+- **Times** are shown as the API sends them, in the time of the server, without converting them. ADR-0004 does not change. The page says that it is
+  the time of the server (Karam, 2026-12-31).
 - **Signing out** returns to the callback address, which then shows the sign-in screen. The realm file does not change.
 - **`Retry-After` is the time that is really left.** The host computes it, because the limiter of ASP.NET Core always reports the whole window.
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import { computed, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { VAlert } from 'vuetify/components/VAlert'
 import { VBtn } from 'vuetify/components/VBtn'
 import { VEmptyState } from 'vuetify/components/VEmptyState'
@@ -19,7 +19,7 @@ import { useProductsAddress } from './useProductsAddress'
 
 const { defaultPageSize, maxPageSize } = config.paging
 
-const { t } = useI18n()
+const { t, n } = useI18n()
 const { language } = useLanguage()
 const { address, goTo, replaceWith } = useProductsAddress()
 
@@ -116,13 +116,18 @@ watch([products, page], ([list, current]) => {
     </template>
   </VAlert>
 
-  <VEmptyState
-    v-if="isEmpty"
-    :title="t(search ? 'products.noneFound' : 'products.noneInCategory')"
-    :text="search ? t('products.noneFoundHint', { search }) : t('products.noneInCategoryHint')"
-  />
+  <VEmptyState v-if="isEmpty" :title="t(search ? 'products.noneFound' : 'products.noneInCategory')">
+    <template #text>
+      <I18nT v-if="search" keypath="products.noneFoundHint" scope="global">
+        <template #search>
+          <bdi>{{ search }}</bdi>
+        </template>
+      </I18nT>
+      <template v-else>{{ t('products.noneInCategoryHint') }}</template>
+    </template>
+  </VEmptyState>
   <template v-else-if="products && currency">
-    <p role="status">{{ t('products.found', { count: products.totalCount }) }}</p>
+    <p role="status">{{ t('products.found', { count: n(products.totalCount) }) }}</p>
     <VProgressLinear :active="productsQuery.isPlaceholderData.value" indeterminate />
     <ProductGrid
       :products="products.items"
