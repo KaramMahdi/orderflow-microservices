@@ -9,6 +9,8 @@ interface ChangeOptions<TInput, TResult> {
   send: (input: TInput) => Promise<TResult>
   /** For the cache. It also runs when the user has left the screen before the answer. */
   onSuccess?: (result: TResult) => void
+  /** For a change that may have done something although it failed. Also after the user has left. */
+  onFailure?: () => void
 }
 
 /**
@@ -19,6 +21,7 @@ export function useChange<TInput, TResult>({
   name,
   send,
   onSuccess,
+  onFailure,
 }: ChangeOptions<TInput, TResult>) {
   const queryClient = useQueryClient()
   const { secondsLeft, start } = useCountdown()
@@ -27,6 +30,7 @@ export function useChange<TInput, TResult>({
     mutationKey,
     mutationFn: (input: TInput) => send(input),
     onSuccess: (result) => onSuccess?.(result),
+    onError: () => onFailure?.(),
   })
 
   function run(input: TInput) {

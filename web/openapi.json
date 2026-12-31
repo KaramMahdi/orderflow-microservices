@@ -6753,6 +6753,13 @@
             "description": "The product.",
             "format": "uuid"
           },
+          "productName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The name of the product as it is now, not as it was when the order was placed (ADR-0040). Null when Catalog does not know it."
+          },
           "quantity": {
             "type": "integer",
             "description": "The quantity.",

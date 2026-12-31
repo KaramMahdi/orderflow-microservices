@@ -11,10 +11,10 @@ Last updated: 2026-12-31
 | | |
 |---|---|
 | Phase | 2, Vue.js frontend. Started by Karam on 2026-12-29. Phase 1 is merged into `main` and tagged `v1-monolith` |
-| Last finished milestone | Phase 2, Milestone 7: create an order, with screen 6, "My details" (2026-12-31) |
-| Current milestone | Milestone 8, my orders. Not started |
+| Last finished milestone | Phase 2, Milestone 8: my orders, the details of an order, and paying (2026-12-31) |
+| Current milestone | Milestone 9, the image of a product. Not started |
 | In progress | Nothing |
-| Next step | The prompt of Karam for Milestone 8. The one pull request of the phase goes to `main` after the last milestone. Before it: push the branch, and add the check "Website" to the ruleset "Require CI" on GitHub |
+| Next step | The prompt of Karam for Milestone 9. The one pull request of the phase goes to `main` after the last milestone. Before it: push the branch, and add the check "Website" to the ruleset "Require CI" on GitHub |
 
 ## Branches
 
@@ -38,7 +38,7 @@ from the previous milestone branch, or the next pull request conflicts.
 - [x] 5. Screen 1, sign-in: token, route guards, sign-out, expiry, a menu for each role
 - [x] 6. Screen 2, products
 - [x] 7. Screen 3, create an order, with the countdown of a 429, and screen 6, "My details"
-- [ ] 8. Screen 4, my orders, with a status that can change and the button to pay
+- [x] 8. Screen 4, my orders, with a status that can change and the button to pay
 - [ ] 9. Screen 5, upload the image of a product
 - [ ] 10. Arabic and English with vue-i18n, right to left
 - [ ] 11. Docker: the image, the nginx configuration (no `/api` proxy), the service in Compose
@@ -68,6 +68,9 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
   the price changed since the list. New: the job `update-exchange-rates`, the project `Catalog.Infrastructure`, the migration `AddExchangeRates`.
 - **The order screen** (Karam, 2026-12-30), built in Milestone 7, part A: the website shows the message of the API (ADR-0040 stands, although the prompt asked for a
   translated message for each code), and the API now says the name of the product instead of its id. "My details" is built with it, with `PUT /api/customers/me`.
+- **My orders** (Karam, 2026-12-31), built in Milestone 8, part A: the items of an order have the **current** name of their product, which the API reads each
+  time (ADR-0040), and the button to pay comes in part A, although the prompt did not name it. An order that can still change is read
+  again every 10 seconds (`config.polling`): an assumption that Karam accepted with part A.
 - **The UI kit is Vuetify 4** (Karam, 2026-12-29, ADR-0042, supersedes ADR-0041), with right-to-left from day one. A first visit is in
   English, and the choice is remembered in the browser (Karam, 2026-12-30).
 - **Errors in the website** (Karam, 2026-12-29): ADR-0040 stands, although the prompt of the frontend rules said "from the ErrorCode, not from text".
@@ -157,17 +160,19 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
   at once. Both are in the templates of Keycloak, which our theme does not copy.
 - "Sign out" while Keycloak is down ends on an error page of the browser. The page forgets the user, but the session at Keycloak goes on: the next visit
   is signed in again when Keycloak is back.
-- After a refresh of the page the placed order is gone from the screen. "My orders" comes with Milestone 8, and so does paying: until then an order of
-  the website expires after 15 minutes.
+- After a refresh of the page the placed order is gone from the screen of the new order. It is in "My orders".
+- The page of an order does not say until when it must be paid: `OrderDto` has no such time. After 15 minutes the order is cancelled, and the page shows it.
+- "You will get your money back" stays on the page of a cancelled order until the page is read again: a final order is no longer followed.
 - A refused order also uses the one request per minute (ADR-0002): whoever orders too much of a product waits before the next try.
 - A sign-in fails once with "Please try again" when the check of the cookies by `keycloak-js` takes longer than five seconds, for example with a Keycloak that has
   just started. It happened once in the trial of Milestone 7; the next try worked.
 - On a narrow screen the name of the website in the header is cut off for a signed-in user.
 - The message of a failed change stays in its old language when the user switches the language. It is readable: it has its own direction.
-- On a narrow screen the table of a placed order is wider than the screen in English, so the sums and the total are seen only after moving it sideways.
+- On a narrow screen the tables of the orders are wider than the screen: the sums of the lines, and in the list the total and the date, are seen only after
+  moving them sideways. The total of one order is below its table.
 - The job "Website" of the CI never ran on GitHub: the branch is not pushed. A pull request can be merged without it until Karam adds it to the
   ruleset "Require CI".
-- The screens of the website after the products are only titles until their milestones (`PlaceholderPage.vue`).
+- The screen for the image of a product is only a title until Milestone 9 (`PlaceholderPage.vue`).
 - The website reads at most 1000 categories, the largest page of the API. The select shows no more.
 - An error of the search names the field as the API calls it, "Text".
 - The theme of the Keycloak pages covers signing in and registering, which were looked at. Its other pages, such as an expired link, have the same styles
@@ -247,6 +252,25 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 - Orders and Catalog use the manager or the repository of each other directly ([context-map.md](context-map.md), until R-016).
 
 ## Last verified
+
+2026-12-31, Phase 2, Milestone 8, part B: in a clean copy of the committed files, lint, type check, 352 unit tests, the build and its size (208.5 kB of 250 kB)
+passed for `web/`, and the check of the client in the repository; the Release build had 0 warnings, and 1428 .NET tests passed and 2 were skipped, the two that run only on demand.
+New tests count the timers of the polling in the three screens that follow a status: one while the screen is open, none after leaving it, after five visits, with an answer that
+comes too late, and once every order is final. Eight faults put into copies on purpose were each caught, among them a timer of its own that nobody clears, in the list and in the
+details. In a real browser, with the build for production, the real API, a Keycloak and a SQL Server of their own, since removed, in both languages, wide and
+narrow: the list with every status on three pages, no request in 25 seconds after leaving it, one timer after coming back, and five declined payments with a 429 and its countdown. A
+hidden page was only simulated there: no request in 25 seconds, then one at once. This trial found one fault, now fixed: the bar of a table that moves sideways touched the last line of
+a long product name. Not checked: a screen reader, a page that the browser itself hides, Linux, other browsers.
+
+2026-12-31, Phase 2, Milestone 8, part A: lint, type check, 329 unit tests, the check of the client, the build and its size (208.6 kB of 250 kB) passed for
+`web/`. The Release build had 0 warnings; 1428 .NET tests passed and 2 were skipped, the two that run only on demand.
+Nine faults put into copies on purpose were each caught, among them a list that never stops asking, one that asks while the page is hidden, a second payment
+instead of a new attempt, and a total that the page calculates. In a real browser, with the build for production, the real API, a Keycloak and a
+SQL Server of their own, since removed, in both languages, wide and narrow: the empty list, 23 orders on three pages, a declined payment, no answer of the
+provider, a payment with the keyboard, an API that was stopped and came back, and a new name of a product in an old order. The list asked every 10 seconds,
+showed a status that was changed in the database, and then asked no more. This trial found four faults, now fixed: a cut-off date, a green with too little contrast,
+an order number on two lines, and an old "declined" next to a new error. Not checked in the browser: a hidden page and the 429 of paying, which only the
+tests have; a screen reader; Linux.
 
 2026-12-31, Phase 2, Milestone 7, part B: in a clean copy of the committed files, lint, type check, 289 unit tests, the build and its size (207.7 kB of 250 kB) passed
 for `web/`, and the check of the client in the repository; the Release build had 0 warnings, and 1427 .NET tests passed and 2 were skipped, the two that run only on demand.
@@ -477,6 +501,10 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
+- 2026-12-31: Phase 2, Milestone 8 finished and committed: my orders is proven, with no timer left behind after leaving a screen.
+- 2026-12-31: Karam approved Milestone 8, part A.
+- 2026-12-31: Phase 2, Milestone 8, part A built, not committed: my orders with paging, the details of an order, a status that follows the API, and paying.
+- 2026-12-31: Karam decided that the API reads the current name of a product for an order, and that paying is part of Milestone 8, part A.
 - 2026-12-31: Phase 2, Milestone 7 finished and committed: the order screen is proven, with every error of the API, and names in the other direction.
 - 2026-12-31: Karam approved Milestone 7, part A.
 - 2026-12-30: Phase 2, Milestone 7, part A built: creating an order and "My details", with the endpoint that changes a customer.
@@ -488,7 +516,3 @@ Newest first, one line per event. Keep the last 15; older history is in Git.
 - 2026-12-30: Phase 2, Milestone 6, part A built: the products screen, the available quantity in the lists and the endpoint of the currencies, as Karam decided.
 - 2026-12-30: Phase 2, Milestone 5 finished and committed: the sign-in is proven, and "Sign out" now also empties the page itself.
 - 2026-12-30: Karam decided that the pages of Keycloak have the look and the language of the website, instead of a login form of our own (ADR-0025). Built.
-- 2026-12-30: Phase 2, Milestone 5, part A built: the sign-in, the session, the guard and the menu. Karam chose one button that opens Keycloak, and `keycloak-js`.
-- 2026-12-30: Karam decided that Phase 2 has one pull request, to `main`, after all milestones and tests.
-- 2026-12-30: the CI got the job "Website" for `web/`, as Karam decided.
-- 2026-12-30: Phase 2, Milestone 4 finished and committed: the client from Orval, the HTTP layer, the texts of the errors. Karam decided the rule for retries.

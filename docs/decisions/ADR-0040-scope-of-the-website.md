@@ -46,6 +46,9 @@ They are in the table of [phase-2-preparation.md](../phase-2-preparation.md), ne
 - **The products screen shows the image of a product** (Karam, 2026-12-30), as cards. A product without one shows its first letter.
 - **The messages about a product say its name** (Karam, 2026-12-30), not its id: "out of stock", "no price in this currency" and "not available".
   Only a product that does not exist is still named by its id.
+- **The items of an order name their product** (Karam, 2026-12-31). The order does not keep the name: the API reads the current one from Catalog
+  each time, also for a product that is no longer for sale. After a new name, an old order shows the new one.
+- **Paying is built with "My orders", in Milestone 8, part A** (Karam, 2026-12-31). The page of an order that was just placed has the same button.
 - **"My details" is built in Milestone 7,** with the screen "Create an order" (Karam, 2026-12-30): without details nobody can order. The endpoint is
   `PUT /api/customers/me`.
 - **The email of a customer is not verified,** when it is registered or when it is changed, and it is not the email of the account in Keycloak.

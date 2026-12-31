@@ -23,8 +23,8 @@ export function createOrderFlowVuetify(i18n: ReturnType<typeof createOrderFlowI1
           colors: {
             primary: '#1867C0',
             error: '#B00020',
-            // Darker than those of the kit: the white text of an alert needs a contrast of 4.5 to 1.
-            success: '#2E7D32',
+            // Darker than those of the kit: the white text of an alert, and the text of a status on its pale ground, need 4.5 to 1.
+            success: '#276B2B',
             warning: '#B54708',
           },
         },

@@ -20,7 +20,7 @@ export const failed = (code: number, message: string, headers = {}): Answer => (
 export function mockApi(replies: Replies) {
   const requests: { name: string; query: Record<string, string>; body: unknown }[] = []
 
-  vi.spyOn(globalThis, 'fetch').mockImplementation(async (address, options) => {
+  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (address, options) => {
     const { pathname, searchParams } = new URL(String(address))
     const name = `${options?.method ?? 'GET'} ${pathname}`
     const body: unknown = options?.body ? JSON.parse(String(options.body)) : undefined
@@ -40,5 +40,7 @@ export function mockApi(replies: Replies) {
     /** The queries of the requests with this name, oldest first. */
     asked: (name: string) =>
       requests.filter((request) => request.name === name).map(({ query }) => query),
+    /** Whether the page has cancelled its last request. */
+    isLastCancelled: () => fetchMock.mock.lastCall?.[1]?.signal?.aborted,
   }
 }

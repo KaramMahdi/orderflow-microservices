@@ -27,11 +27,8 @@ const readingError = computed(() => customerError.value ?? currenciesError.value
 
 async function send({ currency, deliveryAddress, lines }: OrderDraft) {
   // Read before the answer: the form can show other prices by then.
-  const products = new Map(
-    lines.map(({ product }) => [
-      product.id ?? '',
-      { name: product.name, price: findPrice(product, currency) },
-    ]),
+  const pricesBefore = new Map(
+    lines.map(({ product }) => [product.id ?? '', findPrice(product, currency)]),
   )
   const { id = '', ...order } = await createOrder({
     currency,
@@ -41,7 +38,7 @@ async function send({ currency, deliveryAddress, lines }: OrderDraft) {
       quantity: quantity ?? 0,
     })),
   })
-  return { placed: { id, ...order }, products }
+  return { placed: { id, ...order }, pricesBefore }
 }
 
 const {

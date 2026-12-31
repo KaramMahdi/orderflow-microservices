@@ -76,6 +76,14 @@
     "total": "Total",
     "priceChanged": "A price changed before we got your order. The table shows both prices.",
     "priceBefore": "You saw:",
+    "details": "Order",
+    "none": "You have no orders yet",
+    "noneHint": "Choose your products, and the order appears here.",
+    "refresh": "Refresh",
+    "number": "Order number",
+    "date": "Date",
+    "totalLabel": "Total:",
+    "statusTitle": "Status",
     "status": {
       "placed": "Placed",
       "confirmed": "Confirmed, waiting for payment",
@@ -83,6 +91,15 @@
       "cancelled": "Cancelled",
       "unknown": "Unknown. Reload the page."
     }
+  },
+  "payments": {
+    "pay": "Pay {amount}",
+    "tryAgain": "Try to pay {amount} again",
+    "declined": "Your last payment was declined. The order still waits for you.",
+    "unanswered": "We do not know yet whether your last payment went through. Try again: you will not be charged twice.",
+    "refunded": "Your payment came too late, so you got your money back.",
+    "refundComing": "Your payment came too late. You will get your money back.",
+    "received": "We have your payment. Thank you."
   },
   "address": {
     "street": "Street and building",

@@ -8,6 +8,7 @@ import { useChange } from './useChange'
 
 const send = vi.fn<(input: string) => Promise<string>>()
 const onSuccess = vi.fn<(result: string) => void>()
+const onFailure = vi.fn<() => void>()
 
 /** A component that uses the change, because it needs the plugin and an end. */
 function mountChange() {
@@ -15,7 +16,7 @@ function mountChange() {
   const { unmount } = render(
     {
       setup() {
-        change = useChange({ name: 'test', send, onSuccess })
+        change = useChange({ name: 'test', send, onSuccess, onFailure })
         return () => null
       },
     },
@@ -38,6 +39,7 @@ describe('a change', () => {
     vi.useFakeTimers()
     send.mockReset().mockResolvedValue('done')
     onSuccess.mockReset()
+    onFailure.mockReset()
   })
 
   afterEach(() => {
@@ -119,5 +121,6 @@ describe('a change', () => {
     second.unmount()
     await settle()
     expect(second.secondsLeft.value).toBe(0)
+    expect(onFailure).toHaveBeenCalledOnce()
   })
 })

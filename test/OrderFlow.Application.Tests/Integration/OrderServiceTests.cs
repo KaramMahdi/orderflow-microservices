@@ -2,6 +2,7 @@ using Domain.Shared.Layer.Context;
 using Domain.Shared.Layer.Dtos;
 using Domain.Shared.Layer.Errors;
 using OrderFlow.Application.Contracts.Catalog;
+using OrderFlow.Application.Contracts.Catalog.Dtos;
 using OrderFlow.Application.Contracts.Orders;
 using OrderFlow.Application.Contracts.Orders.Dtos;
 using OrderFlow.Application.Tests.TestSupport;
@@ -40,6 +41,28 @@ public sealed class OrderServiceTests(SqlServerFixture sqlServer) : IAsyncDispos
         Assert.Equal((created.Id, customer.Id, RequestSource.Mobile, _host.UserId), (forAdmin.Id, forAdmin.CustomerId, forAdmin.Source, forAdmin.CreatorId));
         Assert.Equal((5, 2, 3), await StockAsync(first));
         Assert.Equal((1, 1, 0), await StockAsync(second));
+    }
+
+    /// <summary>ADR-0040: the order does not keep the names, so it shows the current ones.</summary>
+    [Fact]
+    public async Task EveryItemHasTheCurrentNameOfItsProduct()
+    {
+        await _host.RegisterCustomerAsync();
+        var (first, second) = (await _host.CreateProductForSaleAsync(onHand: 1), await _host.CreateProductForSaleAsync(onHand: 1));
+        var names = new Dictionary<Guid, string?> { [first] = await NameOfAsync(first), [second] = await NameOfAsync(second) };
+
+        var created = await _host.PlaceOrderAsync((first, 1), (second, 1));
+        Assert.Equal(names, Names(created.Items));
+
+        await _host.CallAsync((IProductAppService service) => service.RenameAsync(first, new RenameProductDto { Name = "شاي جديد" }, CancellationToken));
+        names[first] = "شاي جديد";
+
+        // Also a product that is no longer for sale.
+        await _host.CallAsync((IProductAppService service) => service.DeactivateAsync(second, CancellationToken));
+
+        Assert.Equal(names, Names((await Orders(service => service.GetMineAsync(created.Id, CancellationToken))).Items));
+        Assert.Equal(names, Names((await Orders(service => service.GetAsync(created.Id, CancellationToken))).Items));
+        Assert.Equal(names, Names((await Orders(service => service.GetByNumberAsync(created.OrderNumber, CancellationToken))).Items));
     }
 
     /// <summary>The customer sees the date in the new order, in the order and in the list; it is the creation time.</summary>
@@ -156,6 +179,8 @@ public sealed class OrderServiceTests(SqlServerFixture sqlServer) : IAsyncDispos
 
     private static IEnumerable<(Guid, int, decimal, decimal)> Lines(OrderDto order) =>
         order.Items.Select(item => (item.ProductId, item.Quantity, item.UnitPriceAmount, item.LineTotalAmount));
+
+    private static Dictionary<Guid, string?> Names(IEnumerable<OrderItemDto> items) => items.ToDictionary(item => item.ProductId, item => item.ProductName);
 
     private async Task<string> NameOfAsync(Guid productId) =>
         (await _host.CallAsync((IProductAppService service) => service.GetAsync(productId, CancellationToken))).Name;

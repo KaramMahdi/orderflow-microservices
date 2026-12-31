@@ -75,7 +75,7 @@ Phase 5 must replace those calls.
 | From | To | What for | Through |
 |------|----|----------|---------|
 | Orders | Customers | The customer of the signed-in user | `CurrentCustomerReader` |
-| **Orders** | **Catalog** | The price of each product, and whether it is active | `OrderLineReader`, which reads `IProductRepository` |
+| **Orders** | **Catalog** | The price and the current name of each product, and whether it is active | `OrderLineReader`, which reads `IProductRepository` |
 | **Orders** | **Catalog** | Reserve the stock, in the transaction of the order | `StockManager` |
 | Payments | Orders | Does the order belong to the user, and does it wait for payment? | `IOrderAppService` |
 | Payments | Orders | The total of the order | `IOrderTotalReader` |

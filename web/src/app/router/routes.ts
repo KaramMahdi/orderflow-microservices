@@ -41,8 +41,14 @@ export const routes: RouteRecordRaw[] = [
   },
   {
     path: config.paths.myOrders,
-    component: placeholder,
+    component: () => import('@/features/orders/MyOrdersPage.vue'),
     meta: { roles: CUSTOMER, titleKey: 'navigation.myOrders' },
+  },
+  {
+    path: `${config.paths.myOrders}/:id`,
+    component: () => import('@/features/orders/OrderDetailsPage.vue'),
+    props: true,
+    meta: { roles: CUSTOMER, titleKey: 'orders.details', isHiddenFromMenu: true },
   },
   {
     path: config.paths.myDetails,

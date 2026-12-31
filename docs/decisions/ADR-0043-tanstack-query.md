@@ -36,6 +36,8 @@ Checked on 2026-12-30 in the npm registry and the documentation: version 5.109.0
   403, 404 or 422, and a 429 must wait for `Retry-After`.
 - **The rule (Karam, 2026-12-30):** a failed read is tried two more times, only without an answer or after a 500 or 503, never after a 4xx. A
   change, such as an order or a payment, is never sent again by itself. An answer is fresh for 30 seconds. The numbers are in the config module.
+- Orders that can still change are the exception: they are never fresh, and a screen reads them again every 10 seconds until all of them are paid or
+  cancelled, never while the page is hidden (Milestone 8). That number is in the config module too.
 - Without a connection, the library would keep a change and send it later, when the user no longer expects it. `networkMode: 'always'` for changes turns
   that off: the change fails at once, and the user decides.
 - The cache is in memory only, as the token is (ADR-0034). It must be emptied when the user signs out (Milestone 5), or the next user of the same

@@ -6,6 +6,9 @@ public sealed class OrderItemDto
     /// <summary>The product.</summary>
     public Guid ProductId { get; init; }
 
+    /// <summary>The name of the product as it is now, not as it was when the order was placed (ADR-0040). Null when Catalog does not know it.</summary>
+    public string? ProductName { get; set; }
+
     /// <summary>The quantity.</summary>
     public int Quantity { get; init; }
 

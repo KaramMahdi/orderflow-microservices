@@ -64,12 +64,11 @@ The API answers a browser like this. Every point has a test.
 | Errors | The body is always an `ErrorDto`: `code`, and `message` in the language of `Accept-Language` (`ar` or `en`; without one, English). The message is empty when no text could be loaded |
 | Correlation id | Every answer has `X-Correlation-ID`. The same id is in the log of the host |
 | 429 | Creating an order, uploading and paying can answer it. `Retry-After` is the number of seconds that are really left, rounded up. After them the request is let in ([ADR-0040](docs/decisions/ADR-0040-scope-of-the-website.md)) |
-| Operation ids | Each of the 41 operations of `/openapi/v1.json` has its own, such as `createOrder` or `getMyOrders`. A change of one is a change of the generated client ([ADR-0036](docs/decisions/ADR-0036-generated-typescript-client.md)) |
+| Operation ids | Each of the 43 operations of `/openapi/v1.json` has its own, such as `createOrder` or `getMyOrders`. A change of one is a change of the generated client ([ADR-0036](docs/decisions/ADR-0036-generated-typescript-client.md)) |
 | OpenAPI document | It has the scheme `Bearer`, a lock on every operation that needs a token, and the `ErrorDto` of every error. It names no server, so the website sets the address of the API itself |
 | Download | `GET /api/files/{id}/content` (`downloadFile`) is described as binary. It sends the real content type and the original name in `Content-Disposition`, with a token or, for the files of a product, without one |
 
-Not there yet: the operation that changes a customer. It comes together with screen 6 ([ADR-0040](docs/decisions/ADR-0040-scope-of-the-website.md)). The document does not
-describe the headers of an answer.
+The document does not describe the headers of an answer.
 
 ## What Phase 1 built
 

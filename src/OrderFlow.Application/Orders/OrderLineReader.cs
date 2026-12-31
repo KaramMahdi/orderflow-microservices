@@ -11,8 +11,8 @@ using OrderFlow.Domain.Shared.Orders;
 namespace OrderFlow.Application.Orders;
 
 /// <summary>
-/// Turns the products of a new order into order lines with the price of the catalog. The only place where Orders
-/// reads Catalog products, so Phase 5 replaces this class with the product snapshot of Orders (context map).
+/// Turns the products of a new order into order lines with the price of the catalog, and names the products of an order. The
+/// only place where Orders reads Catalog products, so Phase 5 replaces this class with the product snapshot of Orders (context map).
 /// </summary>
 /// <param name="productRepository">The products.</param>
 /// <param name="priceConverterReader">The exchange rates.</param>
@@ -54,6 +54,19 @@ public sealed class OrderLineReader(
         var converter = await priceConverterReader.ReadAsync(cancellationToken).ConfigureAwait(false);
 
         return [.. items.Select(item => ToLine(item, products.GetValueOrDefault(item.ProductId), code, converter))];
+    }
+
+    /// <summary>Returns the current names of the products, by id. A product that Catalog does not know is missing.</summary>
+    /// <remarks>The products are read by their primary key.</remarks>
+    /// <param name="productIds">The products.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public async Task<IReadOnlyDictionary<Guid, string>> ReadNamesAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken = default)
+    {
+        var query = productRepository.GetQueryable()
+            .Where(product => productIds.Contains(product.Id))
+            .Select(product => new { product.Id, product.Name });
+
+        return (await queryableExecuter.ToListAsync(query, cancellationToken).ConfigureAwait(false)).ToDictionary(product => product.Id, product => product.Name);
     }
 
     private static OrderItemLine ToLine(CreateOrderItemDto item, PricedProduct? product, string currency, PriceConverter converter)

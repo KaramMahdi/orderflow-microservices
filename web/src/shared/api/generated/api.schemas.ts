@@ -341,6 +341,11 @@ export const RequestSource = {
 export interface OrderItemDto {
   /** The product. */
   productId?: string;
+  /**
+     * The name of the product as it is now, not as it was when the order was placed (ADR-0040). Null when Catalog does not know it.
+     * @nullable
+     */
+  productName?: string | null;
   /** The quantity. */
   quantity?: number;
   /** The price of one unit at order time. */

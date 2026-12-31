@@ -1,5 +1,6 @@
 import { computed } from 'vue'
 import { useRoute, useRouter, type LocationQuery } from 'vue-router'
+import { FIRST_PAGE, readPage, readText } from '@/shared/ui/pageAddress'
 
 interface ProductsAddress {
   search: string
@@ -8,10 +9,6 @@ interface ProductsAddress {
   category: string
   currency: string
 }
-
-const FIRST_PAGE = 1
-// At most nine digits: a larger number does not fit into the page number of the API.
-const PAGE_NUMBER = /^[1-9]\d{0,8}$/
 
 /** What the user looks at is in the address, so a refresh, "back" and a shared link keep it. */
 export function useProductsAddress() {
@@ -47,16 +44,10 @@ export function useProductsAddress() {
 }
 
 function readAddress(query: LocationQuery): ProductsAddress {
-  const page = readText(query, 'page')
   return {
     search: readText(query, 'search').trim(),
-    page: PAGE_NUMBER.test(page) ? Number(page) : FIRST_PAGE,
+    page: readPage(query),
     category: readText(query, 'category'),
     currency: readText(query, 'currency'),
   }
-}
-
-/** Anybody can type an address: a name can be there twice, or without a value. */
-function readText(query: LocationQuery, name: keyof ProductsAddress) {
-  return [query[name]].flat()[0] ?? ''
 }

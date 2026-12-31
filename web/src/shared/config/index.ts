@@ -24,6 +24,10 @@ export const config = {
     maxRetries: 2,
     staleTimeMs: 30_000,
   },
+  /** How often a screen asks again whether something has changed, while it still can. */
+  polling: {
+    orderStatusMs: 10_000,
+  },
   /** The same values as "Paging" in the appsettings.json of the API, which enforces them. */
   paging: {
     defaultPageSize: 10,

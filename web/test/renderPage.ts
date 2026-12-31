@@ -9,11 +9,11 @@ import { createOrderFlowI18n } from '@/shared/i18n'
 import { createOrderFlowVuetify } from '@/shared/ui/vuetify'
 
 /** Opens one page of a feature at an address, with everything that the website gives it, but without its frame. */
-export async function renderPage(page: Component, address: string) {
+export async function renderPage(page: Component, address: string, props = {}) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/', component: page },
+      { path: '/', component: page, props },
       { path: '/other', component: { render: () => h('p', 'another page') } },
     ],
   })

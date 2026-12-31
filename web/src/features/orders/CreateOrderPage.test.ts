@@ -28,7 +28,15 @@ const ORDER = {
   currency: 'USD',
   totalAmount: 8,
   deliveryAddress: ADDRESS,
-  items: [{ productId: 'p-tea', quantity: 2, unitPriceAmount: 4, lineTotalAmount: 8 }],
+  items: [
+    {
+      productId: 'p-tea',
+      productName: 'Tea',
+      quantity: 2,
+      unitPriceAmount: 4,
+      lineTotalAmount: 8,
+    },
+  ],
 }
 
 const CREATE = 'POST /api/orders'
@@ -39,6 +47,7 @@ let replies: Replies
 let api: ReturnType<typeof mockApi>
 
 const field = (name: string) => screen.getByRole('textbox', { name })
+const statusLine = () => screen.getByText(/^Status:/)
 const placeButton = () => screen.getByRole('button', { name: 'Place the order' })
 /** Every amount on the page, such as 4.00. */
 const amounts = () => document.body.textContent.match(/\d[\d,]*\.\d{2}/g) ?? []
@@ -70,6 +79,7 @@ beforeEach(() => {
     [SEARCH]: () => ok({ items: [TEA, COFFEE], totalCount: 2 }),
     [CREATE]: () => ({ status: 201, body: ORDER }),
     [READ_ORDER]: () => ok(ORDER),
+    'GET /api/payments/mine': () => ok({ items: [], totalCount: 0 }),
   }
   api = mockApi(replies)
 })
@@ -310,6 +320,8 @@ describe('the placed order', () => {
     const page = await openWithTea()
     await fireEvent.click(placeButton())
     await screen.findByText('ORD-2026-000123')
+    // The page now has the first answers about the order and its payment.
+    await screen.findByRole('button', { name: /^Pay/ })
     return page
   }
 
@@ -325,10 +337,12 @@ describe('the placed order', () => {
 
     const heading = screen.getByRole('heading', { name: /ORD-2026-000123/ })
     expect(document.activeElement).toBe(heading)
-    expect(screen.getByRole('status').textContent).toContain('Confirmed, waiting for payment')
+    expect(statusLine().textContent).toContain('Confirmed, waiting for payment')
     expect(screen.getByText(/^Dec 30, 2026, 2:05\sPM$/)).toBeTruthy()
     const cells = screen.getAllByRole('cell').map(({ textContent }) => textContent.trim())
-    expect(cells).toEqual(['Tea', '2', 'USD\u00a04.00', 'USD\u00a08.00', 'USD\u00a08.00'])
+    expect(cells).toEqual(['Tea', '2', 'USD\u00a04.00', 'USD\u00a08.00'])
+    expect(screen.getByText(/^Total:/).textContent).toMatch(/USD\s8\.00$/)
+    expect(await screen.findByRole('button', { name: /^Pay USD\s8\.00$/ })).toBeTruthy()
     expect(screen.queryByText(/A price changed/)).toBeNull()
   })
 
@@ -344,13 +358,13 @@ describe('the placed order', () => {
     ] as const) {
       answer = ok({ ...ORDER, status })
       await readAgain()
-      await vi.waitFor(() => expect(screen.getByRole('status').textContent).toContain(text))
+      await vi.waitFor(() => expect(statusLine().textContent).toContain(text))
     }
 
     answer = failed(404, 'The order was not found.')
     await readAgain()
     expect(await screen.findByText('The order was not found.')).toBeTruthy()
-    expect(screen.getByRole('status').textContent).toContain('Unknown')
+    expect(statusLine().textContent).toContain('Unknown')
   })
 
   it('shows the amounts of the API, also when they do not add up', async () => {
@@ -358,21 +372,26 @@ describe('the placed order', () => {
     const answer = {
       ...ORDER,
       totalAmount: 1234.56,
-      items: [{ productId: 'p-tea', quantity: 2, unitPriceAmount: 4, lineTotalAmount: 7.77 }],
+      items: [{ ...ORDER.items[0], lineTotalAmount: 7.77 }],
     }
     replies[CREATE] = () => ({ status: 201, body: answer })
     replies[READ_ORDER] = () => ok(answer)
     await placeTea()
-    expect(amounts()).toEqual(['4.00', '7.77', '1,234.56'])
+    // The last one is the button to pay.
+    expect(amounts()).toEqual(['4.00', '7.77', '1,234.56', '1,234.56'])
 
     replies[READ_ORDER] = () => ok({ ...answer, totalAmount: 5.05 })
     await readAgain()
 
-    await vi.waitFor(() => expect(amounts()).toEqual(['4.00', '7.77', '5.05']))
+    await vi.waitFor(() => expect(amounts()).toEqual(['4.00', '7.77', '5.05', '5.05']))
   })
 
   it('makes up no amount that the API did not send', async () => {
-    const answer = { ...ORDER, totalAmount: undefined, items: [{ productId: 'p-tea' }] }
+    const answer = {
+      ...ORDER,
+      totalAmount: undefined,
+      items: [{ productId: 'p-tea', productName: 'Tea' }],
+    }
     replies[CREATE] = () => ({ status: 201, body: answer })
     replies[READ_ORDER] = () => ok(answer)
 
@@ -380,7 +399,6 @@ describe('the placed order', () => {
 
     expect(screen.getAllByRole('cell').map(({ textContent }) => textContent.trim())).toEqual([
       'Tea',
-      '',
       '',
       '',
       '',
@@ -392,7 +410,7 @@ describe('the placed order', () => {
     const changed = {
       ...ORDER,
       totalAmount: 4.25,
-      items: [{ productId: 'p-tea', quantity: 1, unitPriceAmount: 4.25, lineTotalAmount: 4.25 }],
+      items: [{ ...ORDER.items[0], quantity: 1, unitPriceAmount: 4.25, lineTotalAmount: 4.25 }],
     }
     replies[CREATE] = () => ({ status: 201, body: changed })
     replies[READ_ORDER] = () => ok(changed)

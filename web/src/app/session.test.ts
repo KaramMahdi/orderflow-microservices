@@ -410,7 +410,9 @@ describe('a session that ends', () => {
 
     keycloakServer.secondsLeft = 0
     await expect(getProduct('1')).rejects.toBeInstanceOf(ApiError)
-    expect(fetchMock).toHaveBeenCalledOnce()
+    // The screen behind it reads too.
+    const productReads = fetchMock.mock.calls.filter(([url]) => String(url).includes('/products/1'))
+    expect(productReads).toHaveLength(1)
     expect(screen.getByText('test-customer')).toBeTruthy()
   })
 })

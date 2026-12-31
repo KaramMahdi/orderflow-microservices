@@ -3,13 +3,16 @@ import { config } from '../config'
 import { ApiError } from './ApiError'
 import { ErrorCode } from './errorCode'
 
-/** Only what can be better a moment later: no answer, and an error of the server. A 429 waits for the user. */
-export function shouldRetryRead(failureCount: number, error: Error) {
+/** What can be better a moment later: no answer, and an error of the server. A 429 waits for the user. */
+export function isTemporary(error: Error) {
   return (
     error instanceof ApiError &&
-    (error.code === undefined || error.code >= ErrorCode.InternalServerError) &&
-    failureCount < config.reading.maxRetries
+    (error.code === undefined || error.code >= ErrorCode.InternalServerError)
   )
+}
+
+export function shouldRetryRead(failureCount: number, error: Error) {
+  return isTemporary(error) && failureCount < config.reading.maxRetries
 }
 
 /**
