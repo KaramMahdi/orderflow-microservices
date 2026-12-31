@@ -22,6 +22,8 @@ public sealed class FileType
     [
         new(MediaTypeNames.Image.Png, ".png", [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]),
         new(MediaTypeNames.Image.Jpeg, ".jpg", [0xFF, 0xD8, 0xFF]),
+        // What "GIF87a" and "GIF89a" have in common.
+        new(MediaTypeNames.Image.Gif, ".gif", "GIF8"u8),
         new(MediaTypeNames.Application.Pdf, ".pdf", "%PDF-"u8),
     ];
 

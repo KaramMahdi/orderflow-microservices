@@ -5,11 +5,12 @@ import { VBtn } from 'vuetify/components/VBtn'
 import { VForm } from 'vuetify/components/VForm'
 import { VSelect } from 'vuetify/components/VSelect'
 import type { AddressDto, ProductListItemDto } from '@/shared/api/generated/api.schemas'
+import { useFormats } from '@/shared/i18n/useFormats'
 import AddressFields from '@/shared/ui/AddressFields.vue'
+import ProductPicker from '@/shared/ui/ProductPicker.vue'
 import { isFormValid } from '@/shared/ui/submitForm'
 import DraftLines from './DraftLines.vue'
-import type { OrderDraft } from './orderDraft'
-import ProductPicker from './ProductPicker.vue'
+import { findPrice, type OrderDraft } from './orderDraft'
 
 const { address, currencies, defaultCurrency, isSending, isBlocked } = defineProps<{
   /** The one of the customer. The user can send this order somewhere else. */
@@ -25,7 +26,8 @@ const emit = defineEmits<{ place: [draft: OrderDraft] }>()
 /** What came of the last try. It stands before the button, or it would be below the end of a small screen. */
 defineSlots<{ default?: () => unknown }>()
 
-const { t } = useI18n()
+const { t, n } = useI18n()
+const { formatMoney } = useFormats()
 const form = useTemplateRef('form')
 
 const draft = reactive<OrderDraft>({
@@ -33,6 +35,15 @@ const draft = reactive<OrderDraft>({
   deliveryAddress: { ...address },
   lines: [],
 })
+
+function describe(product: ProductListItemDto) {
+  const { currency } = draft
+  const price = findPrice(product, currency)
+  return [
+    price === undefined ? t('products.noPrice', { currency }) : formatMoney(price, currency),
+    t('products.available', { count: n(product.available) }),
+  ].join(' · ')
+}
 
 /** The API takes each product once, so a second choice of the same one is one more of it. */
 function add(product: ProductListItemDto) {
@@ -65,7 +76,7 @@ async function place() {
     />
 
     <h2 class="text-title-large my-4">{{ t('navigation.products') }}</h2>
-    <ProductPicker :currency="draft.currency" class="mb-4" @pick="add" />
+    <ProductPicker :label="t('orders.addProduct')" :describe="describe" class="mb-4" @pick="add" />
     <DraftLines v-model="draft.lines" :currency="draft.currency" />
     <p v-if="draft.lines.length === 0" class="text-medium-emphasis">{{ t('orders.noLines') }}</p>
 

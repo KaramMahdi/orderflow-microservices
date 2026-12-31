@@ -6,7 +6,7 @@ import { VChip } from 'vuetify/components/VChip'
 import { VHover } from 'vuetify/components/VHover'
 import type { ProductListItemDto } from '@/shared/api/generated/api.schemas'
 import { useFormats } from '@/shared/i18n/useFormats'
-import ProductImage from './ProductImage.vue'
+import ProductImage from '@/shared/ui/ProductImage.vue'
 
 const { product, currency } = defineProps<{
   product: ProductListItemDto

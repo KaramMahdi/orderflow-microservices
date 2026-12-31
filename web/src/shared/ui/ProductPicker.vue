@@ -8,17 +8,18 @@ import { errorText } from '@/shared/api/errorText'
 import { searchProducts } from '@/shared/api/generated/api'
 import type { ProductListItemDto } from '@/shared/api/generated/api.schemas'
 import { config } from '@/shared/config'
-import { useFormats } from '@/shared/i18n/useFormats'
 import { useLanguage } from '@/shared/i18n/useLanguage'
-import { textDirection } from '@/shared/ui/textDirection'
-import { findPrice } from './orderDraft'
+import { textDirection } from './textDirection'
 
-const { currency } = defineProps<{ currency: string }>()
+const { label, describe } = defineProps<{
+  label: string
+  /** What the user reads about a product under its name. */
+  describe: (product: ProductListItemDto) => string
+}>()
 const emit = defineEmits<{ pick: [product: ProductListItemDto] }>()
 
-const { t, n } = useI18n()
+const { t } = useI18n()
 const { language } = useLanguage()
-const { formatMoney } = useFormats()
 
 const typed = ref('')
 const text = ref('')
@@ -43,16 +44,8 @@ const { data, error, isFetching } = useQuery({
 
 const products = computed(() => (text.value ? (data.value?.items ?? []) : []))
 const emptyText = computed(() =>
-  t(text.value && !isFetching.value ? 'products.noneFound' : 'orders.pickHint'),
+  t(text.value && !isFetching.value ? 'products.noneFound' : 'products.pickHint'),
 )
-
-function describe(product: ProductListItemDto) {
-  const price = findPrice(product, currency)
-  return [
-    price === undefined ? t('products.noPrice', { currency }) : formatMoney(price, currency),
-    t('products.available', { count: n(product.available) }),
-  ].join(' · ')
-}
 
 function pick(product: ProductListItemDto | null) {
   if (product) {
@@ -62,7 +55,7 @@ function pick(product: ProductListItemDto | null) {
 </script>
 
 <template>
-  <!-- The API searches, so the field does not filter again. It never keeps a choice: every one becomes a line of the order. -->
+  <!-- The API searches, so the field does not filter again. It never keeps a choice: the page shows what was chosen. -->
   <VAutocomplete
     v-model:search="typed"
     :model-value="null"
@@ -71,7 +64,7 @@ function pick(product: ProductListItemDto | null) {
     item-value="id"
     return-object
     no-filter
-    :label="t('orders.addProduct')"
+    :label="label"
     :hint="t('products.searchHint')"
     persistent-hint
     :no-data-text="emptyText"

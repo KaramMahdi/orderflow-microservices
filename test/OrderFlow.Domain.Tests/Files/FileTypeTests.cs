@@ -8,6 +8,7 @@ public sealed class FileTypeTests
     [Theory]
     [InlineData("image/png", ".png", "89504E470D0A1A0A")]
     [InlineData("IMAGE/JPEG", ".jpg", "FFD8FF")]
+    [InlineData("image/gif", ".gif", "47494638")]
     [InlineData("application/pdf", ".pdf", "255044462D")]
     public void AKnownTypeHasAnExtensionAndASignature(string contentType, string extension, string signature)
     {

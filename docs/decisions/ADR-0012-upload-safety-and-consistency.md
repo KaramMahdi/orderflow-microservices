@@ -54,7 +54,7 @@ Built in Milestone 13.
   release is from February 2024, but the protocol is stable. ClamAV.Net is not at version 1 yet, and the other packages
   are old, previews, or part of another framework.
 - **The declared type must be in the allow-list, and the first bytes of the saved file must be the signature of that type.**
-  Known types: PNG, JPEG and PDF. A type that is not known cannot be allowed by configuration alone: the host does not start.
+  Known types: PNG, JPEG, GIF (Karam, 2026-12-31) and PDF. A type that is not known cannot be allowed by configuration alone: the host does not start.
 - **What fails before the file is written leaves no record:** a type that is not allowed, an empty or too large file, a record
   that does not exist. A wrong signature or malware leaves a Rejected record with its
   size and SHA-256 (confirmed by Karam, 2026-12-27), and the file stays on disk.

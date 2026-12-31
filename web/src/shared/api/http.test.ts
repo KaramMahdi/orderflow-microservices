@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fakeUploads } from '../../../test/fakeUploads'
 import { config } from '@/shared/config'
 import { createOrderFlowI18n } from '@/shared/i18n'
 import { ApiError } from './ApiError'
@@ -50,6 +51,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   vi.resetAllMocks()
 })
 
@@ -99,6 +101,16 @@ describe('a request', () => {
     expect(sentRequest().body).toBeInstanceOf(FormData)
   })
 
+  it('carries the token for a download too: a link could not', async () => {
+    readAccessToken.mockResolvedValue('a-token')
+    fetchMock.mockResolvedValue(new Response('bytes'))
+
+    await downloadFile('1')
+
+    expect(sentRequest().url).toBe('http://api.test/api/files/1/content')
+    expect(sentRequest().headers.get('Authorization')).toBe('Bearer a-token')
+  })
+
   it('returns a file as a Blob, and nothing for an empty answer', async () => {
     fetchMock.mockResolvedValueOnce(
       new Response('bytes', { headers: { 'Content-Type': 'image/png' } }),
@@ -109,6 +121,107 @@ describe('a request', () => {
 
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
     expect(await disableUser('1')).toBeUndefined()
+  })
+})
+
+describe('the name of a file', () => {
+  const nameOf = async (header?: string) => {
+    fetchMock.mockResolvedValue(
+      new Response('bytes', {
+        headers: { 'Content-Type': 'image/png', ...(header && { 'Content-Disposition': header }) },
+      }),
+    )
+    const file = await downloadFile('1')
+    expect(file).toBeInstanceOf(File)
+    return (file as File).name
+  }
+
+  it.each([
+    ["attachment; filename=photo.png; filename*=UTF-8''photo.png", 'photo.png'],
+    [
+      'attachment; filename="____ (2).png"; filename*=UTF-8\'\'%D8%B5%D9%88%D8%B1%D8%A9%20%282%29.png',
+      'صورة (2).png',
+    ],
+    ['attachment; filename="a; b=\\"c\\".png"', 'a; b="c".png'],
+    ['attachment; filename=photo.png', 'photo.png'],
+    ['attachment; filename="old.png"; filename*=UTF-8\'\'%E0%A4%A.png', 'old.png'],
+  ])('comes from the header %s', async (header, name) => {
+    expect(await nameOf(header)).toBe(name)
+  })
+
+  it.each([undefined, 'attachment'])('is empty when the header is %s', async (header) => {
+    expect(await nameOf(header)).toBe('')
+  })
+})
+
+describe('an upload that reports its progress', () => {
+  const form = { File: new Blob(['x']) }
+  let uploads: ReturnType<typeof fakeUploads>
+
+  beforeEach(() => {
+    uploads = fakeUploads(fetchMock)
+  })
+
+  it('sends the same request as every other one, and returns the data', async () => {
+    readAccessToken.mockResolvedValue('a-token')
+    language = 'ar'
+    fetchMock.mockResolvedValue(json({ id: 'f-1' }, 201))
+
+    expect(await uploadFile(form, { onUploadProgress: () => {} })).toEqual({ id: 'f-1' })
+
+    const { url, headers, body } = sentRequest()
+    expect(url).toBe('http://api.test/api/files')
+    expect(headers.get('Authorization')).toBe('Bearer a-token')
+    expect(headers.get('Accept-Language')).toBe('ar')
+    expect(headers.has('Content-Type')).toBe(false)
+    expect(body).toBeInstanceOf(FormData)
+  })
+
+  it('says which part is sent', async () => {
+    const shares: number[] = []
+    fetchMock.mockImplementation(async () => {
+      uploads.progress(1, 4)
+      uploads.progress(4, 4)
+      return json({ id: 'f-1' }, 201)
+    })
+
+    await uploadFile(form, { onUploadProgress: (share) => shares.push(share) })
+
+    expect(shares).toEqual([0.25, 1])
+  })
+
+  it('fails like every other request', async () => {
+    const upload = () => errorOf(uploadFile(form, { onUploadProgress: () => {} }))
+
+    fetchMock.mockResolvedValueOnce(
+      json({ code: 429, message: 'Slow' }, 429, { 'Retry-After': '42', 'X-Correlation-ID': 'abc' }),
+    )
+    expect(await upload()).toMatchObject({
+      code: ErrorCode.TooManyRequests,
+      message: 'Slow',
+      retryAfterSeconds: 42,
+      correlationId: 'abc',
+    })
+
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    expect(await upload()).toMatchObject({ code: undefined, message: '' })
+  })
+
+  it('stops when the screen or the time ends it', async () => {
+    fetchMock.mockImplementation(() => new Promise(() => {}))
+
+    const screen = new AbortController()
+    const cancelled = uploadFile(form, { onUploadProgress: () => {}, signal: screen.signal })
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
+    screen.abort()
+    await expect(cancelled).rejects.toMatchObject({ name: 'AbortError' })
+    expect(fetchMock.mock.lastCall?.[1]?.signal?.aborted).toBe(true)
+
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(
+      AbortSignal.abort(new DOMException('Too late', 'TimeoutError')),
+    )
+    expect((await errorOf(uploadFile(form, { onUploadProgress: () => {} }))).code).toBeUndefined()
+    expect(fetchMock).toHaveBeenCalledOnce()
   })
 })
 

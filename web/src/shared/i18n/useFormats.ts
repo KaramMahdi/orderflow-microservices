@@ -1,8 +1,11 @@
 import { useI18n } from 'vue-i18n'
 
 const MINUTES_LENGTH = 'yyyy-MM-ddTHH:mm'.length
+// The API counts like this: its 5 MB are 5 times 1024 times 1024 bytes.
+const KILOBYTE = 1024
+const MEGABYTE = KILOBYTE * KILOBYTE
 
-/** Amounts and times, written the way of the language. */
+/** Amounts, times and sizes, written the way of the language. */
 export function useFormats() {
   const { n, d } = useI18n()
 
@@ -22,5 +25,11 @@ export function useFormats() {
     })
   }
 
-  return { formatMoney, formatServerTime }
+  function formatFileSize(bytes: number) {
+    const [value, unit] =
+      bytes < MEGABYTE ? [bytes / KILOBYTE, 'kilobyte'] : [bytes / MEGABYTE, 'megabyte']
+    return n(value, { style: 'unit', unit, maximumFractionDigits: 1 })
+  }
+
+  return { formatMoney, formatServerTime, formatFileSize }
 }

@@ -1,17 +1,20 @@
 import { screen } from '@testing-library/vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mockApi, ok, type Answer, type Replies } from '../../../test/mockApi'
-import { renderPage } from '../../../test/renderPage'
 import { config } from '@/shared/config'
-import MyOrdersPage from './MyOrdersPage.vue'
-import OrderDetailsPage from './OrderDetailsPage.vue'
-import PlacedOrder from './PlacedOrder.vue'
+import ProductFiles from '@/features/files/ProductFiles.vue'
+import MyOrdersPage from '@/features/orders/MyOrdersPage.vue'
+import OrderDetailsPage from '@/features/orders/OrderDetailsPage.vue'
+import PlacedOrder from '@/features/orders/PlacedOrder.vue'
+import { mockApi, ok, type Answer, type Replies } from './mockApi'
+import { renderPage } from './renderPage'
 
-const INTERVAL = config.polling.orderStatusMs
+const INTERVAL = config.polling.statusMs
 const LIST = 'GET /api/orders/mine'
 const READ = 'GET /api/orders/mine/o-1'
+const FILES = 'GET /api/files'
 
 const [CONFIRMED, PAID] = [2, 3]
+const [PENDING, ACTIVE] = [1, 2]
 
 const order = (status: number) => ({
   id: 'o-1',
@@ -23,16 +26,36 @@ const order = (status: number) => ({
   items: [],
 })
 const page = (status: number) => ok({ items: [order(status)], totalCount: 25 })
+const files = (status: number) =>
+  ok({ items: [{ id: 'f-1', originalName: 'photo.png', status }], totalCount: 1 })
+
+/** What is on the screen of an order, before and after its last change. */
+const ORDER_TEXTS = { text: 'ORD-2026-000001', finalText: 'Paid' }
 
 /** Every screen that follows a status, with the request that it repeats. */
 const SCREENS = [
-  { name: 'the list', component: MyOrdersPage, props: {}, request: LIST },
-  { name: 'the details', component: OrderDetailsPage, props: { id: 'o-1' }, request: READ },
+  { name: 'the list', component: MyOrdersPage, props: {}, request: LIST, ...ORDER_TEXTS },
+  {
+    name: 'the details',
+    component: OrderDetailsPage,
+    props: { id: 'o-1' },
+    request: READ,
+    ...ORDER_TEXTS,
+  },
   {
     name: 'the placed order',
     component: PlacedOrder,
     props: { placed: order(CONFIRMED), pricesBefore: new Map() },
     request: READ,
+    ...ORDER_TEXTS,
+  },
+  {
+    name: 'the files of a product',
+    component: ProductFiles,
+    props: { productId: 'p-1' },
+    request: FILES,
+    text: 'photo.png',
+    finalText: 'Ready',
   },
 ]
 
@@ -43,9 +66,16 @@ let running: Set<unknown>
 
 const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms)
 
-function nowIs(status: number) {
-  replies[LIST] = () => page(status)
-  replies[READ] = () => ok(order(status))
+function nothingIsFinal() {
+  replies[LIST] = () => page(CONFIRMED)
+  replies[READ] = () => ok(order(CONFIRMED))
+  replies[FILES] = () => files(PENDING)
+}
+
+function everythingIsFinal() {
+  replies[LIST] = () => page(PAID)
+  replies[READ] = () => ok(order(PAID))
+  replies[FILES] = () => files(ACTIVE)
 }
 
 function watchPollingTimers() {
@@ -68,7 +98,7 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   watchPollingTimers()
   replies = { 'GET /api/payments/mine': () => ok({ items: [], totalCount: 0 }) }
-  nowIs(CONFIRMED)
+  nothingIsFinal()
   api = mockApi(replies)
 })
 
@@ -77,12 +107,12 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe.each(SCREENS)('$name', ({ component, props, request }) => {
+describe.each(SCREENS)('$name', ({ component, props, request, text, finalText }) => {
   const reads = () => api.asked(request).length
 
   it('has one timer, and none after the user has left', async () => {
     const { router } = await renderPage(component, '/', props)
-    await screen.findByText('ORD-2026-000001')
+    await screen.findByText(text)
     await pass(2 * INTERVAL)
     expect([running.size, reads()]).toEqual([1, 3])
 
@@ -96,8 +126,9 @@ describe.each(SCREENS)('$name', ({ component, props, request }) => {
 
   it('starts no timer for an answer that comes after the user has left', async () => {
     let answer: ((late: Answer) => void) | undefined
+    const late = (await replies[request]?.(undefined)) ?? ok({})
     const { router } = await renderPage(component, '/', props)
-    await screen.findByText('ORD-2026-000001')
+    await screen.findByText(text)
     await pass(1)
     replies[request] = () => new Promise((resolve) => (answer = resolve))
     await pass(INTERVAL)
@@ -106,7 +137,7 @@ describe.each(SCREENS)('$name', ({ component, props, request }) => {
     await router.push('/other')
     await screen.findByText('another page')
     expect(api.isLastCancelled()).toBe(true)
-    answer?.(request === LIST ? page(CONFIRMED) : ok(order(CONFIRMED)))
+    answer?.(late)
     await pass(10 * INTERVAL)
 
     expect([running.size, reads()]).toEqual([0, 2])
@@ -115,7 +146,7 @@ describe.each(SCREENS)('$name', ({ component, props, request }) => {
   it('leaves no timer behind after many visits', async () => {
     const { router } = await renderPage(component, '/', props)
     for (let visit = 0; visit < 5; visit++) {
-      await screen.findByText('ORD-2026-000001')
+      await screen.findByText(text)
       await pass(1)
       expect(running.size).toBe(1)
       await router.push('/other')
@@ -127,11 +158,11 @@ describe.each(SCREENS)('$name', ({ component, props, request }) => {
 
   it('has no timer once nothing can change', async () => {
     await renderPage(component, '/', props)
-    await screen.findByText('ORD-2026-000001')
+    await screen.findByText(text)
 
-    nowIs(PAID)
+    everythingIsFinal()
     await pass(INTERVAL)
-    await screen.findByText('Paid')
+    await screen.findByText(finalText)
 
     expect(running.size).toBe(0)
   })

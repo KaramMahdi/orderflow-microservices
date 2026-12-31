@@ -6,7 +6,7 @@ import { config } from '@/shared/config'
 import MyOrdersPage from './MyOrdersPage.vue'
 
 const LIST = 'GET /api/orders/mine'
-const INTERVAL = config.polling.orderStatusMs
+const INTERVAL = config.polling.statusMs
 
 const order = (number: number, status: number) => ({
   id: `o-${number}`,

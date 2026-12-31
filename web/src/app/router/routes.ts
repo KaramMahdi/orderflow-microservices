@@ -21,8 +21,6 @@ export const SIGN_IN_ROUTE = 'sign-in'
 const STAFF: readonly Role[] = ['Admin', 'Manager']
 const CUSTOMER: readonly Role[] = ['Customer']
 
-const placeholder = () => import('./PlaceholderPage.vue')
-
 /**
  * The screens of ADR-0040, in the order of the menu. The roles repeat the policies of the API, here and nowhere else
  * (ADR-0037). They are NOT a security control: they only hide what a user cannot use. The API decides.
@@ -56,8 +54,8 @@ export const routes: RouteRecordRaw[] = [
     meta: { roles: CUSTOMER, titleKey: 'navigation.myDetails' },
   },
   {
-    path: '/product-image',
-    component: placeholder,
+    path: config.paths.productImage,
+    component: () => import('@/features/files/ProductImagePage.vue'),
     meta: { roles: STAFF, titleKey: 'navigation.uploadImage' },
   },
   {

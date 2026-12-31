@@ -35,10 +35,21 @@ describe('the formats', () => {
     expect(mountFormats().formatMoney(1234.5, 'USD')).toMatch(/^USD\s1,234\.50$/)
   })
 
+  it.each([
+    [0, '0 kB'],
+    [1_536, '1.5 kB'],
+    [1_048_575, '1,024 kB'],
+    [1_048_576, '1 MB'],
+    [5_242_880, '5 MB'],
+  ])('show %d bytes as %s', (bytes, text) => {
+    expect(mountFormats().formatFileSize(bytes)).toBe(text)
+  })
+
   it('follow the language', () => {
-    const { formatServerTime, i18n } = mountFormats()
+    const { formatServerTime, formatFileSize, i18n } = mountFormats()
     i18n.global.locale.value = 'ar'
 
+    expect(formatFileSize(1_536)).toMatch(/^1[.٫]5\s/)
     expect(formatServerTime('2026-12-30T23:59:07')).toMatch(/11:59\sم$/)
   })
 })

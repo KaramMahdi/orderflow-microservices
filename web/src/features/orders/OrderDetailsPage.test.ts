@@ -104,12 +104,12 @@ describe('the details', () => {
     await payButton()
 
     nowIs(CANCELLED)
-    await vi.advanceTimersByTimeAsync(config.polling.orderStatusMs)
+    await vi.advanceTimersByTimeAsync(config.polling.statusMs)
     await vi.waitFor(() => expect(statusLine()).toContain('Cancelled'))
     expect(anyPayButton()).toBeNull()
 
     const reads = api.asked(READ).length
-    await vi.advanceTimersByTimeAsync(5 * config.polling.orderStatusMs)
+    await vi.advanceTimersByTimeAsync(5 * config.polling.statusMs)
     expect(api.asked(READ)).toHaveLength(reads)
   })
 
@@ -120,7 +120,7 @@ describe('the details', () => {
     await screen.findByText('You are not allowed to do this.')
 
     replies[READ] = () => ok({ ...ORDER, status: CANCELLED })
-    await vi.advanceTimersByTimeAsync(config.polling.orderStatusMs)
+    await vi.advanceTimersByTimeAsync(config.polling.statusMs)
 
     await vi.waitFor(() => expect(statusLine()).toContain('Cancelled'))
   })
@@ -131,7 +131,7 @@ describe('the details', () => {
     await payButton()
 
     replies[READ] = () => failed(403, 'You are not allowed to do this.')
-    await vi.advanceTimersByTimeAsync(config.polling.orderStatusMs)
+    await vi.advanceTimersByTimeAsync(config.polling.statusMs)
 
     await screen.findByText('You are not allowed to do this.')
     expect(screen.getAllByRole('row')).toHaveLength(3)

@@ -43,15 +43,15 @@ A folder belongs to a feature, not to a kind of file: the components, composable
 | `src/features/auth` | The sign-in page |
 | `src/features/products` | The products: the page with its queries, the filters, the cards with their images, and what the address keeps |
 | `src/features/customers` | "My details": registering as a customer, and changing the details |
-| `src/features/orders` | Create an order: the form with its product search, and the placed order. My orders, the details of an order, and paying |
-| `src/features/files` | The upload of an image (Milestone 9) |
-| `src/shared/api` | The one HTTP layer, the error class, the texts of the errors, `useChange` for everything that changes something, and the data that more than one feature reads |
+| `src/features/orders` | Create an order: the form, and the placed order. My orders, the details of an order, and paying |
+| `src/features/files` | The image of a product: choosing the product, uploading with its progress, the files with their status, and the download |
+| `src/shared/api` | The one HTTP layer, the error class, the texts of the errors, `useChange` for everything that changes something, `followChanges` for data that can change by itself, and the data that more than one feature reads |
 | `src/shared/api/generated` | The generated client. Never edited |
 | `src/shared/session` | Who is signed in: the store, the roles, the way back after the sign-in |
 | `src/shared/config` | The one config module: the addresses of the API and of Keycloak, timeouts, retries, page sizes, the paths of screens and the lengths of fields |
 | `src/shared/i18n` | The texts in both languages, the direction, the remembered choice of the user, and how money and times look |
-| `src/shared/ui` | The theme of Vuetify, and the components, rules and countdown that more than one feature uses |
-| `test` | The setup of the unit tests, `renderPage` and `mockApi` for the test of a page, and the tests of the lint rules, of `ErrorCode`, of the page sizes and of the lengths of fields. Every other test is next to its file, as `*.test.ts` |
+| `src/shared/ui` | The theme of Vuetify, and the components (such as the product search and the image of a product), rules and countdown that more than one feature uses |
+| `test` | The setup of the unit tests, `renderPage` and `mockApi` for the test of a page, and the tests of the lint rules, of the polling, of `ErrorCode`, of the page sizes, of the limits of an upload and of the lengths of fields. Every other test is next to its file, as `*.test.ts` |
 | `scripts` | The checks of the size of the build and of the generated client |
 
 - A feature may use `src/shared`, never another feature. `src/shared` knows no feature. Only `src/app` knows them all.
@@ -191,11 +191,23 @@ A status is what the API said last. Read it from the API, never work it out, and
 
 ### Follow a status that can change
 
-Spread `liveOrders` (`src/features/orders/liveOrders.ts`) into the options of the query. It reads again every `config.polling.orderStatusMs`, only while
-an order is not paid or cancelled. TanStack Query asks nothing while the page is hidden, asks at once when the user comes back, and stops when the
+Spread `followChanges` (`src/shared/api/followChanges.ts`) into the options of the query, with a function that says whether its data can still change.
+For orders, `liveOrders` does that. It reads again every `config.polling.statusMs`, only while something can change. TanStack Query asks nothing while the page is hidden, asks at once when the user comes back, and stops when the
 user leaves the screen. An error that can pass does not stop it, a 4xx does. Never write a timer for this in a component.
 
-Add a new screen that follows a status to the list `SCREENS` of `orderPolling.test.ts`. It counts the timers that run, and fails for one that is left behind.
+Add a new screen that follows a status to the list `SCREENS` of `web/test/polling.test.ts`. It counts the timers that run, and fails for one that is left behind.
+
+### Send and receive a file
+
+- **Upload:** pass `onUploadProgress` to the generated operation, and it gets the part that is sent, from 0 to 1. The HTTP layer then uses `XMLHttpRequest`,
+  because `fetch` does not tell the progress. Everything else is the same: the token, the language, the errors and the time limit.
+- At 1 the file is sent, not accepted: the API scans it before it answers. Say that the check goes on.
+- **Download:** the operation returns a `File` with the name of the header `Content-Disposition`, or without a name when the header has none. A plain link
+  cannot send the token. `useDownload` of `src/features/files` saves the file, releases its address, and cancels the request when the user leaves.
+- **The name of a file** is what somebody typed: the API keeps it as it is, also `../../photo.png` or `<img onerror=…>`. Show it and save it only through
+  `safeFileName` of `src/features/files`, inside `<bdi>`. It keeps the last part of a path, writes `_` for the signs that a file system or HTML reads, and
+  removes the signs that turn the letters around, so `photo.exe` cannot look like a picture.
+- Too large, not allowed and infected all have the code 422: only the message of the API tells them apart.
 
 ## The UI kit and CSS
 

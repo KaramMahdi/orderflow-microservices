@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text;
 using Domain.Shared.Layer.Constants;
 using Domain.Shared.Layer.Storage;
 using Microsoft.Extensions.DependencyInjection;
@@ -41,6 +42,22 @@ public sealed class FilesTests(SeededDatabase database) : IClassFixture<SeededDa
         Assert.Equal("nosniff", Assert.Single(download.Headers.GetValues("X-Content-Type-Options")));
         Assert.Equal("image/png", download.Content.Headers.ContentType!.MediaType);
         Assert.Equal([.. HostActions.PngSignature, 1, 2, 3], await download.Content.ReadAsByteArrayAsync(CancellationToken));
+    }
+
+    /// <summary>GIF came later than the other types (ADR-0012). Both versions of the format are used.</summary>
+    [Theory]
+    [InlineData("GIF87a")]
+    [InlineData("GIF89a")]
+    public async Task AGifCanBeTheImageOfAProduct(string signature)
+    {
+        var productId = await _host.CreateProductAsync();
+        using var form = HostActions.NewFile(Modules.Catalog, "Product", productId, "image/gif", Encoding.ASCII.GetBytes(signature), "photo.gif");
+        var fileId = await _host.UploadAsync(form);
+
+        using var changed = await _host.SendAsync(HttpMethod.Put, $"/api/products/{productId}/image", TestTokens.CreateAdmin(), new { fileId });
+
+        Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
+        Assert.Equal(fileId, (await HostActions.ReadAsync(changed)).GetProperty("imageFileId").GetGuid());
     }
 
     [Fact]

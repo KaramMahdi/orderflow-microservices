@@ -53,6 +53,14 @@ describe('a visible text that is written into a template', () => {
   })
 })
 
+it('HTML from a text fails the lint', async () => {
+  const code =
+    '<script setup lang="ts">\nconst name = \'\'\n</script>\n\n<template><p v-html="name" /></template>\n'
+  const [result] = await eslint.lintText(code, { filePath: 'src/features/Sample.vue' })
+
+  expect(result?.messages.map(({ ruleId }) => ruleId)).toContain('vue/no-v-html')
+})
+
 describe('a request outside the one HTTP layer', () => {
   it.each([
     ["void fetch('/api/orders')", 'no-restricted-globals'],

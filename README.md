@@ -337,7 +337,7 @@ token belongs to the client `api`.
 ### Files
 
 `POST /api/files` uploads a file for a record, as an administrator or a manager. The form has `ModuleName` (`Catalog` or `Orders`),
-`EntityName` (`Product` or `Order`), `EntityId` and `File`. PNG, JPEG and PDF are allowed, up to 5 MB, five uploads per user per
+`EntityName` (`Product` or `Order`), `EntityId` and `File`. PNG, JPEG, GIF and PDF are allowed, up to 5 MB, five uploads per user per
 minute. The answer comes after the virus scan.
 
 `PUT /api/products/{id}/image` with the id of the file makes it the image of the product, and `GET /api/files/{id}/content` downloads

@@ -49,6 +49,8 @@ They are in the table of [phase-2-preparation.md](../phase-2-preparation.md), ne
 - **The items of an order name their product** (Karam, 2026-12-31). The order does not keep the name: the API reads the current one from Catalog
   each time, also for a product that is no longer for sale. After a new name, an old order shows the new one.
 - **Paying is built with "My orders", in Milestone 8, part A** (Karam, 2026-12-31). The page of an order that was just placed has the same button.
+- **An uploaded file becomes the image of the product at once** (Karam, 2026-12-31), without a second click. When only this last step fails, the
+  next click repeats it and does not send the file again. The screen takes PNG, JPEG and GIF; the PDF that the API also allows cannot be an image.
 - **"My details" is built in Milestone 7,** with the screen "Create an order" (Karam, 2026-12-30): without details nobody can order. The endpoint is
   `PUT /api/customers/me`.
 - **The email of a customer is not verified,** when it is registered or when it is changed, and it is not the email of the account in Keycloak.

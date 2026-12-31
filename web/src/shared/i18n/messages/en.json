@@ -32,6 +32,7 @@
   "products": {
     "search": "Search for a product",
     "searchHint": "Finds the names that start with your text, in all categories.",
+    "pickHint": "Type the start of a name.",
     "category": "Category",
     "currency": "Currency",
     "found": "Number of products: {count}",
@@ -55,7 +56,6 @@
   },
   "orders": {
     "addProduct": "Add a product",
-    "pickHint": "Type the start of a name.",
     "quantity": "Quantity",
     "remove": "Remove {name}",
     "noLines": "Add at least one product.",
@@ -100,6 +100,35 @@
     "refunded": "Your payment came too late, so you got your money back.",
     "refundComing": "Your payment came too late. You will get your money back.",
     "received": "We have your payment. Thank you."
+  },
+  "files": {
+    "chooseProduct": "Choose a product",
+    "uploadHint": "The file that you upload becomes the picture of the product at once.",
+    "image": "New picture",
+    "imageHint": "PNG, JPEG or GIF, up to {size}.",
+    "typeNotAllowed": "Choose a PNG, JPEG or GIF picture.",
+    "tooLarge": "This file is too large. The maximum is {max}.",
+    "upload": "Upload",
+    "uploading": "Sent: {percent}",
+    "checking": "The file is being checked for viruses.",
+    "done": "The product has its new picture.",
+    "notSet": "The file is uploaded, but it is not the picture of the product yet. Press the button again: the file is not sent a second time.",
+    "list": "Files of the product",
+    "none": "This product has no files yet.",
+    "refresh": "Refresh",
+    "name": "Name",
+    "statusTitle": "Status",
+    "size": "Size",
+    "date": "Date",
+    "download": "Download",
+    "downloadName": "Download {name}",
+    "status": {
+      "pending": "Being checked",
+      "active": "Ready",
+      "rejected": "Rejected",
+      "failed": "The check did not finish",
+      "unknown": "Unknown. Reload the page."
+    }
   },
   "address": {
     "street": "Street and building",

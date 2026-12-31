@@ -11,10 +11,10 @@ Last updated: 2026-12-31
 | | |
 |---|---|
 | Phase | 2, Vue.js frontend. Started by Karam on 2026-12-29. Phase 1 is merged into `main` and tagged `v1-monolith` |
-| Last finished milestone | Phase 2, Milestone 8: my orders, the details of an order, and paying (2026-12-31) |
-| Current milestone | Milestone 9, the image of a product. Not started |
+| Last finished milestone | Phase 2, Milestone 9: the image of a product, with upload, status and download (2026-12-31) |
+| Current milestone | Milestone 10, both languages and the direction. Not started |
 | In progress | Nothing |
-| Next step | The prompt of Karam for Milestone 9. The one pull request of the phase goes to `main` after the last milestone. Before it: push the branch, and add the check "Website" to the ruleset "Require CI" on GitHub |
+| Next step | The prompt of Karam for Milestone 10. It starts with a question for him: see "Waiting for Karam". The one pull request of the phase goes to `main` after the last milestone. Before it: push the branch, and add the check "Website" to the ruleset "Require CI" on GitHub |
 
 ## Branches
 
@@ -39,7 +39,7 @@ from the previous milestone branch, or the next pull request conflicts.
 - [x] 6. Screen 2, products
 - [x] 7. Screen 3, create an order, with the countdown of a 429, and screen 6, "My details"
 - [x] 8. Screen 4, my orders, with a status that can change and the button to pay
-- [ ] 9. Screen 5, upload the image of a product
+- [x] 9. Screen 5, upload the image of a product
 - [ ] 10. Arabic and English with vue-i18n, right to left
 - [ ] 11. Docker: the image, the nginx configuration (no `/api` proxy), the service in Compose
 - [ ] 12. Tests: Vitest, and Playwright on the Compose stack
@@ -71,6 +71,8 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 - **My orders** (Karam, 2026-12-31), built in Milestone 8, part A: the items of an order have the **current** name of their product, which the API reads each
   time (ADR-0040), and the button to pay comes in part A, although the prompt did not name it. An order that can still change is read
   again every 10 seconds (`config.polling`): an assumption that Karam accepted with part A.
+- **The file screen** (Karam, 2026-12-31), built in Milestone 9, part A: an uploaded file becomes the image of the product at once (ADR-0040), and
+  GIF is a new type of the API (ADR-0012), next to PNG, JPEG and PDF. The screen takes the three images only.
 - **The UI kit is Vuetify 4** (Karam, 2026-12-29, ADR-0042, supersedes ADR-0041), with right-to-left from day one. A first visit is in
   English, and the choice is remembered in the browser (Karam, 2026-12-30).
 - **Errors in the website** (Karam, 2026-12-29): ADR-0040 stands, although the prompt of the frontend rules said "from the ErrorCode, not from text".
@@ -172,7 +174,14 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
   moving them sideways. The total of one order is below its table.
 - The job "Website" of the CI never ran on GitHub: the branch is not pushed. A pull request can be merged without it until Karam adds it to the
   ruleset "Require CI".
-- The screen for the image of a product is only a title until Milestone 9 (`PlaceholderPage.vue`).
+- The screen for the image of a product finds only products that are for sale: the search of the API returns no others.
+- An id from the address of a page goes into the path of a request without encoding, because the generated client does not encode it. A made-up link such as
+  `/product-image?product=../categories` lets the page read another address of the API with the token of the user. The API still checks every request, and no
+  harm was found. Orval has a setting for it (`urlEncodeParameters`), which was not tried.
+- An upload has 60 seconds in all, the virus scan included: a very slow connection does not get 5 MB through. If the user leaves the screen, the upload goes on.
+- After an upload while ClamAV is down, the file is "Being checked" until the job marks it as Failed, for up to two hours.
+- An animated GIF moves in the products page without a way to stop it (accessibility).
+- A database that was seeded before Milestone 9 keeps the old text of `Catalog.ImageNotUsable`, which does not name GIF: the seed only adds.
 - The website reads at most 1000 categories, the largest page of the API. The select shows no more.
 - An error of the search names the field as the API calls it, "Text".
 - The theme of the Keycloak pages covers signing in and registering, which were looked at. Its other pages, such as an expired link, have the same styles
@@ -204,7 +213,7 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
   reads the volume can remove or lock them, and nothing measures how full the volume is (R-044).
 - The memory of ClamAV while it loads new signatures was not measured, only after the start (962 MB).
 - The image of a product can be replaced, not removed: nobody decided a way to remove it.
-- Only PNG, JPEG and PDF have a signature in the code. Another type needs a line in `FileType`, not only a setting.
+- Only PNG, JPEG, GIF and PDF have a signature in the code. Another type needs a line in `FileType`, not only a setting.
 - A skipped run appears under "Deleted" in the Hangfire dashboard, because Hangfire has no other state for it (ADR-0008).
 - The dashboard is not read-only: who can open it can delete, trigger and queue jobs. The other containers of the Compose
   network can open it too (ADR-0009).
@@ -252,6 +261,22 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 - Orders and Catalog use the manager or the repository of each other directly ([context-map.md](context-map.md), until R-016).
 
 ## Last verified
+
+2026-12-31, Phase 2, Milestone 9, part B: in a clean copy of the files of the commit, lint, type check, 446 unit tests, the build and its size (209.7 kB of 250 kB) passed for `web/`, and the check
+of the client in the repository; the Release build had 0 warnings, and 1431 .NET tests passed and 2 were skipped, the two that run only on demand. Twelve faults put into copies on purpose
+were each caught, among them a file name that is written as HTML, one that keeps its path, one that turns its letters around, and an address that is not released. In a real browser, with the build for
+production, the real API, a Keycloak, a SQL Server and a ClamAV of their own, since removed, in both languages, wide and narrow: files with an Arabic name, a mixed one, two with a path and one with HTML
+were uploaded, shown and downloaded. No script ran, no download had a path, and every address was released. This trial found one fault, now fixed: the name of the chosen
+file had no direction of its own, so an Arabic one was in the wrong order on an English page. Not checked: the saving itself, only its name and content; an infected file in the browser; a screen
+reader; Linux; other browsers.
+
+2026-12-31, Phase 2, Milestone 9, part A: lint, type check, 399 unit tests, the check of the client, the build and its size (209.7 kB of 250 kB) passed for `web/`. The Release build
+had 0 warnings; 1431 .NET tests passed and 2 were skipped, the two that run only on demand. Ten faults put into copies on purpose were each caught, among them a file that is sent twice,
+an upload without the token, a download that goes on after leaving, and memory that is not released. In a real browser, with the build for production, the real API, a Keycloak, a SQL Server and
+a ClamAV of their own, since removed, in both languages, wide and narrow: a PNG and a JPEG that became the image, a GIF, a wrong content, an upload over a slow connection from 0% to 99%, a stopped
+ClamAV with a file that was read again every 10 seconds until it was final, a 429 with its countdown, and a download with an Arabic name whose address was released. This trial found three
+faults, now fixed: "being checked" for a moment before a second upload, the message "too large: 5 MB. The maximum is 5 MB", and in Arabic on a narrow screen a hint that was cut off. Not checked in the browser: an infected file, because ClamAV does not find the test virus inside an image; the saving itself, only its name and content; a 403 of a
+download; a screen reader; Linux.
 
 2026-12-31, Phase 2, Milestone 8, part B: in a clean copy of the committed files, lint, type check, 352 unit tests, the build and its size (208.5 kB of 250 kB)
 passed for `web/`, and the check of the client in the repository; the Release build had 0 warnings, and 1428 .NET tests passed and 2 were skipped, the two that run only on demand.
@@ -501,6 +526,10 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
+- 2026-12-31: Phase 2, Milestone 9 finished and committed: the file screen is proven, and the name of a file can never be a path or HTML.
+- 2026-12-31: Karam approved Milestone 9, part A.
+- 2026-12-31: Phase 2, Milestone 9, part A built, not committed: uploading the image of a product with its progress, the status of its files, and the download.
+- 2026-12-31: Karam decided that an uploaded file becomes the image of the product at once, and that GIF is allowed next to PNG and JPEG.
 - 2026-12-31: Phase 2, Milestone 8 finished and committed: my orders is proven, with no timer left behind after leaving a screen.
 - 2026-12-31: Karam approved Milestone 8, part A.
 - 2026-12-31: Phase 2, Milestone 8, part A built, not committed: my orders with paging, the details of an order, a status that follows the API, and paying.
@@ -512,7 +541,3 @@ Newest first, one line per event. Keep the last 15; older history is in Git.
 - 2026-12-30: Phase 2, Milestone 6 finished and committed: the products screen is proven, with converted prices, images and a fast typist.
 - 2026-12-30: Karam decided that a price which rounds to 0.00 is 1 (built), and that the website tells a customer about a changed price after the order (Milestone 7).
 - 2026-12-30: Karam decided that a missing price is converted with a live exchange rate, and can be ordered (ADR-0044). Built, with Frankfurter.
-- 2026-12-30: Karam decided that the API refuses other currencies, that the products show their image, and that the title and the focus follow the screen. Built.
-- 2026-12-30: Phase 2, Milestone 6, part A built: the products screen, the available quantity in the lists and the endpoint of the currencies, as Karam decided.
-- 2026-12-30: Phase 2, Milestone 5 finished and committed: the sign-in is proven, and "Sign out" now also empties the page itself.
-- 2026-12-30: Karam decided that the pages of Keycloak have the look and the language of the website, instead of a login form of our own (ADR-0025). Built.
