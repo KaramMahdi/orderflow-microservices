@@ -422,6 +422,9 @@ It takes about six minutes, the first time longer. One test is skipped on purpos
 | `Payments.Infrastructure.Tests`, `Catalog.Infrastructure.Tests`, `Shared.Infrastructure.Tests` | The adapters of the payment provider, the exchange rates, the disk and ClamAV |
 | `OrderFlow.Architecture.Tests` | The references between the projects, the golden rules, the Docker files |
 
+The website has tests of its own, which need Node. `npm run test:e2e` in the folder `web` tries the whole system in a real browser
+([docs/commands.md](docs/commands.md), "Website").
+
 [docs/golden-rule-tests.md](docs/golden-rule-tests.md) names the test behind each golden rule. More commands, such as one project, one
 class or a new migration, are in [docs/commands.md](docs/commands.md).
 

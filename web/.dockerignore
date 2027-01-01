@@ -3,4 +3,6 @@
 .env.*
 .husky/
 dist/
+e2e/
 node_modules/
+test-results/

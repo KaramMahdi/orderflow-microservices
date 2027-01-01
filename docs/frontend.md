@@ -19,7 +19,7 @@ dev server. A change of an address in the `.env` of the repository needs `--buil
 
 ## The checks
 
-The job "Website" of the CI runs these scripts, in this order, after `npm ci`. Each one ends with an error code when something is wrong. The build needs
+The job "Website" of the CI runs these scripts, except the end-to-end tests, in this order, after `npm ci`. Each one ends with an error code when something is wrong. The build needs
 `VITE_API_ORIGIN` and `VITE_KEYCLOAK_ORIGIN`, from `web/.env` or from the environment.
 
 | Script | Checks |
@@ -29,6 +29,7 @@ The job "Website" of the CI runs these scripts, in this order, after `npm ci`. E
 | `npm test` | The unit tests. One of them compares `ErrorCode` with the C# file of the backend, so it needs the whole repository |
 | `npm run check:client` | Generates the client again, and fails when Git shows a difference. A new client must be staged first |
 | `npm run build` | The types again, and the build for production |
+| `npm run test:e2e` | The whole system in a real browser. Not in the CI, and not needed for every change: see "End-to-end tests" |
 | `npm run size` | The size of the build, so run it after the build. The first load, JavaScript and CSS after gzip, must stay below 250 kB (Karam, 2026-12-30). The budget is in `web/scripts/check-bundle-size.js` |
 
 The commit hook runs ESLint and Prettier on the staged files of `web/`. The first check of CI is the same for all files, so a commit without the hook is
@@ -55,7 +56,8 @@ A folder belongs to a feature, not to a kind of file: the components, composable
 | `src/shared/i18n` | The texts in both languages, the direction, the remembered choice of the user, and how money and times look |
 | `src/shared/ui` | The look: the themes, `look.css`, the icons and the drawings. The components (such as the product search and the image of a product), rules and countdown that more than one feature uses |
 | `test` | The setup of the unit tests, `renderPage` and `mockApi` for the test of a page, and the tests of the lint rules, of the polling, of `ErrorCode`, of the page sizes, of the limits of an upload and of the lengths of fields. Every other test is next to its file, as `*.test.ts` |
-| `scripts` | The checks of the size of the build and of the generated client |
+| `e2e` | The end-to-end tests with Playwright, and the data that they need |
+| `scripts` | The checks of the size of the build and of the generated client, and the start of the end-to-end tests |
 
 - A feature may use `src/shared`, never another feature. `src/shared` knows no feature. Only `src/app` knows them all.
 - `@/` stands for `src/`.
@@ -311,6 +313,32 @@ Performance:
 - Tests are written together with the code.
 - Test the behaviour, not the implementation: Testing Library for Vue and Vue Test Utils, with queries by role and by text, never by CSS
   class or by internal state.
+
+### End-to-end tests
+
+`npm run test:e2e` (`web/scripts/e2e.js`) starts an OrderFlow of its own with Docker Compose, runs the tests of `web/e2e` in Chromium, and removes it again with its data. The
+website comes from nginx, and the API, Keycloak, SQL Server and ClamAV are the real ones. The values come from `.env.example`. The passwords are new in every run.
+
+Run them in the folder `web`, with Docker running. What stands after `--` goes to Playwright:
+
+| Command | What it does |
+|---------|--------------|
+| `npm run test:e2e` | Every test, on a clean system. About four minutes, the first time longer |
+| `npm run test:e2e -- orders` | Only the files with this name |
+| `npm run test:e2e -- -g "signs out"` | Only the tests with this text in their name |
+| `npx playwright show-trace --port 0 test-results/<folder>/trace.zip` | The trace of a failed test, step by step, in your browser |
+
+- **One run at a time:** every start of the command removes the system of the last one, also when that one is still running.
+- **Files:** a test is `*.e2e.ts`, so Vitest leaves it alone. `data.setup.ts` puts the data in first, through the API. Its products are in `data.ts`.
+- **Users** are the three of the realm file. The limits of the API are the real ones and count for each user: one order per minute. `test-customer` places the normal order, `test-manager`
+  runs into the limit, and `test-admin` uses up its order with the Arabic error. A test that places another order needs a minute of waiting.
+- **Use `test` of `fixtures.ts`:** it has `signIn`, and it fails every test in which the Content-Security-Policy blocks something or an error is not caught.
+- **The texts** in the tests are written out, in both languages. They are what the user reads, so a changed text has to change its test.
+- **Never wait for a time,** such as `waitForTimeout`. Wait for what the user sees: `await expect(...)` tries again until it is true.
+- **A new test has to fail once.** Break the feature on purpose, see the test fail at the right line, and put the feature back.
+- **After a failure** `web/test-results` has a picture and a trace of each failed test, and `containers.log` with the output of the containers. Git ignores the folder.
+  A trace holds the passwords of that one run, which are worth nothing afterwards.
+- Playwright and its browser have one fixed version together. The command downloads the browser when it is missing. It needs about 330 MB in the folder of the user.
 
 ## How a prompt ends
 

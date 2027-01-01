@@ -34,7 +34,7 @@ All Accepted, decided by Karam. Full register: [risks.md](risks.md).
 - [ADR-0028](decisions/ADR-0028-own-input-validators.md): input validators are our own classes, without a package.
 - [ADR-0029](decisions/ADR-0029-sql-login-of-the-application.md): the application has its own SQL login, not `sa`.
 - [ADR-0030](decisions/ADR-0030-log-files-of-the-host.md): the host keeps 31 log files of at most 100 MB (R-022 stays Open).
-- [ADR-0031](decisions/ADR-0031-test-tools-and-minimal-ci.md): xUnit v3, ArchUnitNET and a minimal CI; the one-million-Guid test on demand.
+- [ADR-0031](decisions/ADR-0031-test-tools-and-minimal-ci.md): xUnit v3, ArchUnitNET, Playwright and a minimal CI; the one-million-Guid test on demand.
 - [ADR-0032](decisions/ADR-0032-choices-made-while-building-phase-1.md): the choices made while building Phase 1 (Q-01 to Q-24), for example the fallback policy, the restart policy and the values.
 - [ADR-0033](decisions/ADR-0033-vue-frontend-is-phase-2.md): the Vue.js frontend is Phase 2; every later phase moves back by one.
 - [ADR-0034](decisions/ADR-0034-browser-token-in-memory.md): the browser keeps the token in memory only, with `keycloak-js` (R-032).

@@ -89,6 +89,20 @@ The size of that build, against its budget:
 npm run size
 ```
 
+The end-to-end tests, in a real browser against the whole system behind nginx. Docker must be running, and nothing else: the command starts a
+system of its own with new passwords, puts the data in, runs the tests, and removes the system with its data. It has its own ports (5273, 8180 to 8182),
+images and volumes, so your containers, your data and your `.env` stay as they are. It takes some minutes, the first time longer:
+
+```powershell
+npm run test:e2e
+```
+
+Only the files with a name, here the orders:
+
+```powershell
+npm run test:e2e -- orders
+```
+
 After a change of the API, generate the client again. First the document, from the folder of the repository. It needs no database and no Docker:
 
 ```powershell

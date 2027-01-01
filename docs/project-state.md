@@ -11,10 +11,10 @@ Last updated: 2027-01-01
 | | |
 |---|---|
 | Phase | 2, Vue.js frontend. Started by Karam on 2026-12-29. Phase 1 is merged into `main` and tagged `v1-monolith` |
-| Last finished milestone | Phase 2, Milestone 10: both languages and the direction (2027-01-01). Milestone 11, the website in its nginx container, was done before it. After both came the new look of the website, which is no milestone of the plan |
-| Current milestone | None. Milestone 12, the tests with Playwright, comes next |
+| Last finished milestone | Phase 2, Milestone 12: the end-to-end tests with Playwright (2027-01-01) |
+| Current milestone | None. Milestone 13, the README of the phase and the pull request, comes next |
 | In progress | Nothing |
-| Next step | Karam sends the prompt of Milestone 12. The one pull request of the phase goes to `main` after the last milestone. Before it: push the branch, and add the check "Website" to the ruleset "Require CI" on GitHub |
+| Next step | Karam sends the prompt of Milestone 13. The one pull request of the phase goes to `main` after the last milestone. Before it: push the branch, and add the check "Website" to the ruleset "Require CI" on GitHub |
 
 ## Branches
 
@@ -42,7 +42,7 @@ from the previous milestone branch, or the next pull request conflicts.
 - [x] 9. Screen 5, upload the image of a product
 - [x] 10. Arabic and English with vue-i18n, right to left
 - [x] 11. Docker: the image, the nginx configuration (no `/api` proxy), the service in Compose
-- [ ] 12. Tests: Vitest, and Playwright on the Compose stack
+- [x] 12. Tests: Vitest, and Playwright on the Compose stack
 - [ ] 13. README of the phase, pull request, tag `v2-frontend`
 
 The plan has no milestone for screen 6, "My details", because ADR-0040 added it later. Karam put it into Milestone 7 (2026-12-30).
@@ -150,6 +150,7 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 
 | Question | Needed by |
 |----------|-----------|
+| Does the CI run the end-to-end tests of the website? Now they run on demand only (ADR-0031). They need about four minutes on this machine | Before the pull request of Phase 2 |
 | Is an email of a customer that nobody verified good enough for notifications (ADR-0040)? | Phase 4 |
 | How does a production realm leave out the test users? | Phase 6 |
 | Does Phase 5 still build our own Identity service, when Keycloak does the work? | Phase 5 |
@@ -158,6 +159,7 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 
 ## Known gaps in the code
 
+- The end-to-end tests use one browser, Chromium, and one size of screen, the desktop. Paying an order and the colours are only in the unit tests.
 - The image of the website works for one pair of addresses, the ones of its build. An image in a registry needs another way (Phase 6, ADR-0038).
 - No tool measures the accessibility of the website yet. The sign-in was checked by hand (Milestone 5): labels, the order of the Tab key, the visible focus, and
   the contrast of the form of Keycloak. No screen reader was used.
@@ -266,6 +268,14 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 - Orders and Catalog use the manager or the repository of each other directly ([context-map.md](context-map.md), until R-016).
 
 ## Last verified
+
+2027-01-01, Phase 2, Milestone 12, part B: `npm run test:e2e` passed three times in a row, 12 of 12 each time, in 228, 177 and 169 seconds, always from empty volumes and with nothing left behind. No test was flaky, and none waits for a fixed time. Every test was tried
+against a broken system: 31 faults, 26 in a copy of the website or of its nginx, and the others in the limit of the API, its messages, Keycloak, ClamAV and the data. Each one was caught, and with the real images all tests passed again. For `web/` lint, type check, 605 unit tests, the build,
+its size (211.3 kB of 250 kB) and the check of the client passed, and the 238 architecture tests. Not checked: Ctrl+C in the middle of a run, Linux, other browsers, and the rest of the .NET tests, because nothing in `src` changed.
+
+2027-01-01, Phase 2, Milestone 12, part A: `npm run test:e2e` started a system of its own from empty volumes, and its 12 tests passed in 1.6 minutes, 3m 49s with the start and the removal. In a second whole run one
+fault, put in on purpose, was the only failure: the command ended with an error, kept the output of the containers without a password in it, and still left no container and no volume. The guard of the tests caught an inline style, a picture of a foreign address and an uncaught error. For
+`web/` lint, type check, 605 unit tests, the build, its size (211.3 kB of 250 kB) and the check of the client passed, and the 238 architecture tests. Not checked: Ctrl+C in the middle of a run, Linux, other browsers, and the rest of the .NET tests, because nothing in `src` changed.
 
 2027-01-01, the new look and the direction of names in the messages of the API: the Release build had 0 warnings; 1456 .NET tests passed and 2 were skipped, the two that run only on demand. For `web/` lint, 605 unit tests, the
 build with its type check, its size (211.3 kB of 250 kB) and the check of the client passed. New tests measure the contrast of all ten looks; a colour that was too pale, put in on purpose, was caught. In a real browser, with the real API, a Keycloak, a
@@ -522,6 +532,7 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 ## Working notes
 
+- The end-to-end tests are a Compose project of their own, `orderflow-e2e`, with the images `:e2e`. They stay on the disk for a faster next run; `docker image rm` removes them.
 - Karam's local `.env` has every line of `.env.example` since 2027-01-01 (17 were added, with the values of the example). Another old `.env` needs them too, or Compose
   stops with a message that names the missing one.
 - After a change of the Keycloak theme, `docker compose up --detach --force-recreate keycloak`: it keeps a compressed copy of the old styles, also after a restart. Then reload its
@@ -571,6 +582,9 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
+- 2027-01-01: Phase 2, Milestone 12 finished and committed: every end-to-end test failed against a fault put in on purpose, and the suite passed three times in a row.
+- 2027-01-01: Karam had part B of Milestone 12 done after part A.
+- 2027-01-01: Phase 2, Milestone 12, part A built, not committed: one command starts a clean system, tests it in a real browser and removes it.
 - 2027-01-01: The new look of the website approved by Karam and committed: Karam found a first version too much and a second one too plain, and chose the third, with parcels.
 - 2027-01-01: Karam decided that the API marks the direction of a name inside its messages. Built, and committed with the new look. The missing lines of the local `.env` are added.
 - 2027-01-01: Phase 2, Milestone 10 finished and committed: every screen is checked in both languages, and seven faults with mixed text and narrow screens are fixed.
@@ -583,6 +597,3 @@ Newest first, one line per event. Keep the last 15; older history is in Git.
 - 2026-12-31: Karam decided that the page says "server time" next to its times. Built, not committed.
 - 2026-12-31: Phase 2, Milestone 10, part A built, not committed: every text has both languages, with tests for missing, unused and untranslated keys.
 - 2026-12-31: Karam had the generated client encode every id in a path. Built, not committed: an id in a link can no longer lead to another address of the API.
-- 2026-12-31: Phase 2, Milestone 9 finished and committed: the file screen is proven, and the name of a file can never be a path or HTML.
-- 2026-12-31: Karam approved Milestone 9, part A.
-- 2026-12-31: Phase 2, Milestone 9, part A built, not committed: uploading the image of a product with its progress, the status of its files, and the download.

@@ -26,6 +26,8 @@ Actions in Phase 6. The milestones of Phase 1 are merged through pull requests, 
   to the branch of the phase. Before 2026-12-28 a push to a milestone branch counted too, so its commits were checked twice. This is an exception to the plan. Phase 6 adds the rest: migrations, images, a registry and secrets.
 - **A job for the website (2026-12-30):** "Website" runs the lint, the type check, the unit tests, the check of the generated client, the build and
   its size, next to "Build and test" and at the same time.
+- **Playwright (2027-01-01)** for the end-to-end tests of the website, in Chromium, against the whole system behind nginx. They run on demand, `npm run test:e2e`. Nobody
+  has decided yet whether the CI runs them.
 - **The one-million-row Guid test runs only on demand (2026-12-27),** neither with `dotnet test` nor in CI. It takes more than two
   minutes and loads the disk. Its command is in [docs/commands.md](../commands.md).
 

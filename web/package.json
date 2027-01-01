@@ -12,6 +12,7 @@
     "lint": "eslint . --max-warnings 0 && prettier --check .",
     "type-check": "vue-tsc --noEmit",
     "test": "vitest run",
+    "test:e2e": "node scripts/e2e.js",
     "generate": "orval",
     "check:client": "node scripts/check-client.js",
     "size": "node scripts/check-bundle-size.js",
@@ -28,6 +29,7 @@
     "vuetify": "4.4.2"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@testing-library/vue": "8.1.0",
     "@vitejs/plugin-vue": "6.1.2",
     "@vue/test-utils": "2.6.0",

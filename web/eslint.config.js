@@ -33,7 +33,7 @@ const TEXT_EXPRESSIONS = [
 const REQUEST_MESSAGE = 'Call an operation of the generated client in src/shared/api.'
 
 export default defineConfig([
-  globalIgnores(['dist/', 'src/shared/api/generated/']),
+  globalIgnores(['dist/', 'test-results/', 'src/shared/api/generated/']),
 
   tseslint.configs.strict,
 
