@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { VAutocomplete } from 'vuetify/components/VAutocomplete'
 import { VListItem } from 'vuetify/components/VList'
@@ -9,7 +9,9 @@ import { searchProducts } from '@/shared/api/generated/api'
 import type { ProductListItemDto } from '@/shared/api/generated/api.schemas'
 import { config } from '@/shared/config'
 import { useLanguage } from '@/shared/i18n/useLanguage'
+import { FIRST_PAGE } from './pageAddress'
 import { textDirection } from './textDirection'
+import { useTypingPause } from './useTypingPause'
 
 const { label, describe } = defineProps<{
   label: string
@@ -24,18 +26,15 @@ const { language } = useLanguage()
 const typed = ref('')
 const text = ref('')
 
-watch(typed, (_, __, onCleanup) => {
-  const timer = setTimeout(() => {
-    text.value = typed.value.trim()
-  }, config.search.debounceMs)
-  onCleanup(() => clearTimeout(timer))
+useTypingPause(typed, () => {
+  text.value = typed.value.trim()
 })
 
 const { data, error, isFetching } = useQuery({
   queryKey: ['product-picker', text, language],
   queryFn: ({ signal }) =>
     searchProducts(
-      { Text: text.value, PageNumber: 1, PageSize: config.paging.defaultPageSize },
+      { Text: text.value, PageNumber: FIRST_PAGE, PageSize: config.paging.defaultPageSize },
       { signal },
     ),
   enabled: computed(() => text.value !== ''),

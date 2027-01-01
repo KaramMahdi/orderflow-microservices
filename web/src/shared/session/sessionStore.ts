@@ -13,7 +13,7 @@ export interface SessionUser {
 }
 
 /** Why the user has to sign in again, or could not. */
-export type SessionProblem = 'ended' | 'failed' | 'unavailable'
+type SessionProblem = 'ended' | 'failed' | 'unavailable'
 
 /** Keycloak answered that the session is over. Any other error is one of the network or of Keycloak itself. */
 function isRefused(error: unknown) {

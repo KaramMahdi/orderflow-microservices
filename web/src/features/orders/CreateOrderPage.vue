@@ -9,6 +9,7 @@ import { VProgressLinear } from 'vuetify/components/VProgressLinear'
 import { ApiError } from '@/shared/api/ApiError'
 import { errorText } from '@/shared/api/errorText'
 import { createOrder } from '@/shared/api/generated/api'
+import { PRODUCTS_KEY } from '@/shared/api/queryRules'
 import { useChange } from '@/shared/api/useChange'
 import { useCurrencies } from '@/shared/api/useCurrencies'
 import { useMyCustomer } from '@/shared/api/useMyCustomer'
@@ -53,7 +54,7 @@ const {
   name: 'create-order',
   send,
   // The order has reserved some of the stock.
-  onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['products'] }),
+  onSuccess: () => void queryClient.invalidateQueries({ queryKey: [PRODUCTS_KEY] }),
 })
 
 /** Without an answer, nobody knows whether the API has placed the order. Sending it again could make a second one. */

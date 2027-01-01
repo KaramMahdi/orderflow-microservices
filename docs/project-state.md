@@ -12,9 +12,9 @@ Last updated: 2027-01-01
 |---|---|
 | Phase | 2, Vue.js frontend. Started by Karam on 2026-12-29. Phase 1 is merged into `main` and tagged `v1-monolith` |
 | Last finished milestone | Phase 2, Milestone 12: the end-to-end tests with Playwright (2027-01-01) |
-| Current milestone | None. Milestone 13, the README of the phase and the pull request, comes next |
-| In progress | Nothing |
-| Next step | Karam sends the prompt of Milestone 13. The one pull request of the phase goes to `main` after the last milestone. Before it: push the branch, and add the check "Website" to the ruleset "Require CI" on GitHub |
+| Current milestone | Phase 2, Milestone 13: the README of the phase and the pull request. Parts A and B are finished and committed; the pull request, the merge and the tag are left |
+| In progress | Nothing. Karam does the push, the merge and the tag |
+| Next step | Karam: push the branch, open the pull request to `main` with the text of [pull-requests/phase-2.md](pull-requests/phase-2.md), wait for the CI ("Website" runs for the first time), add the check "Website" to the ruleset "Require CI", squash, and tag `v2-frontend`. Then decide what [phase-3-preparation.md](phase-3-preparation.md) lists |
 
 ## Branches
 
@@ -155,14 +155,14 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 | How does a production realm leave out the test users? | Phase 6 |
 | Does Phase 5 still build our own Identity service, when Keycloak does the work? | Phase 5 |
 | Which context owns the cart (H3 of [event-storming.md](event-storming.md))? | Phase 3 |
-| The risks of Phase 3: R-007 to R-010 and R-059 | Phase 3 |
+| The risks of Phase 3: R-007 to R-010 and R-059, and whether there is a cart and a screen for it: [phase-3-preparation.md](phase-3-preparation.md) | Phase 3 |
+| The eight points that the review of the website left: [frontend-review.md](frontend-review.md), "For Karam" | Nothing waits for them |
 
 ## Known gaps in the code
 
 - The end-to-end tests use one browser, Chromium, and one size of screen, the desktop. Paying an order and the colours are only in the unit tests.
 - The image of the website works for one pair of addresses, the ones of its build. An image in a registry needs another way (Phase 6, ADR-0038).
-- No tool measures the accessibility of the website yet. The sign-in was checked by hand (Milestone 5): labels, the order of the Tab key, the visible focus, and
-  the contrast of the form of Keycloak. No screen reader was used.
+- axe finds no violation on any screen of the website ([frontend-review.md](frontend-review.md)), but nobody used a screen reader, and axe is not a part of the tests.
 - Nobody compares a new exchange rate with the old one, and a provider that answers with old rates is not noticed (ADR-0044).
 - Another page of the product list keeps the scroll position, so the user is still at its end.
 - On the page of Keycloak the message of a wrong password is not tied to its field (`aria-describedby`), and its list of languages changes the page
@@ -196,7 +196,7 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 - A language that the user chooses on the page of Keycloak does not come back to the website.
 - A sign-out in one tab is seen in another tab only with its next request, at the latest after five minutes.
 - While Keycloak is down, a private page stays empty for five seconds, then the sign-in page says it.
-- `npm audit` finds five moderate problems, all below `@vue/test-utils`, which only the tests use. The offered fix is an older version of it.
+- `npm audit` finds six problems, two of them "high" (`js-yaml`, below Orval), all in development tools: nothing of them is in the website. The offered fixes are older versions of Orval and of `@vue/test-utils`.
 - `AdjustOnHandAsync` still reads the stock and then writes `OnHand`. A reservation at the same moment is caught only by the
   CHECK constraint, and a payment that completes at the same moment loses its change of `OnHand`.
 - The job of the abandoned payments sends a refund that the provider refuses again and again, with an Error in the log each time.
@@ -268,6 +268,15 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 - Orders and Catalog use the manager or the repository of each other directly ([context-map.md](context-map.md), until R-016).
 
 ## Last verified
+
+2027-01-01, Phase 2, Milestone 13, part B, in a clean clone with exactly the files of the commit: the Release build had 0 warnings; 1456 .NET tests passed and 2 were skipped, the two that run only on demand; 616 unit tests and the 12 end-to-end tests of
+the website passed. `docker compose up --build --detach --wait` ended with 0 after 189 seconds, with the caches of this machine, and every step of "Try the website", the dev server, the generation of the client, the Docker commands and the job that survives a stop worked as
+the README says. In the working folder: lint, type check, the size (211.4 kB of 250 kB), axe without a violation in 96 scans, and Lighthouse on all screens ([frontend-review.md](frontend-review.md)). The new tests failed before
+the change, and five faults put into the three new composables were each caught. Not checked: the clone from GitHub, because the branch is not pushed; an empty cache; a screen reader; other browsers; Linux.
+
+2027-01-01, Phase 2, Milestone 13, part A (documents only): the steps of "Try the website" were done by a script in a real browser, on a system from empty volumes with the ports of `.env.example`, since removed: signing in through Swagger, a product, the
+search, registering, an order of USD 91.00, the countdown, paying, Arabic, and an uploaded picture. The commands that generate the client changed no file. The dev server answered. All 303 relative links have a target, the four diagrams are drawn by Mermaid, and the 238
+architecture tests passed. Not checked: a clean clone (part B), `npm ci` and `docker compose up --build` as the README writes them, and most rows of "Troubleshooting".
 
 2027-01-01, Phase 2, Milestone 12, part B: `npm run test:e2e` passed three times in a row, 12 of 12 each time, in 228, 177 and 169 seconds, always from empty volumes and with nothing left behind. No test was flaky, and none waits for a fixed time. Every test was tried
 against a broken system: 31 faults, 26 in a copy of the website or of its nginx, and the others in the limit of the API, its messages, Keycloak, ClamAV and the data. Each one was caught, and with the real images all tests passed again. For `web/` lint, type check, 605 unit tests, the build,
@@ -582,6 +591,8 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
+- 2027-01-01: Phase 2, Milestone 13, part B finished and committed with part A: the website is reviewed against every rule, a clean clone works by the README alone, and the text of the pull request is written. Not pushed.
+- 2027-01-01: Phase 2, Milestone 13, part A written: the README describes Phase 2, and the glossary, the context map and the indexes know the website.
 - 2027-01-01: Phase 2, Milestone 12 finished and committed: every end-to-end test failed against a fault put in on purpose, and the suite passed three times in a row.
 - 2027-01-01: Karam had part B of Milestone 12 done after part A.
 - 2027-01-01: Phase 2, Milestone 12, part A built, not committed: one command starts a clean system, tests it in a real browser and removes it.
@@ -595,5 +606,3 @@ Newest first, one line per event. Keep the last 15; older history is in Git.
 - 2026-12-31: Karam approved Milestone 10, part A.
 - 2026-12-31: Karam had the API translate the statuses and the names of the fields inside its messages. Built, not committed.
 - 2026-12-31: Karam decided that the page says "server time" next to its times. Built, not committed.
-- 2026-12-31: Phase 2, Milestone 10, part A built, not committed: every text has both languages, with tests for missing, unused and untranslated keys.
-- 2026-12-31: Karam had the generated client encode every id in a path. Built, not committed: an id in a link can no longer lead to another address of the API.

@@ -7,8 +7,8 @@ import { VListItem } from 'vuetify/components/VList'
 import { VSelect } from 'vuetify/components/VSelect'
 import { VTextField } from 'vuetify/components/VTextField'
 import type { CategoryDto } from '@/shared/api/generated/api.schemas'
-import { config } from '@/shared/config'
 import { textDirection } from '@/shared/ui/textDirection'
+import { useTypingPause } from '@/shared/ui/useTypingPause'
 
 const { search, categories, currencies } = defineProps<{
   search: string
@@ -23,19 +23,14 @@ const emit = defineEmits<{ search: [text: string] }>()
 
 const { t } = useI18n()
 const draft = ref(search)
-let timer: ReturnType<typeof setTimeout> | undefined
+const { cancel } = useTypingPause(draft, submit)
 
 function submit() {
-  clearTimeout(timer)
+  cancel()
   if (draft.value.trim() !== search) {
     emit('search', draft.value.trim())
   }
 }
-
-watch(draft, (_, __, onCleanup) => {
-  timer = setTimeout(submit, config.search.debounceMs)
-  onCleanup(() => clearTimeout(timer))
-})
 
 // "Back" and the choice of a category change the search too. A space that the user has just typed stays.
 watch(

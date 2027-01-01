@@ -1,6 +1,6 @@
 # Glossary (ubiquitous language)
 
-**Status: aligned with the code of Phase 1 (Milestone 17).** Refined again in every phase.
+**Status: aligned with the code of Phase 2 (Milestone 13).** Refined again in every phase.
 
 Rules:
 
@@ -25,7 +25,7 @@ Rules:
 | Specification | A reusable query rule built on an expression (`...Specification`). It filters a repository query and checks an object in memory. |
 | Request source | Where a request came from: Unknown, Web, Mobile or Api, taken from the client_id claim. |
 | CorrelationId | The id that follows one request through logs, messages and jobs. Returned in X-Correlation-ID. |
-| ErrorCode | An HTTP-like number that classifies an error (400, 401, 403, 404, 409, 422, 429, 500, 503). |
+| ErrorCode | An HTTP-like number that classifies an error (400, 401, 403, 404, 405, 409, 415, 422, 429, 500, 503). The website has the same numbers. |
 | ErrorDto | What the client receives on error: a code and a message. |
 | MessageKey | The module, name and optional list that identify a text in the Translations table: a message, or a word inside one, such as a status or the name of a field (`OrderStatusKeys`, `OrdersFieldKeys`). |
 | Translation | One text in one language (ar or en) for one message key. |
@@ -36,6 +36,26 @@ Rules:
 | Message provider | `IMessageProvider`: reads the text of a message key. In Phase 1 from the Translations table, in Phase 3 through Redis. |
 | Integration event | A message sent between contexts (through RabbitMQ from Phase 4). Its contract lives in Domain.Shared.Layer. |
 | Domain event | Something that happened inside an aggregate, raised by the aggregate. In Phase 1 the aggregates raise them and the unit tests check them, but nothing dispatches them: one use case calls the next one directly. |
+
+## The website (a client, no context)
+
+The words of `web/`. For the business the website uses the words of the contexts below.
+
+| Term | Meaning |
+|------|---------|
+| Website | The Vue app in `web/`, for customers and for the image of a product. It is the client `web` of Keycloak, so its orders have the source Web. |
+| Screen | One of the six pages of ADR-0040: sign in, products, new order, my orders, product image, my details. The details of an order belong to "my orders". |
+| Visitor | Somebody who is not signed in. A visitor sees the products. |
+| Session | Who is signed in, in this tab (`useSessionStore`). Keycloak has a session of its own, which outlives a refresh of the page. |
+| Callback address | `/callback`, the one address to which Keycloak sends the browser back, after signing in and after signing out. |
+| Return path | The page that the user wanted before signing in, and gets afterwards (`returnPath`). |
+| Generated client | The functions and types that Orval makes from `web/openapi.json` (ADR-0036). Nobody edits them. |
+| Operation id | The name of an operation in the OpenAPI document, such as `createOrder`. It is the name of the function in the generated client. |
+| Order draft | What the user has chosen, before it is an order (`OrderDraft`). Only in the page: a refresh loses it. |
+| Countdown | The seconds of `Retry-After`, counted down until the next try is allowed. |
+| Final status | A status that cannot change any more: Paid and Cancelled for an order. The website asks again only while a status is not final. |
+| Server time | A time as the API sends it: the clock of the server, without a time zone (ADR-0004). The website shows it unchanged and says so. |
+| Appearance | The look that the user has chosen: one of five palettes, by day or by night. Remembered in the browser, like the language. |
 
 ## Orders (core)
 

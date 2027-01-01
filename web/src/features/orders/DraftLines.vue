@@ -28,7 +28,7 @@ function remove(removed: DraftLine) {
 
 <template>
   <!-- Every field has the same label, so the name of the product is a part of it for a screen reader. -->
-  <div role="list">
+  <div v-if="lines.length > 0" role="list">
     <VCard
       v-for="line in lines"
       :key="line.product.sku"

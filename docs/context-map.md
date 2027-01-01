@@ -66,7 +66,43 @@ flowchart LR
 The Customers to Orders relationship is not described in the plan. It is shown as a question
 (see [event-storming.md](event-storming.md)).
 
+## The website
+
+The website of Phase 2 is a client, not a context: it owns no model and no data, and it decides nothing.
+
+| Relationship | Pattern | How |
+|--------------|---------|-----|
+| Catalog, Orders, Customers, Payments and Files to the website | Open Host Service + Published Language | The OpenAPI document is the language. The website conforms to it: its client is generated, and the CI fails when the two differ (ADR-0036). |
+| Keycloak to the website | Open Host Service + Published Language | OpenID Connect. The website reads the user and the roles from the token, and only hides with them what the API would refuse (ADR-0037). |
+
+```mermaid
+flowchart LR
+    WEB[Website<br/>client]
+    API[[HTTP API<br/>OpenAPI document]]
+    KC[(Keycloak)]
+    CAT[Catalog]
+    ORD[Orders]
+    CUS[Customers]
+    PAY[Payments]
+    FIL[Files]
+
+    WEB -- "conforms (generated client)" --> API
+    WEB -- "conforms (OpenID Connect)" --> KC
+    API --- CAT
+    API --- ORD
+    API --- CUS
+    API --- PAY
+    API --- FIL
+```
+
+- It uses no endpoint of Identity: users and roles are managed in Swagger or in the console of Keycloak. Notifications has no endpoint yet.
+- One screen can use several contexts. "New order" reads products from Catalog and the address from Customers, and sends the order to Orders. The browser joins
+  them by id, never by a shared type.
+- In Phase 5 the website calls the gateway instead of the host. Its client stays the same as long as the document does.
+
 ## How the contexts talk in Phase 1
+
+Phase 2 added one thing to this table: Orders also reads the current names of the products.
 
 Everything is in one process and one database. A context keeps only the ids of another one, and there is no foreign key between the
 tables of two aggregates. Orders and Catalog still use the manager or the repository of each other directly (the rows in bold).

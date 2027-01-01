@@ -72,7 +72,7 @@ const price = computed(() => product.prices.find((candidate) => candidate.curren
 
 @media (hover: hover) {
   .card:hover {
-    box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.22);
+    box-shadow: var(--shadow-raised);
   }
 }
 

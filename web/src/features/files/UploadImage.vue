@@ -6,6 +6,7 @@ import { VBtn } from 'vuetify/components/VBtn'
 import { VFileInput } from 'vuetify/components/VFileInput'
 import { VProgressLinear } from 'vuetify/components/VProgressLinear'
 import { setProductImage, uploadFile } from '@/shared/api/generated/api'
+import { PRODUCTS_KEY } from '@/shared/api/queryRules'
 import { useChange } from '@/shared/api/useChange'
 import { config } from '@/shared/config'
 import { useFormats } from '@/shared/i18n/useFormats'
@@ -53,7 +54,7 @@ const { run, reset, error, isPending, isSuccess, secondsLeft } = useChange({
   },
   onSuccess: () => {
     chosen.value = null
-    readAgain(PRODUCT_FILES_KEY, PRODUCT_KEY, 'products')
+    readAgain(PRODUCT_FILES_KEY, PRODUCT_KEY, PRODUCTS_KEY)
   },
   // A refused file has a record too.
   onFailure: () => readAgain(PRODUCT_FILES_KEY),

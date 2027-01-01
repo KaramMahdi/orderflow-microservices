@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
 import { VAppBar } from 'vuetify/components/VAppBar'
+import { config } from '@/shared/config'
 import AppearanceMenu from './AppearanceMenu.vue'
 import AppMenu from './AppMenu.vue'
 import BrandMark from './BrandMark.vue'
@@ -14,7 +15,7 @@ const { mobile, xs } = useDisplay()
 
 <template>
   <VAppBar flat color="surface" class="bar">
-    <RouterLink to="/" class="brand" :aria-label="t('app.name')">
+    <RouterLink :to="config.paths.products" class="brand" :aria-label="t('app.name')">
       <BrandMark />
       <!-- A narrow screen has no room for the name: the logo stands for it. -->
       <span v-if="!xs">{{ t('app.name') }}</span>

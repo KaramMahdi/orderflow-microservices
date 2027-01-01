@@ -63,6 +63,18 @@ describe('the look of the website', () => {
     expect(readColour()).toBe(GREEN_NIGHT)
   })
 
+  it('opens a small dialog, and its parts have names', async () => {
+    await openWebsite()
+    expect(screen.getByRole('button', { name: 'Colours' }).getAttribute('aria-haspopup')).toBe(
+      'dialog',
+    )
+    await openMenu()
+
+    const dialog = within(screen.getByRole('dialog', { name: 'Colours' }))
+    const modes = within(dialog.getByRole('group', { name: 'Night or day' }))
+    expect(modes.getAllByRole('button')).toHaveLength(2)
+  })
+
   it('is remembered after a reload, and the menu shows it', async () => {
     await openWebsite()
     await openMenu()

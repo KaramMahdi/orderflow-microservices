@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
-import { computed, watch } from 'vue'
+import { computed } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { VAlert } from 'vuetify/components/VAlert'
 import { VBtn } from 'vuetify/components/VBtn'
@@ -9,10 +9,12 @@ import { VPagination } from 'vuetify/components/VPagination'
 import { VProgressLinear } from 'vuetify/components/VProgressLinear'
 import { errorText } from '@/shared/api/errorText'
 import { getCategories, getProducts, searchProducts } from '@/shared/api/generated/api'
+import { PRODUCTS_KEY } from '@/shared/api/queryRules'
 import { useCurrencies } from '@/shared/api/useCurrencies'
 import { config } from '@/shared/config'
 import { useLanguage } from '@/shared/i18n/useLanguage'
 import ParcelArt from '@/shared/ui/ParcelArt.vue'
+import { usePageCount } from '@/shared/ui/usePageCount'
 import ProductFilters from './ProductFilters.vue'
 import ProductGrid from './ProductGrid.vue'
 import ProductGridLoading from './ProductGridLoading.vue'
@@ -51,7 +53,7 @@ const currency = computed(
 const productsQuery = useQuery({
   // The API searches in all categories, so a search does not depend on the chosen one.
   queryKey: computed(() => [
-    'products',
+    PRODUCTS_KEY,
     search.value ? { search: search.value } : { categoryId: categoryId.value },
     page.value,
     language.value,
@@ -73,7 +75,7 @@ const productsQuery = useQuery({
 const queries = [categoriesQuery, currenciesQuery, productsQuery]
 const error = computed(() => queries.find((query) => query.error.value)?.error.value)
 const products = computed(() => productsQuery.data.value)
-const pageCount = computed(() => Math.ceil((products.value?.totalCount ?? 0) / defaultPageSize))
+const pageCount = usePageCount(products, page, (last) => replaceWith({ page: last }))
 const isEmpty = computed(() =>
   products.value
     ? products.value.totalCount === 0
@@ -87,14 +89,6 @@ function tryAgain() {
     }
   }
 }
-
-// An old link can name a page that is no longer there. For a moment after "back", the rows are still those of another list:
-// their page is not the one of the address, so they say nothing about it.
-watch([products, page], ([list, current]) => {
-  if (list?.page === current && pageCount.value > 0 && current > pageCount.value) {
-    replaceWith({ page: pageCount.value })
-  }
-})
 </script>
 
 <template>

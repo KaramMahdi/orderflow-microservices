@@ -17,6 +17,7 @@ import { config } from '@/shared/config'
 import { useLanguage } from '@/shared/i18n/useLanguage'
 import ChangeError from '@/shared/ui/ChangeError.vue'
 import { FIRST_PAGE } from '@/shared/ui/pageAddress'
+import { countPages } from '@/shared/ui/usePageCount'
 import { useRefresh } from '@/shared/ui/useRefresh'
 import FileTable from './FileTable.vue'
 import { PRODUCT_FILES_KEY, PRODUCT_OWNER } from './productFiles'
@@ -54,7 +55,7 @@ const {
   ),
 })
 const { isRefreshing, refresh } = useRefresh(refetch)
-const pageCount = computed(() => Math.ceil((files.value?.totalCount ?? 0) / defaultPageSize))
+const pageCount = computed(() => countPages(files.value?.totalCount))
 
 const { download, downloadingId, error: downloadError, secondsLeft } = useDownload()
 </script>

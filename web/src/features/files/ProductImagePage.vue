@@ -2,7 +2,7 @@
 import { useIsMutating, useQuery } from '@tanstack/vue-query'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { VAlert } from 'vuetify/components/VAlert'
 import { VBtn } from 'vuetify/components/VBtn'
 import { VCard } from 'vuetify/components/VCard'
@@ -15,20 +15,15 @@ import { useLanguage } from '@/shared/i18n/useLanguage'
 import { readText } from '@/shared/ui/pageAddress'
 import ProductImage from '@/shared/ui/ProductImage.vue'
 import ProductPicker from '@/shared/ui/ProductPicker.vue'
+import { useAddressValue } from '@/shared/ui/useAddressValue'
 import ProductFiles from './ProductFiles.vue'
 import { PRODUCT_KEY, UPLOAD_IMAGE } from './productFiles'
 import UploadImage from './UploadImage.vue'
 
 const { t } = useI18n()
 const { language } = useLanguage()
-const route = useRoute()
 const router = useRouter()
-const { path } = route
-
-// The address changes a moment before the page is closed. Without this check, the page would lose its product first.
-const productId = computed<string>((before) =>
-  before !== undefined && route.path !== path ? before : readText(route.query, 'product'),
-)
+const productId = useAddressValue((query) => readText(query, 'product'))
 
 const {
   data: product,

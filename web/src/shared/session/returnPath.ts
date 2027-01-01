@@ -1,6 +1,6 @@
 import { config } from '../config'
 
-const START_PAGE = '/'
+const START_PAGE = config.paths.products
 const key = config.session.returnPathStorageKey
 
 /** Only a path of this website. Anybody can write a link to the sign-in page with another address in it. */

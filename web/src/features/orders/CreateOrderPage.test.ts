@@ -87,6 +87,16 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('the draft', () => {
+  it('has no list before the first product, and one with it', async () => {
+    await renderPage(CreateOrderPage, '/')
+    expect(await screen.findByText('Add at least one product.')).toBeTruthy()
+    expect(screen.queryByRole('list')).toBeNull()
+
+    await pick(/^Tea/)
+
+    expect(within(await screen.findByRole('list')).getAllByRole('listitem')).toHaveLength(1)
+  })
+
   it('is sent with one currency, every product once, and the address of the customer', async () => {
     await openWithTea()
     await pick(/^Tea/)

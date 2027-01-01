@@ -48,6 +48,7 @@ export const config = {
   },
   /** The screens that another screen leads to. */
   paths: {
+    products: '/',
     createOrder: '/orders/new',
     myOrders: '/orders',
     myDetails: '/my-details',

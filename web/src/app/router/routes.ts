@@ -29,7 +29,7 @@ const CUSTOMER: readonly Role[] = ['Customer']
  */
 export const routes: RouteRecordRaw[] = [
   {
-    path: '/',
+    path: config.paths.products,
     name: PRODUCTS_ROUTE,
     component: () => import('@/features/products/ProductsPage.vue'),
     meta: { isPublic: true, titleKey: 'navigation.products', icon: '$products' },

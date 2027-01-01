@@ -127,3 +127,16 @@ uniqueness, filter and INCLUDE. Change the row and the configuration class toget
   query that needs one brings it back. Rows 21 and 22 stay: they belong to Notifications, which nothing fills before Phase 4.
 - **N. Row 38** came with the converted prices (decided by Karam, 2026-12-30, ADR-0044). The table has one row for each currency except the
   base, three today, so the index is there for the rule and not for the speed. No plan was read for it.
+- **O. The website of Phase 2** needed no other index. Row 38 is the only new one of the phase, and it belongs to the prices, not to a screen. The rows behind
+  each screen:
+
+  | Screen | Reads | Rows |
+  |--------|-------|------|
+  | Products | The categories; the products of a category, or those of a search; their prices, stock and exchange rates | 33; 6 or 7; 8, 9, 38 |
+  | New order | The customer of the user; the search of products | 30; 7, 8, 9, 38 |
+  | My orders | The orders of the customer, their items, and the payment of one order | 30, 13, 17, 19 |
+  | Product image | The search of products; the files of one product | 7, 8, 9, 38; 24 |
+  | My details | The customer of the user; is a new email free? | 30; 29 |
+
+  The names of the products in an order are read by the primary key. While an order can still change, "My orders" asks again every 10 seconds, so row 13 is read
+  more often than before. The plans of note L were not read again for it: the load is measured in Phase 8.

@@ -1,6 +1,6 @@
-import { computed } from 'vue'
-import { useRoute, useRouter, type LocationQuery } from 'vue-router'
+import { useRouter, type LocationQuery } from 'vue-router'
 import { FIRST_PAGE, readPage, readText } from '@/shared/ui/pageAddress'
+import { useAddressValue } from '@/shared/ui/useAddressValue'
 
 interface ProductsAddress {
   search: string
@@ -12,14 +12,8 @@ interface ProductsAddress {
 
 /** What the user looks at is in the address, so a refresh, "back" and a shared link keep it. */
 export function useProductsAddress() {
-  const route = useRoute()
   const router = useRouter()
-  const { path } = route
-
-  const address = computed<ProductsAddress>((before) =>
-    // The address changes a moment before the page is closed. Without this check, it would ask for the first page again.
-    before && route.path !== path ? before : readAddress(route.query),
-  )
+  const address = useAddressValue(readAddress)
 
   /** Every change starts at the first page, unless it names another one. */
   function toQuery(changes: Partial<ProductsAddress>) {

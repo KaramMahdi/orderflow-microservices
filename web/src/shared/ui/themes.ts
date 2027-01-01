@@ -5,8 +5,8 @@ import { defaultColors } from './defaultColors'
 export const PALETTES = ['blue', 'green', 'plum', 'copper', 'graphite'] as const
 export const MODES = ['day', 'night'] as const
 
-export type Palette = (typeof PALETTES)[number]
-export type Mode = (typeof MODES)[number]
+type Palette = (typeof PALETTES)[number]
+type Mode = (typeof MODES)[number]
 export interface Appearance {
   palette: Palette
   mode: Mode

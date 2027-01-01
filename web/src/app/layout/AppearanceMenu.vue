@@ -16,11 +16,18 @@ const { appearance, changeAppearance } = useAppearance()
 <template>
   <VMenu :close-on-content-click="false" location="bottom end" offset="12">
     <template #activator="{ props: menuProps }">
-      <VBtn v-bind="menuProps" icon="$color" :aria-label="t('appearance.title')" />
+      <!-- The kit would announce a menu, but what opens has fields. -->
+      <VBtn
+        v-bind="menuProps"
+        icon="$color"
+        aria-haspopup="dialog"
+        :aria-label="t('appearance.title')"
+      />
     </template>
 
-    <VCard class="panel pa-4" width="280" :aria-label="t('appearance.title')">
+    <VCard role="dialog" class="panel pa-4" width="280" :aria-label="t('appearance.title')">
       <VBtnToggle
+        role="group"
         :model-value="appearance.mode"
         mandatory
         divided

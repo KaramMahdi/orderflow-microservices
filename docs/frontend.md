@@ -285,6 +285,8 @@ The idea is one: a parcel on its way to an address. Surfaces are quiet, one main
 - Data of the server is not copied into a Pinia store without a reason. There is one source of truth: the cache of TanStack Query
   ([ADR-0043](decisions/ADR-0043-tanstack-query.md)). Its query functions call the HTTP layer and pass on the signal that cancels a request.
 - Routes are lazy-loaded, one part of the bundle per screen.
+- The page of a list and everything else that a refresh has to keep is in the address: `useAddressValue` (`src/shared/ui`) reads it, and keeps its value while the
+  page is left. `usePageCount` leads from a page that is no longer there to the last one. `useTypingPause` waits for a pause in the typing before it searches.
 
 ## Security in the page
 

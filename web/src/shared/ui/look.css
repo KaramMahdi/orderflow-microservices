@@ -6,6 +6,8 @@
 :root {
   --v-font-body: 'Readex Pro Variable', system-ui, sans-serif;
   --line: 1px solid rgba(var(--v-border-color), 0.12);
+  --shadow: 0 6px 20px -12px rgba(0, 0, 0, 0.18);
+  --shadow-raised: 0 14px 30px -12px rgba(0, 0, 0, 0.22);
 
   /* A movement that comes by itself comes once: something arrives, and then it stays still. */
   --arrival: 0.3s;
@@ -39,7 +41,7 @@ main h2 {
   background: rgb(var(--v-theme-surface));
   border: var(--line);
   border-radius: 18px;
-  box-shadow: 0 6px 20px -12px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--shadow);
 }
 
 .v-overlay .panel {
@@ -125,7 +127,7 @@ main .v-alert a:not(.v-btn) {
 .data-table {
   border: var(--line);
   border-radius: 18px;
-  box-shadow: 0 6px 20px -12px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--shadow);
 }
 
 .data-table thead th {

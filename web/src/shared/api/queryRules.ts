@@ -3,6 +3,9 @@ import { config } from '../config'
 import { ApiError } from './ApiError'
 import { ErrorCode } from './errorCode'
 
+/** The lists of products in the cache. An order and a new picture change them, and those are other features. */
+export const PRODUCTS_KEY = 'products'
+
 /** What can be better a moment later: no answer, and an error of the server. A 429 waits for the user. */
 export function isTemporary(error: Error) {
   return (
