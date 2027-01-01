@@ -164,7 +164,19 @@ public sealed class ErrorMessageReaderTests
         _provider.Texts[(OrderNotFound, "ar")] = "ar {0}";
         _provider.Texts[(Cancelled, "ar")] = "ملغى";
 
-        Assert.Equal("ar Cancelled", await ReadAsync(CreateReader(), "ar", Cancelled.Name));
+        Assert.Equal("ar \u2068Cancelled\u2069", await ReadAsync(CreateReader(), "ar", Cancelled.Name));
+    }
+
+    /// <summary>Without the marks, a name in the other language changes the order of the words around it, and its own.</summary>
+    [Fact]
+    public async Task OnlyATextOfTheUserHasADirectionOfItsOwn()
+    {
+        _provider.Texts[(OrderNotFound, "en")] = "en {0} {1} {2}";
+        _provider.Texts[(Cancelled, "en")] = "cancelled";
+
+        Assert.Equal(
+            "en \u206850% خصم على Nescafé!\u2069 9999 cancelled",
+            await ReadAsync(CreateReader(), "en", "50% خصم على Nescafé!", 9999, Cancelled));
     }
 
     [Fact]

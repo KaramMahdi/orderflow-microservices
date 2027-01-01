@@ -14,7 +14,8 @@ namespace Shared.AspNetCore.ErrorHandling;
 /// Finds the text of an error (ADR-0021): the requested language, then English, then the Common message of the code.
 /// When the translations cannot be read, it uses the last texts kept in memory, and an empty text when there are none.
 /// A value that is a message key itself, such as a status or the name of a field, is a word: it gets the language of the
-/// text, or keeps its name without a translation. It never throws.
+/// text, or keeps its name without a translation. A value that is a text, such as the name of a product, can be in the other
+/// language: it stands between two marks, so its direction does not mix with that of the message. It never throws.
 /// </summary>
 /// <param name="scopeFactory">Creates a scope of its own: the services of the failed request may be unusable.</param>
 /// <param name="options">The limits.</param>
@@ -26,6 +27,10 @@ internal sealed class ErrorMessageReader(
 {
     // Every text counts as one, so the limit is a number of texts.
     private const int TextSize = 1;
+
+    // Invisible marks of Unicode. What is between them keeps the direction of its own first letter.
+    private const char FirstStrongIsolate = '\u2068';
+    private const char PopDirectionalIsolate = '\u2069';
 
     private readonly MemoryCache _lastTexts = new(new MemoryCacheOptions { SizeLimit = options.Value.MessageCacheSize });
 
@@ -82,6 +87,10 @@ internal sealed class ErrorMessageReader(
             {
                 (canLoad, var text) = await FindAsync(new TextId(word, language), canLoad, cancellationToken).ConfigureAwait(false);
                 values[index] = text ?? word.Name;
+            }
+            else if (values[index] is string value)
+            {
+                values[index] = FirstStrongIsolate + value + PopDirectionalIsolate;
             }
         }
 
