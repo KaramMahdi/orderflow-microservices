@@ -1,30 +1,59 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
-import { VAppBar, VAppBarNavIcon, VAppBarTitle } from 'vuetify/components/VAppBar'
-import { useSessionStore } from '@/shared/session/sessionStore'
+import { VAppBar } from 'vuetify/components/VAppBar'
+import AppearanceMenu from './AppearanceMenu.vue'
+import AppMenu from './AppMenu.vue'
+import BrandMark from './BrandMark.vue'
 import LanguageSwitch from './LanguageSwitch.vue'
 import SessionButton from './SessionButton.vue'
 
-const emit = defineEmits<{ toggleMenu: [] }>()
-
 const { t } = useI18n()
 const { mobile, xs } = useDisplay()
-const session = useSessionStore()
 </script>
 
 <template>
-  <VAppBar color="primary">
-    <template v-if="mobile" #prepend>
-      <VAppBarNavIcon :aria-label="t('navigation.label')" @click="emit('toggleMenu')" />
-    </template>
+  <VAppBar flat color="surface" class="bar">
+    <RouterLink to="/" class="brand" :aria-label="t('app.name')">
+      <BrandMark />
+      <!-- A narrow screen has no room for the name: the logo stands for it. -->
+      <span v-if="!xs">{{ t('app.name') }}</span>
+    </RouterLink>
 
-    <!-- A narrow screen has no room for both, and would cut the title off after a letter or two. -->
-    <VAppBarTitle v-if="!xs || !session.user">{{ t('app.name') }}</VAppBarTitle>
+    <AppMenu v-if="!mobile" class="mx-auto" />
 
-    <template #append>
-      <SessionButton />
+    <div class="d-flex align-center ms-auto ga-1 actions">
+      <AppearanceMenu />
       <LanguageSwitch />
-    </template>
+      <SessionButton />
+    </div>
   </VAppBar>
 </template>
+
+<style scoped>
+.bar {
+  padding-block-start: env(safe-area-inset-top);
+  border-block-end: var(--line);
+}
+
+.bar :deep(.v-toolbar__content) {
+  max-width: 1280px;
+  padding-inline: clamp(12px, 2.6vw, 32px);
+  margin-inline: auto;
+}
+
+.brand {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+.actions {
+  min-width: 0;
+}
+</style>

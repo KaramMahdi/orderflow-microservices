@@ -10,6 +10,8 @@ declare module 'vue-router' {
     roles?: readonly Role[]
     /** The key of its name: the title of the page, and the entry in the menu. */
     titleKey?: string
+    /** Its icon in the menu (icons.ts). */
+    icon?: string
     /** Its name is only the title of the page. */
     isHiddenFromMenu?: true
   }
@@ -30,17 +32,17 @@ export const routes: RouteRecordRaw[] = [
     path: '/',
     name: PRODUCTS_ROUTE,
     component: () => import('@/features/products/ProductsPage.vue'),
-    meta: { isPublic: true, titleKey: 'navigation.products' },
+    meta: { isPublic: true, titleKey: 'navigation.products', icon: '$products' },
   },
   {
     path: config.paths.createOrder,
     component: () => import('@/features/orders/CreateOrderPage.vue'),
-    meta: { roles: CUSTOMER, titleKey: 'navigation.createOrder' },
+    meta: { roles: CUSTOMER, titleKey: 'navigation.createOrder', icon: '$newOrder' },
   },
   {
     path: config.paths.myOrders,
     component: () => import('@/features/orders/MyOrdersPage.vue'),
-    meta: { roles: CUSTOMER, titleKey: 'navigation.myOrders' },
+    meta: { roles: CUSTOMER, titleKey: 'navigation.myOrders', icon: '$orders' },
   },
   {
     path: `${config.paths.myOrders}/:id`,
@@ -51,12 +53,12 @@ export const routes: RouteRecordRaw[] = [
   {
     path: config.paths.myDetails,
     component: () => import('@/features/customers/MyDetailsPage.vue'),
-    meta: { roles: CUSTOMER, titleKey: 'navigation.myDetails' },
+    meta: { roles: CUSTOMER, titleKey: 'navigation.myDetails', icon: '$person' },
   },
   {
     path: config.paths.productImage,
     component: () => import('@/features/files/ProductImagePage.vue'),
-    meta: { roles: STAFF, titleKey: 'navigation.uploadImage' },
+    meta: { roles: STAFF, titleKey: 'navigation.uploadImage', icon: '$picture' },
   },
   {
     path: '/sign-in',

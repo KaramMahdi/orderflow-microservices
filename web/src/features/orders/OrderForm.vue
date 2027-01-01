@@ -2,7 +2,9 @@
 import { reactive, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { VBtn } from 'vuetify/components/VBtn'
+import { VCard } from 'vuetify/components/VCard'
 import { VForm } from 'vuetify/components/VForm'
+import { VCol, VRow } from 'vuetify/components/VGrid'
 import { VSelect } from 'vuetify/components/VSelect'
 import type { AddressDto, ProductListItemDto } from '@/shared/api/generated/api.schemas'
 import { useFormats } from '@/shared/i18n/useFormats'
@@ -65,34 +67,50 @@ async function place() {
 <template>
   <!-- No button of the type "submit": the Enter key in a field must not buy anything. -->
   <VForm ref="form" :disabled="isSending" @submit.prevent>
-    <VSelect
-      v-model="draft.currency"
-      :items="currencies"
-      :label="t('products.currency')"
-      :hint="t('orders.currencyHint')"
-      persistent-hint
-      variant="outlined"
-      class="mb-4"
-    />
+    <VRow>
+      <VCol cols="12" lg="7">
+        <VCard class="panel pa-4 pa-sm-6 h-100">
+          <VSelect
+            v-model="draft.currency"
+            :items="currencies"
+            :label="t('products.currency')"
+            :hint="t('orders.currencyHint')"
+            persistent-hint
+            class="mb-4"
+          />
 
-    <h2 class="text-title-large my-4">{{ t('navigation.products') }}</h2>
-    <ProductPicker :label="t('orders.addProduct')" :describe="describe" class="mb-4" @pick="add" />
-    <DraftLines v-model="draft.lines" :currency="draft.currency" />
-    <p v-if="draft.lines.length === 0" class="text-medium-emphasis">{{ t('orders.noLines') }}</p>
+          <h2 class="text-title-large my-4">{{ t('navigation.products') }}</h2>
+          <ProductPicker
+            :label="t('orders.addProduct')"
+            :describe="describe"
+            class="mb-4"
+            @pick="add"
+          />
+          <DraftLines v-model="draft.lines" :currency="draft.currency" />
+          <p v-if="draft.lines.length === 0" class="text-medium-emphasis">
+            {{ t('orders.noLines') }}
+          </p>
+        </VCard>
+      </VCol>
+      <VCol cols="12" lg="5">
+        <VCard class="panel airmail pa-6">
+          <h2 class="text-title-large mb-4">{{ t('orders.deliveryAddress') }}</h2>
+          <AddressFields v-model="draft.deliveryAddress" />
 
-    <h2 class="text-title-large my-4">{{ t('orders.deliveryAddress') }}</h2>
-    <AddressFields v-model="draft.deliveryAddress" />
-
-    <p class="my-4">{{ t('orders.totalHint') }}</p>
-    <slot />
-    <VBtn
-      color="primary"
-      size="large"
-      :loading="isSending"
-      :disabled="isBlocked || draft.lines.length === 0"
-      @click="place"
-    >
-      {{ t('orders.place') }}
-    </VBtn>
+          <p class="my-4">{{ t('orders.totalHint') }}</p>
+          <slot />
+          <VBtn
+            color="primary"
+            size="large"
+            block
+            :loading="isSending"
+            :disabled="isBlocked || draft.lines.length === 0"
+            @click="place"
+          >
+            {{ t('orders.place') }}
+          </VBtn>
+        </VCard>
+      </VCol>
+    </VRow>
   </VForm>
 </template>

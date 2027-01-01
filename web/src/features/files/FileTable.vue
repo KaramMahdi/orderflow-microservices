@@ -22,7 +22,7 @@ const nameOf = ({ originalName }: FileRecordAdminDto) =>
 </script>
 
 <template>
-  <VTable class="my-4">
+  <VTable class="data-table my-4">
     <thead>
       <tr>
         <th scope="col">{{ t('files.name') }}</th>
@@ -34,20 +34,20 @@ const nameOf = ({ originalName }: FileRecordAdminDto) =>
     </thead>
     <tbody>
       <tr v-for="file in files" :key="file.id">
-        <td class="py-2">
+        <td class="py-2 text-break" :data-label="t('files.name')">
           <bdi>{{ nameOf(file) }}</bdi>
         </td>
-        <td>
+        <td :data-label="t('files.statusTitle')">
           <VChip :color="statusColor(file.status)">{{ t(statusKey(file.status)) }}</VChip>
         </td>
-        <td class="text-no-wrap">
+        <td class="text-no-wrap" :data-label="t('files.size')">
           <!-- The API knows the size after it has saved the file. -->
           <bdi v-if="file.sizeBytes">{{ formatFileSize(file.sizeBytes) }}</bdi>
         </td>
-        <td>
+        <td :data-label="t('files.date')">
           <bdi v-if="file.creationTime">{{ formatServerTime(file.creationTime) }}</bdi>
         </td>
-        <td>
+        <td :data-label="t('files.download')">
           <VBtn
             v-if="file.status === FileStatus.Active"
             variant="outlined"

@@ -7,6 +7,20 @@
     "en": "English",
     "ar": "العربية"
   },
+  "appearance": {
+    "title": "Colours",
+    "mode": "Night or day",
+    "day": "Day",
+    "night": "Night",
+    "palette": "Main colour",
+    "palettes": {
+      "blue": "Blue",
+      "green": "Green",
+      "plum": "Plum",
+      "copper": "Copper",
+      "graphite": "Graphite"
+    }
+  },
   "actions": {
     "close": "Close",
     "tryAgain": "Try again",
@@ -30,6 +44,7 @@
     "unavailable": "The sign-in service did not answer. Please try again later."
   },
   "products": {
+    "tagline": "Find it, order it, and follow it all the way.",
     "search": "Search for a product",
     "searchHint": "Finds the names that start with your text, in all categories.",
     "pickHint": "Type the start of a name.",

@@ -14,6 +14,7 @@ import { useCurrencies } from '@/shared/api/useCurrencies'
 import { useMyCustomer } from '@/shared/api/useMyCustomer'
 import { config } from '@/shared/config'
 import ChangeError from '@/shared/ui/ChangeError.vue'
+import ParcelArt from '@/shared/ui/ParcelArt.vue'
 import { findPrice, type OrderDraft } from './orderDraft'
 import OrderForm from './OrderForm.vue'
 import PlacedOrder from './PlacedOrder.vue'
@@ -95,6 +96,7 @@ function tryAgain() {
       :title="t('orders.detailsMissing')"
       :text="t('orders.detailsMissingHint')"
     >
+      <template #media><ParcelArt class="empty-art" /></template>
       <template #actions>
         <VBtn color="primary" :to="config.paths.myDetails">{{ t('navigation.myDetails') }}</VBtn>
       </template>
@@ -111,7 +113,7 @@ function tryAgain() {
         <ChangeError v-if="error" :error="error" :seconds-left="secondsLeft">
           <p v-if="isUnanswered" class="mt-2">
             {{ t('orders.unanswered') }}
-            <RouterLink :to="config.paths.myOrders" class="text-white">
+            <RouterLink :to="config.paths.myOrders">
               {{ t('navigation.myOrders') }}
             </RouterLink>
           </p>

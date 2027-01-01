@@ -98,7 +98,7 @@ Option chosen: **C, Keycloak, from Milestone 7 (Phase 1).**
   `.env`. They exist wherever the realm file is imported, so a production realm must not have them.
 - The theme only adds styles and four texts to `keycloak.v2`, the theme of Keycloak, and copies none of its pages. An update of Keycloak can
   rename the classes that the styles use: look at the pages after an update. The two colours are written in the theme and in
-  `web/src/shared/ui/vuetify.ts`, and a test compares them.
+  `web/src/shared/ui/defaultColors.ts`, and a test compares them.
 - The theme is for signing in and registering. The console and the account page keep the look of Keycloak.
 - Passwords are hashed by Keycloak (Argon2id). The secret of a client is not: Keycloak keeps it as plain text in its
   database, so the database and its backups are as sensitive as `.env`.

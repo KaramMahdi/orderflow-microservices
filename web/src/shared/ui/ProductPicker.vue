@@ -73,7 +73,6 @@ function pick(product: ProductListItemDto | null) {
     :dir="textDirection(typed)"
     prepend-inner-icon="$search"
     menu-icon=""
-    variant="outlined"
     @update:model-value="pick"
   >
     <template #item="{ props: itemProps, item }">

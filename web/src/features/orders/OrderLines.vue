@@ -38,7 +38,7 @@ const lines = computed(() =>
 </script>
 
 <template>
-  <VTable class="my-4">
+  <VTable class="data-table my-4">
     <thead>
       <tr>
         <th scope="col">{{ t('orders.product') }}</th>
@@ -49,24 +49,26 @@ const lines = computed(() =>
     </thead>
     <tbody>
       <tr v-for="line in lines" :key="line.productId">
-        <td class="py-2">
+        <td class="py-2" :data-label="t('orders.product')">
           <bdi>{{ line.name }}</bdi>
         </td>
-        <td>{{ line.quantity }}</td>
-        <td>
-          <bdi>{{ line.unitPrice }}</bdi>
-          <p v-if="line.priceBefore" class="text-medium-emphasis">
-            {{ t('orders.priceBefore') }} <bdi>{{ line.priceBefore }}</bdi>
-          </p>
+        <td :data-label="t('orders.quantity')">{{ line.quantity }}</td>
+        <td :data-label="t('orders.unitPrice')">
+          <div>
+            <bdi>{{ line.unitPrice }}</bdi>
+            <p v-if="line.priceBefore" class="text-medium-emphasis">
+              {{ t('orders.priceBefore') }} <bdi>{{ line.priceBefore }}</bdi>
+            </p>
+          </div>
         </td>
-        <td>
+        <td :data-label="t('orders.lineTotal')">
           <bdi>{{ line.total }}</bdi>
         </td>
       </tr>
     </tbody>
   </VTable>
-  <!-- Not in the table: on a narrow screen the table is wider than the screen, and the total would be out of sight. -->
-  <p class="text-title-medium my-4">
-    {{ t('orders.totalLabel') }} <bdi>{{ describeAmount(order.totalAmount) }}</bdi>
+  <p class="receipt text-headline-small my-4">
+    {{ t('orders.totalLabel') }}
+    <bdi class="font-weight-bold">{{ describeAmount(order.totalAmount) }}</bdi>
   </p>
 </template>

@@ -29,6 +29,15 @@ Option chosen: **B, Vuetify 4,** the only UI kit of the website. The rest of ADR
 - All screens are tested in both languages.
 - **A first visit shows English, and the choice of the user is remembered** (Karam, 2026-12-30).
 
+**The look of the website** (Karam, 2027-01-01), before Milestone 12. Karam asked for a modern look with a logo, pictures, movement and colours that the user can change, for
+every size of screen. A first version, with planets, was too much, and a second one too plain. The third one is the chosen one:
+
+- The idea is a parcel on its way: a banner with a small town, products without a picture as parcels, a stamp on a placed order, the stripes of airmail on an address, and a receipt for the total.
+- The user chooses one of five colours, each by day or by night. A first visit is blue and by day, whatever the system of the user says.
+- CSS over the kit is allowed for this look, in the one file `look.css`. Everything else stays with the kit.
+- A phone and a tablet have the menu at the lower edge instead of a drawer, and a table is one box for each row on a phone.
+- The font is Readex Pro, for Arabic and Latin letters. This approves the package `@fontsource-variable/readex-pro`. The font comes from our own server.
+
 ## Consequences
 
 Checked on 2026-12-29 in the documentation, the npm registry and the source of Vuetify 4.4.2, the newest version that day:
@@ -41,8 +50,8 @@ Checked on 2026-12-29 in the documentation, the npm registry and the source of V
   vue-i18n, so the texts of the kit and ours come from one place.
 - The attributes `lang` and `dir` of the page itself also follow the language. Our own CSS uses logical properties only.
 - The language of the browser is not asked: a first visit is in English for everybody. English is also the default of the API (ADR-0021).
-- The choice is kept in the browser, so it holds for that browser only, not for the user on another machine. It is the only thing the website
-  keeps there: the token never is (ADR-0034). A stored value that is not a known language counts as no choice.
+- The choice is kept in the browser, so it holds for that browser only, not for the user on another machine. Since 2027-01-01 the choice of the colours
+  is kept there too, and nothing else: the token never is (ADR-0034). A stored value that is not a known language counts as no choice.
 - All styles of Vuetify 4 are in cascade layers, so CSS of ours outside a layer always wins over the kit. One careless rule changes every
   component: one more reason to write no CSS for what the kit does.
 - **The strict Content-Security-Policy needs care (ADR-0034, ADR-0038),** as with version 3. Vuetify writes the colours of its theme into a

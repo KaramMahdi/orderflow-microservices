@@ -86,7 +86,7 @@ function start() {
 </script>
 
 <template>
-  <p class="mt-4">{{ t('files.uploadHint') }}</p>
+  <p>{{ t('files.uploadHint') }}</p>
   <VFileInput
     v-model="chosen"
     :label="t('files.image')"
@@ -95,7 +95,6 @@ function start() {
     :error-messages="problem ?? []"
     :accept="imageTypes.join()"
     :disabled="isPending"
-    variant="outlined"
     class="my-4"
   >
     <!-- The kit writes the name without a direction of its own. -->

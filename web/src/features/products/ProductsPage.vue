@@ -12,9 +12,11 @@ import { getCategories, getProducts, searchProducts } from '@/shared/api/generat
 import { useCurrencies } from '@/shared/api/useCurrencies'
 import { config } from '@/shared/config'
 import { useLanguage } from '@/shared/i18n/useLanguage'
+import ParcelArt from '@/shared/ui/ParcelArt.vue'
 import ProductFilters from './ProductFilters.vue'
 import ProductGrid from './ProductGrid.vue'
 import ProductGridLoading from './ProductGridLoading.vue'
+import ProductsHero from './ProductsHero.vue'
 import { useProductsAddress } from './useProductsAddress'
 
 const { defaultPageSize, maxPageSize } = config.paging
@@ -96,7 +98,7 @@ watch([products, page], ([list, current]) => {
 </script>
 
 <template>
-  <h1 class="mb-4">{{ t('navigation.products') }}</h1>
+  <ProductsHero />
 
   <ProductFilters
     :search="search"
@@ -117,6 +119,7 @@ watch([products, page], ([list, current]) => {
   </VAlert>
 
   <VEmptyState v-if="isEmpty" :title="t(search ? 'products.noneFound' : 'products.noneInCategory')">
+    <template #media><ParcelArt class="empty-art" /></template>
     <template #text>
       <I18nT v-if="search" keypath="products.noneFoundHint" scope="global">
         <template #search>
@@ -127,8 +130,8 @@ watch([products, page], ([list, current]) => {
     </template>
   </VEmptyState>
   <template v-else-if="products && currency">
-    <p role="status">{{ t('products.found', { count: n(products.totalCount) }) }}</p>
-    <VProgressLinear :active="productsQuery.isPlaceholderData.value" indeterminate />
+    <p role="status" class="mb-2">{{ t('products.found', { count: n(products.totalCount) }) }}</p>
+    <VProgressLinear :active="productsQuery.isPlaceholderData.value" indeterminate class="mb-4" />
     <ProductGrid
       :products="products.items"
       :currency="currency"
@@ -137,7 +140,7 @@ watch([products, page], ([list, current]) => {
     <VPagination
       :model-value="page"
       :length="pageCount"
-      class="mt-4"
+      class="mt-8"
       @update:model-value="goTo({ page: $event })"
     />
   </template>

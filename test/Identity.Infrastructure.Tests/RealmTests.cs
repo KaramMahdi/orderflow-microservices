@@ -167,9 +167,9 @@ public sealed partial class RealmTests(KeycloakFixture keycloak)
         Assert.NotEmpty(address);
 
         var styles = await keycloak.Http.GetStringAsync(address, TestContext.Current.CancellationToken);
-        var website = ColourPattern().Matches(string.Concat(RepositoryFiles.ReadLines("vuetify.ts"))).ToDictionary(match => match.Groups[1].Value, match => match.Groups[2].Value);
+        var website = ColourPattern().Matches(string.Concat(RepositoryFiles.ReadLines("defaultColors.ts"))).ToDictionary(match => match.Groups[1].Value, match => match.Groups[2].Value);
 
-        Assert.Equal(["error", "primary", "success", "warning"], website.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(["accent", "background", "error", "hero", "primary", "success", "surface", "text", "warning"], website.Keys.Order(StringComparer.Ordinal));
         Assert.All(website, colour => Assert.Contains($"--orderflow-{colour.Key}: {colour.Value};", styles, StringComparison.OrdinalIgnoreCase));
     }
 

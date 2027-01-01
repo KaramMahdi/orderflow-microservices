@@ -45,7 +45,7 @@ All Accepted, decided by Karam. Full register: [risks.md](risks.md).
 - [ADR-0039](decisions/ADR-0039-plain-single-page-app.md): a plain Vue single-page app, no server-side rendering (R-037).
 - [ADR-0040](decisions/ADR-0040-scope-of-the-website.md): six screens (My details is new); customers change their details; `Retry-After` is the time really left; everybody sees the available stock and the image; messages and order items say the current name of a product; an uploaded file becomes the image of its product at once (PNG, JPEG, GIF).
 - [ADR-0041](decisions/ADR-0041-vuetify-and-right-to-left.md): superseded by ADR-0042.
-- [ADR-0042](decisions/ADR-0042-vuetify-4.md): Vuetify 4 is the only UI kit; Arabic and English, right-to-left from day one, all screens tested in both; a first visit is in English, and the choice is remembered (R-072).
+- [ADR-0042](decisions/ADR-0042-vuetify-4.md): Vuetify 4 is the only UI kit; Arabic and English, right-to-left from day one, all screens tested in both; a first visit is in English, and the choice is remembered (R-072). The look over the kit: one file of CSS, five colours by day and by night that the user chooses, the font Readex Pro (2027-01-01).
 - [ADR-0043](decisions/ADR-0043-tanstack-query.md): TanStack Query holds the data of the server in the website; nothing of it is copied into Pinia.
 - [ADR-0044](decisions/ADR-0044-converted-prices.md): a missing price is converted with the rate of Frankfurter, which a job stores; it can be ordered, the order keeps the rate, and a rate is used for one day (R-063).
 

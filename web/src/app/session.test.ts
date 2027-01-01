@@ -213,22 +213,25 @@ describe('a signed-in user', () => {
     expect(readMenu()).toEqual(menu)
   })
 
-  it('gets the room of the title in the header of a narrow screen', async () => {
+  it('has the logo without its name in the header of a narrow screen', async () => {
+    const header = () => within(screen.getByRole('banner'))
+    await openWebsite('/')
+    expect(header().getByText('OrderFlow')).toBeTruthy()
+
     // The kit asks for one minimum width after the other, and this screen reaches none of them.
     vi.spyOn(window, 'matchMedia').mockImplementation(
       (media) => Object.assign(new EventTarget(), { media, matches: false }) as MediaQueryList,
     )
-    await openWebsite('/')
-    const header = within(screen.getByRole('banner'))
-    expect(header.getByText('OrderFlow')).toBeTruthy()
-
     keycloakServer.signedIn = CUSTOMER
     await openWebsite('/')
 
-    const headerOfUser = within(screen.getByRole('banner'))
-    expect(await headerOfUser.findByText(CUSTOMER.name)).toBeTruthy()
-    // Only a letter or two of it would fit there, on an Arabic page the last ones.
-    expect(headerOfUser.queryByText('OrderFlow')).toBeNull()
+    expect(await header().findByText(CUSTOMER.name)).toBeTruthy()
+    expect(header().queryByText('OrderFlow')).toBeNull()
+    expect(header().getByRole('link', { name: 'OrderFlow' })).toBeTruthy()
+    expect(header().getByRole('button', { name: 'Sign out' })).toBeTruthy()
+    // The menu is at the lower edge there.
+    expect(readMenu()).toEqual(CUSTOMER_MENU)
+    expect(header().queryByRole('navigation')).toBeNull()
   })
 
   it('stays on the page after a refresh', async () => {

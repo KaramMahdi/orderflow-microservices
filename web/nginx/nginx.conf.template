@@ -53,7 +53,7 @@ http {
         add_header Referrer-Policy same-origin always;
         # The products show images of the API. The silent sign-in opens Keycloak in a frame, which comes back to our own callback
         # address: so the website may frame itself, and nobody else may. Signing out sends a form to Keycloak.
-        add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'nonce-$request_id'; img-src 'self' ${VITE_API_ORIGIN}; connect-src ${VITE_API_ORIGIN} ${VITE_KEYCLOAK_ORIGIN}; frame-src 'self' ${VITE_KEYCLOAK_ORIGIN}; base-uri 'none'; form-action 'self' ${VITE_KEYCLOAK_ORIGIN}; frame-ancestors 'self'" always;
+        add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'nonce-$request_id'; img-src 'self' ${VITE_API_ORIGIN}; font-src 'self'; connect-src ${VITE_API_ORIGIN} ${VITE_KEYCLOAK_ORIGIN}; frame-src 'self' ${VITE_KEYCLOAK_ORIGIN}; base-uri 'none'; form-action 'self' ${VITE_KEYCLOAK_ORIGIN}; frame-ancestors 'self'" always;
 
         # The number in the policy is random and new for every answer. The page gets the same one, and with it the kit may write its
         # colours (ADR-0042). So the page is never answered with "not modified": the kept one has an old number.

@@ -6,6 +6,7 @@ import { VResponsive } from 'vuetify/components/VResponsive'
 import { VSkeletonLoader } from 'vuetify/components/VSkeletonLoader'
 import { getDownloadFileUrl } from '@/shared/api/generated/api'
 import { config } from '@/shared/config'
+import ProductParcel from './ProductParcel.vue'
 
 const ASPECT_RATIO = 4 / 3
 
@@ -37,13 +38,7 @@ function toAddress(id: string) {
       <VSkeletonLoader type="image" boilerplate class="fill-height" />
     </template>
   </VImg>
-  <VResponsive
-    v-else
-    :aspect-ratio="ASPECT_RATIO"
-    aria-hidden="true"
-    class="bg-blue-lighten-5"
-    content-class="d-flex align-center justify-center"
-  >
-    <span class="text-display-large text-blue-lighten-2">{{ Array.from(name)[0] }}</span>
+  <VResponsive v-else :aspect-ratio="ASPECT_RATIO">
+    <ProductParcel :name="name" />
   </VResponsive>
 </template>

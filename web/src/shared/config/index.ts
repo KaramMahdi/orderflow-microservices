@@ -63,4 +63,5 @@ export const config = {
     countryCode: 2,
   },
   languageStorageKey: 'orderflow.language',
+  themeStorageKey: 'orderflow.theme',
 } as const

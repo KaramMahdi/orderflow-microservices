@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { VCard } from 'vuetify/components/VCard'
 import { VCol, VRow } from 'vuetify/components/VGrid'
 import { VListItem } from 'vuetify/components/VList'
 import { VSelect } from 'vuetify/components/VSelect'
@@ -48,54 +49,59 @@ watch(
 </script>
 
 <template>
-  <!-- The native event "change" comes with Enter, and when the user leaves the field. -->
-  <VTextField
-    v-model="draft"
-    :label="t('products.search')"
-    :hint="t('products.searchHint')"
-    persistent-hint
-    :dir="textDirection(draft)"
-    prepend-inner-icon="$search"
-    variant="outlined"
-    rounded="lg"
-    class="mb-4"
-    @change="submit"
-  >
-    <!-- With this slot, the kit pads a box around the input, which keeps the direction of the page: the padding is not the same
-      on both sides, and a text of the other direction would touch the edge. -->
-    <template #default />
-  </VTextField>
-  <VRow>
-    <VCol cols="12" sm="8">
-      <VSelect
-        v-model="category"
-        :items="categories"
-        item-title="name"
-        item-value="id"
-        :label="t('products.category')"
-        variant="outlined"
-        rounded="lg"
-      >
-        <template #selection="{ item }">
-          <bdi>{{ item.name }}</bdi>
-        </template>
-        <template #item="{ props: itemProps, item }">
-          <VListItem v-bind="itemProps">
-            <template #title>
-              <bdi class="text-wrap">{{ item.name }}</bdi>
-            </template>
-          </VListItem>
-        </template>
-      </VSelect>
-    </VCol>
-    <VCol cols="12" sm="4">
-      <VSelect
-        v-model="currency"
-        :items="currencies"
-        :label="t('products.currency')"
-        variant="outlined"
-        rounded="lg"
-      />
-    </VCol>
-  </VRow>
+  <VCard class="panel filters pa-4 pa-sm-5 mb-6">
+    <VRow>
+      <VCol cols="12" md="6">
+        <!-- The native event "change" comes with Enter, and when the user leaves the field. -->
+        <VTextField
+          v-model="draft"
+          :label="t('products.search')"
+          :hint="t('products.searchHint')"
+          persistent-hint
+          :dir="textDirection(draft)"
+          prepend-inner-icon="$search"
+          @change="submit"
+        >
+          <!-- With this slot, the kit pads a box around the input, which keeps the direction of the page: the padding is not the same
+            on both sides, and a text of the other direction would touch the edge. -->
+          <template #default />
+        </VTextField>
+      </VCol>
+      <VCol cols="12" sm="8" md="4">
+        <VSelect
+          v-model="category"
+          :items="categories"
+          item-title="name"
+          item-value="id"
+          :label="t('products.category')"
+          hide-details
+        >
+          <template #selection="{ item }">
+            <bdi>{{ item.name }}</bdi>
+          </template>
+          <template #item="{ props: itemProps, item }">
+            <VListItem v-bind="itemProps">
+              <template #title>
+                <bdi class="text-wrap">{{ item.name }}</bdi>
+              </template>
+            </VListItem>
+          </template>
+        </VSelect>
+      </VCol>
+      <VCol cols="12" sm="4" md="2">
+        <VSelect
+          v-model="currency"
+          :items="currencies"
+          :label="t('products.currency')"
+          hide-details
+        />
+      </VCol>
+    </VRow>
+  </VCard>
 </template>
+
+<style scoped>
+.filters {
+  margin-inline: clamp(10px, 2.4vw, 32px);
+}
+</style>

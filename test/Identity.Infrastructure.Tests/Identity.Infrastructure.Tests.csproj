@@ -20,7 +20,7 @@
     <None Include="..\..\.env.example" Link="RepositoryFiles\.env.example" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\docker\keycloak\orderflow-realm.json" Link="RepositoryFiles\orderflow-realm.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\docker\keycloak\themes\**" LinkBase="RepositoryFiles\themes" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\web\src\shared\ui\vuetify.ts" Link="RepositoryFiles\vuetify.ts" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\web\src\shared\ui\defaultColors.ts" Link="RepositoryFiles\defaultColors.ts" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\src\OrderFlow.HttpApi.Host\appsettings.json" Link="RepositoryFiles\host.appsettings.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

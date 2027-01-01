@@ -11,7 +11,7 @@ Last updated: 2027-01-01
 | | |
 |---|---|
 | Phase | 2, Vue.js frontend. Started by Karam on 2026-12-29. Phase 1 is merged into `main` and tagged `v1-monolith` |
-| Last finished milestone | Phase 2, Milestone 10: both languages and the direction (2027-01-01). Milestone 11, the website in its nginx container, was done before it |
+| Last finished milestone | Phase 2, Milestone 10: both languages and the direction (2027-01-01). Milestone 11, the website in its nginx container, was done before it. After both came the new look of the website, which is no milestone of the plan |
 | Current milestone | None. Milestone 12, the tests with Playwright, comes next |
 | In progress | Nothing |
 | Next step | Karam sends the prompt of Milestone 12. The one pull request of the phase goes to `main` after the last milestone. Before it: push the branch, and add the check "Website" to the ruleset "Require CI" on GitHub |
@@ -76,6 +76,9 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 - **The time of the server** (Karam, 2026-12-31), built in Milestone 10, part A: next to a time, or in the head of its column, the page says "server time" (ADR-0040).
 - **The words inside the messages of the API** (Karam, 2026-12-31), built in Milestone 10, part A: the API translates a status and the name of a field too (ADR-0021).
   A new enum or field in a message needs its `MessageKey` and its text in both languages.
+- **The look of the website** (Karam, 2027-01-01, ADR-0042), built before Milestone 12: a parcel on its way, with a logo, drawings, five colours by day and by night that the user
+  chooses, the menu at the lower edge of a phone and a tablet, and the font Readex Pro (the package is approved). The pages of Keycloak have the look of a first visit.
+- **The direction of a name inside a message of the API** (Karam, 2027-01-01, ADR-0021), built: the API puts invisible marks around a text, for every client.
 - **The website in Docker** (Karam, 2026-12-31), built in Milestone 11: no proxy from `/api` in nginx, although both prompts named one (ADR-0035 and
   ADR-0038 stand); nginx makes a nonce for every answer, for the colours of Vuetify (ADR-0042); the public addresses of the API and of Keycloak are put in while the image is built (ADR-0038).
 - **The UI kit is Vuetify 4** (Karam, 2026-12-29, ADR-0042, supersedes ADR-0041), with right-to-left from day one. A first visit is in
@@ -147,7 +150,6 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 
 | Question | Needed by |
 |----------|-----------|
-| Does the API put invisible direction marks around a name inside its messages (first line of the gaps below)? | The end of Phase 2 |
 | Is an email of a customer that nobody verified good enough for notifications (ADR-0040)? | Phase 4 |
 | How does a production realm leave out the test users? | Phase 6 |
 | Does Phase 5 still build our own Identity service, when Keycloak does the work? | Phase 5 |
@@ -156,10 +158,7 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 
 ## Known gaps in the code
 
-- A name in the other direction inside a message of the API can be shown in the wrong order, for example "50% خصم على Nescafé Gold!" in the English message about
-  the stock. The website gets one finished text and cannot know where the name starts. The API would have to mark it (`ErrorMessageReader`), for every client.
 - The image of the website works for one pair of addresses, the ones of its build. An image in a registry needs another way (Phase 6, ADR-0038).
-- The website has no icon: a browser that asks for `/favicon.ico` gets a 404.
 - No tool measures the accessibility of the website yet. The sign-in was checked by hand (Milestone 5): labels, the order of the Tab key, the visible focus, and
   the contrast of the form of Keycloak. No screen reader was used.
 - Nobody compares a new exchange rate with the old one, and a provider that answers with old rates is not noticed (ADR-0044).
@@ -174,10 +173,7 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 - A refused order also uses the one request per minute (ADR-0002): whoever orders too much of a product waits before the next try.
 - A sign-in fails once with "Please try again" when the check of the cookies by `keycloak-js` takes longer than five seconds, for example with a Keycloak that has
   just started. It happened once in the trial of Milestone 7; the next try worked.
-- On a narrow screen the header shows a signed-in user without the name of the website: there is no room for both.
 - The message of a failed change stays in its old language when the user switches the language. It is readable: it has its own direction.
-- On a narrow screen the tables of the orders are wider than the screen: the sums of the lines, and in the list the total and the date, are seen only after
-  moving them sideways. The total of one order is below its table.
 - The job "Website" of the CI never ran on GitHub: the branch is not pushed. A pull request can be merged without it until Karam adds it to the
   ruleset "Require CI".
 - The screen for the image of a product finds only products that are for sale: the search of the API returns no others.
@@ -191,6 +187,8 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 - The Arabic messages of the API call a category "تصنيف", the website calls it "فئة".
 - A database gets the words inside the messages (statuses, names of fields) when the migrator runs. Before that a message has their English names.
 - The digits of an Arabic number are those that the browser takes for `ar`. In Chrome and Node they are 1, 2, 3; other browsers were not checked.
+- The pages of Keycloak are always blue and by day: Keycloak cannot know which colours the user has chosen on the website.
+- On a phone the header shows the logo without the name of the website.
 - The theme of the Keycloak pages covers signing in and registering, which were looked at. Its other pages, such as an expired link, have the same styles
   but nobody has seen them. The account page and the console keep the look of Keycloak.
 - A language that the user chooses on the page of Keycloak does not come back to the website.
@@ -268,6 +266,12 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 - Orders and Catalog use the manager or the repository of each other directly ([context-map.md](context-map.md), until R-016).
 
 ## Last verified
+
+2027-01-01, the new look and the direction of names in the messages of the API: the Release build had 0 warnings; 1456 .NET tests passed and 2 were skipped, the two that run only on demand. For `web/` lint, 605 unit tests, the
+build with its type check, its size (211.3 kB of 250 kB) and the check of the client passed. New tests measure the contrast of all ten looks; a colour that was too pale, put in on purpose, was caught. In a real browser, with the real API, a Keycloak, a
+SQL Server and a ClamAV of their own, since removed: every screen on a phone (390), a tablet (820) or a desktop (1280), in Arabic or English, by day or by night, with an order that was paid, an image that was uploaded, and the
+pages of Keycloak for signing in, a wrong password and registering. Behind nginx the policy blocked nothing while the colours changed and a customer signed in. Not checked: every screen in every size, language and colour together, a real phone or iPad, Safari, a screen
+reader, and a start with the `.env` and the volumes of Karam.
 
 2027-01-01, Phase 2, Milestone 10, part B: the Release build had 0 warnings; 1455 .NET tests passed and 2 were skipped, the two that run only on demand. For `web/` lint, 473 unit tests, the build with its type check, its
 size (209.7 kB of 250 kB) and the check of the client passed. In a real browser, with the real API, a Keycloak and a SQL Server of their own, since removed, all five screens and "My details" were opened in both
@@ -518,20 +522,16 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 ## Working notes
 
-- An existing `.env` needs eight new lines (Milestone 11), or Compose stops with a message: `NODE_IMAGE`, `NGINX_IMAGE`, `WEB_IMAGE`, `WEB_HTTP_PORT`,
-  `WEB_CONTAINER_PORT`, `API_PUBLIC_URL`, `WEB_MEM_LIMIT` and `WEB_HEALTHCHECK_START_PERIOD`, with the values of `.env.example`. With the older ones below, 17 lines are missing in Karam's
-  local `.env` (2026-12-31).
+- Karam's local `.env` has every line of `.env.example` since 2027-01-01 (17 were added, with the values of the example). Another old `.env` needs them too, or Compose
+  stops with a message that names the missing one.
+- After a change of the Keycloak theme, `docker compose up --detach --force-recreate keycloak`: it keeps a compressed copy of the old styles, also after a restart. Then reload its
+  page without the cache of the browser. Karam must do this once for the new look.
 - The container `web` and the dev server use the same port, 5173: stop one of them.
 - The dev server and the build of the website need `web/.env`, a copy of `web/.env.example`. Karam's machine has it since 2026-12-30, with
   `VITE_KEYCLOAK_ORIGIN` of Milestone 5.
 - TypeScript is 6.0.3, not 7: `typescript-eslint` 8.79.0 accepts nothing from 6.1 on.
 - `npm` on Karam's machine is 8.5.0, an old global one that hides the 11.20.0 of Node 26. Both work. The lock file was written with 11.20.0, so change it with that one:
   `node "C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js" install`. Never run `npm ci --dry-run` with 8.5.0: it ignores the option and deletes `node_modules`.
-- An existing `.env` needs `WEB_ORIGIN=http://localhost:5173` (Phase 2, Milestone 2), or Compose stops with a message. Karam's local
-  `.env` does not have it yet.
-- An existing `.env` needs eight new lines (Milestone 15), or Compose stops with a message: `CONTAINER_LOG_MAX_SIZE`,
-  `CONTAINER_LOG_MAX_FILE`, `KEYCLOAK_PUBLIC_URL`, `KEYCLOAK_CONTAINER_PORT`, `KEYCLOAK_MANAGEMENT_PORT`, `CLAMAV_PORT`,
-  `FILES_ROOT_PATH` and `HOST_LOG_PATH`, with the values of `.env.example`. Karam's local `.env` does not have them yet.
 - Disk C of Karam's machine fills up. On 2026-12-28 the build cache of Docker (11 GB) was deleted and its data file compacted from 20 to 9 GB, both with
   the approval of Karam: about 19 GB are free. The next `docker compose up --build` downloads the packages again. The data file does not shrink
   by itself: run `fstrim` on `/mnt/docker-desktop-disk` in the Docker machine, stop Docker and WSL, then `compact vdisk` in `diskpart` as
@@ -571,6 +571,8 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
+- 2027-01-01: The new look of the website approved by Karam and committed: Karam found a first version too much and a second one too plain, and chose the third, with parcels.
+- 2027-01-01: Karam decided that the API marks the direction of a name inside its messages. Built, and committed with the new look. The missing lines of the local `.env` are added.
 - 2027-01-01: Phase 2, Milestone 10 finished and committed: every screen is checked in both languages, and seven faults with mixed text and narrow screens are fixed.
 - 2026-12-31: Phase 2, Milestone 11 finished and committed, without the open work of Milestone 10: the container of the website is proven, and a missing file is a 404.
 - 2026-12-31: Karam approved Milestone 11, part A.
@@ -584,5 +586,3 @@ Newest first, one line per event. Keep the last 15; older history is in Git.
 - 2026-12-31: Phase 2, Milestone 9 finished and committed: the file screen is proven, and the name of a file can never be a path or HTML.
 - 2026-12-31: Karam approved Milestone 9, part A.
 - 2026-12-31: Phase 2, Milestone 9, part A built, not committed: uploading the image of a product with its progress, the status of its files, and the download.
-- 2026-12-31: Karam decided that an uploaded file becomes the image of the product at once, and that GIF is allowed next to PNG and JPEG.
-- 2026-12-31: Phase 2, Milestone 8 finished and committed: my orders is proven, with no timer left behind after leaving a screen.

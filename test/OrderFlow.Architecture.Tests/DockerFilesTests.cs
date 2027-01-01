@@ -99,6 +99,8 @@ public sealed partial class DockerFilesTests
         var policy = Policy().Match(SolutionProjects.ReadRepositoryFile(WebServerFile)).Groups[1].Value;
 
         Assert.StartsWith("default-src 'none'; script-src 'self'; style-src 'self' 'nonce-$request_id'; ", policy, StringComparison.Ordinal);
+        // The font is a file of the website. Without this, every text falls back to the font of the machine, and nothing else tells.
+        Assert.Contains("font-src 'self';", policy, StringComparison.Ordinal);
         Assert.DoesNotContain("unsafe", policy, StringComparison.Ordinal);
         Assert.DoesNotContain("*", policy, StringComparison.Ordinal);
     }

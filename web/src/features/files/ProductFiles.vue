@@ -63,7 +63,7 @@ const { download, downloadingId, error: downloadError, secondsLeft } = useDownlo
   <h2 class="text-title-large mt-8 mb-4">{{ t('files.list') }}</h2>
 
   <VAlert v-if="error" type="error" class="my-4">{{ errorText(error, t) }}</VAlert>
-  <VBtn variant="outlined" :loading="isRefreshing" @click="refresh">
+  <VBtn variant="tonal" color="primary" :loading="isRefreshing" @click="refresh">
     {{ t(error && !files ? 'actions.tryAgain' : 'files.refresh') }}
   </VBtn>
   <ChangeError v-if="downloadError" :error="downloadError" :seconds-left="secondsLeft" />

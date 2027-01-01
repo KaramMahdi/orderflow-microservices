@@ -14,6 +14,7 @@ import { errorText } from '@/shared/api/errorText'
 import { getMyOrders } from '@/shared/api/generated/api'
 import { config } from '@/shared/config'
 import { useLanguage } from '@/shared/i18n/useLanguage'
+import ParcelArt from '@/shared/ui/ParcelArt.vue'
 import { FIRST_PAGE, readPage } from '@/shared/ui/pageAddress'
 import { useRefresh } from '@/shared/ui/useRefresh'
 import { liveOrders } from './liveOrders'
@@ -74,13 +75,14 @@ watch([orders, page], ([list, current]) => {
     :title="t('orders.none')"
     :text="t('orders.noneHint')"
   >
+    <template #media><ParcelArt class="empty-art" /></template>
     <template #actions>
       <VBtn color="primary" :to="config.paths.createOrder">{{ t('navigation.createOrder') }}</VBtn>
     </template>
   </VEmptyState>
   <template v-else>
     <VAlert v-if="error" type="error" class="my-4">{{ errorText(error, t) }}</VAlert>
-    <VBtn variant="outlined" :loading="isRefreshing" @click="refresh">
+    <VBtn variant="tonal" color="primary" :loading="isRefreshing" @click="refresh">
       {{ t(error && !orders ? 'actions.tryAgain' : 'orders.refresh') }}
     </VBtn>
     <template v-if="orders">

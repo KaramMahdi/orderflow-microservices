@@ -33,11 +33,10 @@ const countryName = computed(() => {
     :maxlength="limits.street"
     :dir="textDirection(address.street)"
     autocomplete="street-address"
-    variant="outlined"
     class="mb-2"
   />
   <VRow>
-    <VCol cols="12" md="4">
+    <VCol cols="12">
       <VTextField
         v-model="address.city"
         :label="t('address.city')"
@@ -45,20 +44,18 @@ const countryName = computed(() => {
         :maxlength="limits.city"
         :dir="textDirection(address.city)"
         autocomplete="address-level2"
-        variant="outlined"
       />
     </VCol>
-    <VCol cols="12" md="4">
+    <VCol cols="12" sm="7">
       <VTextField
         v-model="address.postalCode"
         :label="t('address.postalCode')"
         :maxlength="limits.postalCode"
         :dir="textDirection(address.postalCode)"
         autocomplete="postal-code"
-        variant="outlined"
       />
     </VCol>
-    <VCol cols="12" md="4">
+    <VCol cols="12" sm="5">
       <VTextField
         v-model="address.countryCode"
         :label="t('address.countryCode')"
@@ -67,7 +64,6 @@ const countryName = computed(() => {
         :rules="[countryCode]"
         :maxlength="limits.countryCode"
         autocomplete="country"
-        variant="outlined"
       />
     </VCol>
   </VRow>

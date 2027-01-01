@@ -1,32 +1,23 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { VList, VListItem } from 'vuetify/components/VList'
-import { VNavigationDrawer } from 'vuetify/components/VNavigationDrawer'
-import { useSessionStore } from '@/shared/session/sessionStore'
-import { canOpen } from '../router/access'
-import { routes } from '../router/routes'
-
-/** Null: the drawer decides, open on a wide screen and closed on a narrow one. */
-const isOpen = defineModel<boolean | null>({ required: true })
+import { VBtn } from 'vuetify/components/VBtn'
+import { useMenuItems } from './useMenuItems'
 
 const { t } = useI18n()
-const session = useSessionStore()
-
-// NOT a security control (R-035, ADR-0037): the menu only leaves out what the role cannot use. The API refuses the request.
-const items = computed(() =>
-  routes.flatMap(({ path, meta }) =>
-    meta?.titleKey && !meta.isHiddenFromMenu && canOpen(meta, session.user)
-      ? [{ path, titleKey: meta.titleKey }]
-      : [],
-  ),
-)
+const items = useMenuItems()
 </script>
 
 <template>
-  <VNavigationDrawer v-model="isOpen" :aria-label="t('navigation.label')">
-    <VList>
-      <VListItem v-for="{ path, titleKey } in items" :key="path" :to="path" :title="t(titleKey)" />
-    </VList>
-  </VNavigationDrawer>
+  <nav :aria-label="t('navigation.label')" class="d-flex ga-1">
+    <VBtn
+      v-for="{ path, titleKey, icon } in items"
+      :key="path"
+      :to="path"
+      :prepend-icon="icon"
+      color="primary"
+      variant="text"
+    >
+      {{ t(titleKey) }}
+    </VBtn>
+  </nav>
 </template>

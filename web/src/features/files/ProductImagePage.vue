@@ -6,6 +6,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { VAlert } from 'vuetify/components/VAlert'
 import { VBtn } from 'vuetify/components/VBtn'
 import { VCard } from 'vuetify/components/VCard'
+import { VCol, VRow } from 'vuetify/components/VGrid'
 import { VProgressLinear } from 'vuetify/components/VProgressLinear'
 import { errorText } from '@/shared/api/errorText'
 import { getProduct } from '@/shared/api/generated/api'
@@ -17,8 +18,6 @@ import ProductPicker from '@/shared/ui/ProductPicker.vue'
 import ProductFiles from './ProductFiles.vue'
 import { PRODUCT_KEY, UPLOAD_IMAGE } from './productFiles'
 import UploadImage from './UploadImage.vue'
-
-const PICTURE_WIDTH = 320
 
 const { t } = useI18n()
 const { language } = useLanguage()
@@ -71,14 +70,22 @@ function pick({ id }: ProductListItemDto) {
     <h2 class="text-title-large mt-8 mb-4">
       <bdi>{{ product.name }}</bdi>
     </h2>
-    <VCard :max-width="PICTURE_WIDTH" rounded="xl">
-      <ProductImage
-        :key="product.imageFileId ?? ''"
-        :name="product.name"
-        :file-id="product.imageFileId"
-      />
-    </VCard>
-    <UploadImage :key="`upload-${productId}`" :product-id="productId" />
+    <VRow>
+      <VCol cols="12" sm="5" lg="4">
+        <VCard class="panel">
+          <ProductImage
+            :key="product.imageFileId ?? ''"
+            :name="product.name"
+            :file-id="product.imageFileId"
+          />
+        </VCard>
+      </VCol>
+      <VCol cols="12" sm="7" lg="8">
+        <VCard class="panel pa-4 pa-sm-6 h-100">
+          <UploadImage :key="`upload-${productId}`" :product-id="productId" />
+        </VCard>
+      </VCol>
+    </VRow>
     <ProductFiles :key="`files-${productId}`" :product-id="productId" />
   </template>
   <VProgressLinear

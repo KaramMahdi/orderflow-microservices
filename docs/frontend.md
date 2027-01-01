@@ -42,7 +42,7 @@ A folder belongs to a feature, not to a kind of file: the components, composable
 |--------|-------|
 | `src/app` | What makes one website out of the parts: `createOrderFlowApp.ts` puts the plugins together and holds the handler of unexpected errors, `App.vue` is the frame of every page |
 | `src/app/router` | The routes with their roles, and the guard. Each screen is loaded when it is opened |
-| `src/app/layout` | The parts of the frame: the header, the menu, signing in and out, and the switch of the language |
+| `src/app/layout` | The parts of the frame: the header with the logo, the menu (in the header, and at the lower edge of a phone or a tablet), signing in and out, the choice of the colours, and the switch of the language |
 | `src/features/auth` | The sign-in page |
 | `src/features/products` | The products: the page with its queries, the filters, the cards with their images, and what the address keeps |
 | `src/features/customers` | "My details": registering as a customer, and changing the details |
@@ -53,7 +53,7 @@ A folder belongs to a feature, not to a kind of file: the components, composable
 | `src/shared/session` | Who is signed in: the store, the roles, the way back after the sign-in |
 | `src/shared/config` | The one config module: the addresses of the API and of Keycloak, timeouts, retries, page sizes, the paths of screens and the lengths of fields |
 | `src/shared/i18n` | The texts in both languages, the direction, the remembered choice of the user, and how money and times look |
-| `src/shared/ui` | The theme of Vuetify, and the components (such as the product search and the image of a product), rules and countdown that more than one feature uses |
+| `src/shared/ui` | The look: the themes, `look.css`, the icons and the drawings. The components (such as the product search and the image of a product), rules and countdown that more than one feature uses |
 | `test` | The setup of the unit tests, `renderPage` and `mockApi` for the test of a page, and the tests of the lint rules, of the polling, of `ErrorCode`, of the page sizes, of the limits of an upload and of the lengths of fields. Every other test is next to its file, as `*.test.ts` |
 | `scripts` | The checks of the size of the build and of the generated client |
 
@@ -147,12 +147,14 @@ the store, so no plugin or tool of Pinia can show or save them.
 
 Until the answer of Keycloak, `keycloak-js` keeps a random number and the secret of this one sign-in in `localStorage` (`kc-callback-…`). They are no tokens.
 
-The page of Keycloak has its own files, in `docker/keycloak/themes/orderflow`. Change a colour in `web/src/shared/ui/vuetify.ts` there too: a test of
-`Identity.Infrastructure.Tests` compares both. After a change of the theme, start the Keycloak container again and reload the page without the cache of the browser.
+The page of Keycloak has its own files, in `docker/keycloak/themes/orderflow`. They have the look of a first visit, because
+Keycloak cannot know the colours that the user has chosen. Change a colour in `web/src/shared/ui/defaultColors.ts` there too: a test of
+`Identity.Infrastructure.Tests` compares both. Keycloak keeps a compressed copy of every style, also after a restart. After a change of the theme run
+`docker compose up --detach --force-recreate keycloak`, and reload the page without the cache of the browser.
 
 ### Add a screen
 
-Add it to `web/src/app/router/routes.ts`, with a `titleKey`: it is the text in the menu and the title of the page. `isHiddenFromMenu`
+Add it to `web/src/app/router/routes.ts`, with a `titleKey` and an `icon`: the text in the menu, which is also the title of the page, and its picture. `isHiddenFromMenu`
 keeps a screen out of the menu. A route needs a session, unless it says `isPublic`. `roles`
 names who can use it. The menu and the guard both read this one place. They are **not** a security control (R-035): the API decides.
 
@@ -227,17 +229,31 @@ Add a new screen that follows a status to the list `SCREENS` of `web/test/pollin
 - Read the documentation of version 4, <https://vuetifyjs.com/>. Examples for version 3 can be wrong.
 - The direction follows the language: Arabic is right to left, English is left to right. This holds from the first component on, and every
   screen is tested in both languages.
-- A first visit is in English. The choice of the user is remembered in the browser: the language only, never the token.
+- A first visit is in English. The choices of the user are remembered in the browser: the language and the colours, never the token.
 - Arabic letters go lower than Latin ones. A title of the kit that hides its overflow (`VCardTitle`) cuts off their tails: give it the class
   `overflow-visible`. No unit test sees this, only a look at the screen.
-- A table that is wider than a narrow screen moves sideways inside itself. Put what everybody must see, such as a total, outside it.
+- A table has the class `data-table`, and every cell has a `data-label` with the name of its column. On a phone each row is then a box, and every value has its name.
 - The kit cuts a long name in a list (`VListItem`) off, and on an Arabic page it cuts the **start** of an English one. Give the text
   the class `text-wrap`. No unit test sees this either.
 - A field in which the user writes in any language gets `:dir="textDirection(value)"` (`src/shared/ui/textDirection.ts`).
 - Text needs a contrast of 4.5 to 1: white on a colour, and a colour on its own pale ground (`VChip`). The green and the orange of the kit are too
   light for it, so the theme has darker ones.
-- Do not write custom CSS for what the kit already does.
+- Do not write custom CSS for what the kit already does. The look over the kit is one file, `web/src/shared/ui/look.css` (Karam, 2027-01-01, [ADR-0042](decisions/ADR-0042-vuetify-4.md)).
 - Use logical CSS properties, so that right-to-left works: `margin-inline-start`, not `margin-left`; `text-align: start`, not `left`.
+
+### The look
+
+The idea is one: a parcel on its way to an address. Surfaces are quiet, one main colour speaks, and drawings show parcels, never photos of others.
+
+- **Colours:** five palettes, each by day and by night, in `themes.ts`. A component uses the names of the theme (`primary`, `accent`, `hero`, `surface-light`) and never a colour
+  of its own. Only the drawings have fixed colours, such as the brown of cardboard. To add a palette, add it to `PALETTES` and `COLORS`, and its name to
+  `appearance.palettes` in both languages. `themes.test.ts` measures the contrast of every palette.
+- **Boxes:** the class `panel`. An address has `airmail` too, and a total is a `receipt`.
+- **Movement:** something arrives once, and then it stays still. Every duration is a part of `--arrival`, which is 0 for a user who wants no movement
+  (`prefers-reduced-motion`). Nothing moves for ever.
+- **Drawings** are SVG in a component, `aria-hidden`, with attributes and not with `style`, which the Content-Security-Policy blocks. The one of `DeliveryArt.vue` is also in the theme of Keycloak
+  (`img/delivery.svg`), and the logo of `BrandMark.vue` in `src/app/icon.svg` and `img/logo.svg`: change all of them together.
+- **Sizes:** look at a phone (375), a tablet (820), and a desktop (1280), in both languages, by day and by night.
 
 ## Packages and versions
 

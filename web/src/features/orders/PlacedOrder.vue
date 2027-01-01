@@ -6,6 +6,7 @@ import { VBtn } from 'vuetify/components/VBtn'
 import { errorText } from '@/shared/api/errorText'
 import type { OrderDto } from '@/shared/api/generated/api.schemas'
 import OrderSummary from './OrderSummary.vue'
+import PostageStamp from './PostageStamp.vue'
 import { useMyOrder } from './useMyOrder'
 
 const { placed, pricesBefore } = defineProps<{
@@ -36,9 +37,12 @@ onMounted(() => heading.value?.focus())
 </script>
 
 <template>
-  <h2 ref="heading" tabindex="-1" class="text-title-large mb-4">
-    {{ t('orders.placed') }} <bdi class="text-no-wrap">{{ order.orderNumber }}</bdi>
-  </h2>
+  <div class="banner bg-hero mb-4">
+    <h2 ref="heading" tabindex="-1" class="text-headline-small">
+      {{ t('orders.placed') }} <bdi class="text-no-wrap">{{ order.orderNumber }}</bdi>
+    </h2>
+    <PostageStamp class="stamp" />
+  </div>
 
   <!-- Karam, 2026-12-30 (ADR-0044): the user learns of another price after the order, and only then. -->
   <VAlert v-if="hasOtherPrices" type="warning" class="my-4">{{ t('orders.priceChanged') }}</VAlert>
@@ -55,3 +59,19 @@ onMounted(() => heading.value?.focus())
     {{ t('navigation.createOrder') }}
   </VBtn>
 </template>
+
+<style scoped>
+.banner {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px clamp(20px, 3vw, 36px);
+  border-radius: 24px;
+}
+
+.stamp {
+  flex-shrink: 0;
+  width: clamp(84px, 14vw, 120px);
+}
+</style>

@@ -5,6 +5,7 @@ import { VCard, VCardText } from 'vuetify/components/VCard'
 import { VNumberInput } from 'vuetify/components/VNumberInput'
 import { useFormats } from '@/shared/i18n/useFormats'
 import { useFieldRules } from '@/shared/ui/fieldRules'
+import ProductImage from '@/shared/ui/ProductImage.vue'
 import { findPrice, type DraftLine } from './orderDraft'
 
 /** The lines of the draft. The fields write the quantity into them. */
@@ -32,11 +33,16 @@ function remove(removed: DraftLine) {
       v-for="line in lines"
       :key="line.product.sku"
       role="listitem"
-      variant="outlined"
-      rounded="lg"
+      variant="flat"
+      color="surface-light"
+      rounded="xl"
       class="mb-3"
     >
       <VCardText class="d-flex flex-wrap align-center ga-4">
+        <!-- The name stands next to it, so a screen reader needs no second one. -->
+        <div class="thumbnail" aria-hidden="true">
+          <ProductImage :name="line.product.name" :file-id="line.product.imageFileId" />
+        </div>
         <div class="flex-grow-1">
           <h3 :id="`product-${line.product.id}`" class="text-title-medium">
             <bdi>{{ line.product.name }}</bdi>
@@ -56,7 +62,6 @@ function remove(removed: DraftLine) {
           :min="1"
           :rules="[required]"
           control-variant="split"
-          variant="outlined"
           hide-details="auto"
           max-width="180"
         />
@@ -70,3 +75,12 @@ function remove(removed: DraftLine) {
     </VCard>
   </div>
 </template>
+
+<style scoped>
+.thumbnail {
+  width: 88px;
+  overflow: hidden;
+  background: rgb(var(--v-theme-surface));
+  border-radius: 12px;
+}
+</style>
