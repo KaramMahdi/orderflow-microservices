@@ -21,6 +21,7 @@ using OrderFlow.EntityFrameworkCore.Orders;
 using OrderFlow.EntityFrameworkCore.Payments;
 using OrderFlow.EntityFrameworkCore.Repositories;
 using OrderFlow.EntityFrameworkCore.Tests.TestSupport;
+using OrderFlow.Application.Catalog;
 using OrderFlow.Application.Identity;
 using OrderFlow.Application.Payments;
 using OrderFlow.Application.Tests.Integration;
@@ -60,6 +61,7 @@ internal sealed class ApplicationHost : IAsyncDisposable
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<IStockItemRepository, StockItemRepository>();
+        services.AddScoped<IExchangeRateRepository, ExchangeRateRepository>();
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IPaymentRepository, PaymentRepository>();
@@ -70,6 +72,7 @@ internal sealed class ApplicationHost : IAsyncDisposable
         services.AddScoped<KeysetExport>();
         services.AddSingleton<IUserDirectory>(UserDirectory);
         services.AddSingleton<IPaymentGateway>(PaymentGateway);
+        services.AddSingleton<IExchangeRateProvider>(ExchangeRates);
 
         // The real folder of the files. Only ClamAV is replaced: its adapter has tests of its own.
         services.AddSharedFileStorage(configuration);
@@ -97,6 +100,9 @@ internal sealed class ApplicationHost : IAsyncDisposable
 
     /// <summary>Stands for the payment provider, whose adapter has tests of its own.</summary>
     public FakePaymentGateway PaymentGateway { get; } = new();
+
+    /// <summary>Stands for the provider of the exchange rates, whose adapter has tests of its own.</summary>
+    public FakeExchangeRateProvider ExchangeRates { get; } = new();
 
     /// <summary>Stands for Keycloak, whose adapter has tests of its own.</summary>
     public FakeUserDirectory UserDirectory { get; } = new();
@@ -160,9 +166,11 @@ internal static class ErrorAssert
         Assert.Equal((code, key), (exception.Code, exception.Key));
     }
 
-    public static async Task ThrowsAsync(ErrorCode code, MessageKey key, Func<Task> action)
+    public static async Task<ErrorException> ThrowsAsync(ErrorCode code, MessageKey key, Func<Task> action)
     {
         var exception = await Assert.ThrowsAsync<ErrorException>(action);
         Assert.Equal((code, key), (exception.Code, exception.Key));
+
+        return exception;
     }
 }

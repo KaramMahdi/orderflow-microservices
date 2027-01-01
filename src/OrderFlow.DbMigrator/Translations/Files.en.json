@@ -10,5 +10,18 @@
   "ContentTypeMismatch": "The content of the file is not of the type '{0}'.",
   "FileTooLarge": "The file is too large. The maximum is {0} bytes.",
   "FileInfected": "The file was rejected because malware was found in it.",
-  "OwnerNotFound": "The record that the file should belong to was not found ({0}, {1}, {2})."
+  "OwnerNotFound": "The record that the file should belong to was not found ({0}, {1}, {2}).",
+  "Fields": {
+    "EntityName": "Record type",
+    "EntityId": "Record",
+    "Content": "File",
+    "OriginalName": "File name",
+    "ContentType": "File type"
+  },
+  "FileStatus": {
+    "Pending": "Being checked",
+    "Active": "Ready",
+    "Failed": "The check did not finish",
+    "Rejected": "Rejected"
+  }
 }

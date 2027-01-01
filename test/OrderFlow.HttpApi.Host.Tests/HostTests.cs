@@ -50,6 +50,23 @@ public sealed class HostTests(SeededDatabase database) : IClassFixture<SeededDat
         Assert.Equal(message, await ErrorAssert.IsErrorAsync(401, response));
     }
 
+    /// <summary>The words inside a message have its language too: the name of a field, and a status.</summary>
+    [Fact]
+    public async Task AMessageHasNoWordOfAnotherLanguage()
+    {
+        await using var host = new HostFactory(database.ConnectionString);
+        var productId = await host.CreateProductAsync(onHand: 5);
+        var customer = await host.RegisterCustomerAsync("web");
+        var orderId = await host.CreateOrderAsync(customer, productId);
+        await host.CreateAsync("/api/payments", customer, new { orderId });
+
+        using var field = await host.SendAsync(HttpMethod.Get, "/api/products?pageNumber=0", language: "ar");
+        using var status = await host.SendAsync(HttpMethod.Post, "/api/payments", customer, new { orderId }, "ar");
+
+        Assert.Equal("قيمة الحقل رقم الصفحة غير صالحة.", await ErrorAssert.IsErrorAsync(422, field));
+        Assert.Equal($"الطلب {orderId} لا ينتظر الدفع. حالته: مدفوع.", await ErrorAssert.IsErrorAsync(409, status));
+    }
+
     [Theory]
     [InlineData("/api/orders/mine", null, 401, "Sign in to continue.")]
     [InlineData("/api/orders", RoleNames.Customer, 403, "You are not allowed to do this.")]
@@ -57,7 +74,7 @@ public sealed class HostTests(SeededDatabase database) : IClassFixture<SeededDat
     [InlineData("/api/unknown", null, 404, "What you are looking for was not found.")]
     [InlineData("/api/products/not-a-guid", null, 404, "What you are looking for was not found.")]
     [InlineData("/api/products?pageNumber=abc", null, 400, "The request could not be read. Check its format and its values.")]
-    [InlineData("/api/products?pageNumber=0", null, 422, "The value of the field PageNumber is not valid.")]
+    [InlineData("/api/products?pageNumber=0", null, 422, "The value of the field Page number is not valid.")]
     [InlineData("/api/orders/mine", RoleNames.Customer, 404, "You are not registered as a customer yet.")]
     [InlineData("/api/users", RoleNames.Admin, 503, "The service is not available right now. Please try again later.")]
     public async Task AnErrorHasItsCodeAndMessage(string path, string? role, int status, string message)
@@ -275,6 +292,22 @@ public sealed class HostTests(SeededDatabase database) : IClassFixture<SeededDat
         Assert.Equal("أرسلت طلبات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.", await ErrorAssert.IsErrorAsync(429, second));
         Assert.InRange(second.Headers.RetryAfter!.Delta!.Value.TotalSeconds, 1, 60);
         Assert.Equal(HttpStatusCode.Created, other.StatusCode);
+    }
+
+    /// <summary>The time that is really left, not the whole window (ADR-0040): the website counts it down.</summary>
+    [Fact]
+    public async Task TheRefusedOrderSaysHowLongToWait()
+    {
+        await using var host = new HostFactory(database.ConnectionString);
+        var productId = await host.CreateProductAsync(onHand: 5);
+        var customer = await host.RegisterCustomerAsync("web");
+        using var first = await host.OrderAsync(customer, productId);
+        await Task.Delay(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
+
+        using var refused = await host.OrderAsync(customer, productId);
+
+        Assert.Equal((HttpStatusCode.Created, HttpStatusCode.TooManyRequests), (first.StatusCode, refused.StatusCode));
+        Assert.InRange(refused.Headers.RetryAfter!.Delta!.Value.TotalSeconds, 1, 57);
     }
 
     [Fact]

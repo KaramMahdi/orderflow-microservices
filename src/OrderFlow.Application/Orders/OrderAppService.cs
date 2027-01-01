@@ -45,8 +45,11 @@ public sealed class OrderAppService(
         logger.CreatingOrder(customerId, input.Items!.Count);
 
         var lines = await orderLineReader.ReadAsync(input.Items, input.Currency, cancellationToken).ConfigureAwait(false);
-        var address = InputCheck.ToAddress(input.DeliveryAddress, nameof(input.DeliveryAddress));
+        var address = InputCheck.ToAddress(input.DeliveryAddress, OrdersFieldKeys.DeliveryAddress);
         var order = await orderManager.PlaceAsync(customerId, input.Currency, address, requestContext.Source, lines, cancellationToken).ConfigureAwait(false);
+
+        // Before the order is saved: an error of this query must not hide an order that exists.
+        var productNames = await orderLineReader.ReadNamesAsync([.. order.Items.Select(item => item.ProductId)], cancellationToken).ConfigureAwait(false);
 
         // Confirmed means the stock of every product is reserved. The order, its reservations and the counters are
         // saved together: when one product cannot be reserved, nothing is saved (ADR-0001). The order has its number
@@ -61,7 +64,10 @@ public sealed class OrderAppService(
             cancellationToken).ConfigureAwait(false);
         logger.OrderCreated(order.Id, order.OrderNumber, customerId, order.TotalAmount, order.Currency);
 
-        return mapper.Map<OrderDto>(order);
+        var result = mapper.Map<OrderDto>(order);
+        NameProducts(result.Items, productNames);
+
+        return result;
     }
 
     /// <inheritdoc />
@@ -69,7 +75,7 @@ public sealed class OrderAppService(
     {
         var query = (await QueryMineAsync(cancellationToken).ConfigureAwait(false)).Where(order => order.Id == id);
 
-        return await ReadAsync<OrderDto>(query, id.ToString(), nameof(GetMineAsync), cancellationToken).ConfigureAwait(false);
+        return await ReadAsync<OrderDto>(query, result => result.Items, id.ToString(), nameof(GetMineAsync), cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -88,16 +94,16 @@ public sealed class OrderAppService(
 
     /// <inheritdoc />
     public Task<OrderAdminDto> GetAsync(Guid id, CancellationToken cancellationToken = default) =>
-        ReadAsync<OrderAdminDto>(orderRepository.GetQueryable().Where(order => order.Id == id), id.ToString(), nameof(GetAsync), cancellationToken);
+        ReadAsync<OrderAdminDto>(orderRepository.GetQueryable().Where(order => order.Id == id), result => result.Items, id.ToString(), nameof(GetAsync), cancellationToken);
 
     /// <inheritdoc />
     /// <remarks>Index: <see cref="Domain.Shared.Persistence.IndexNames.Orders.UniqueOrderNumber"/>.</remarks>
     public Task<OrderAdminDto> GetByNumberAsync(string? orderNumber, CancellationToken cancellationToken = default)
     {
-        var number = Check.Text(orderNumber, nameof(orderNumber), OrderConstants.OrderNumberMaxLength, OrdersMessageKeys.FieldRequired, OrdersMessageKeys.FieldTooLong);
+        var number = Check.Text(orderNumber, OrdersFieldKeys.OrderNumber, OrderConstants.OrderNumberMaxLength, OrdersMessageKeys.FieldRequired, OrdersMessageKeys.FieldTooLong);
         var query = orderRepository.GetQueryable().Where(new OrderByNumberSpecification(number).ToExpression());
 
-        return ReadAsync<OrderAdminDto>(query, number, nameof(GetByNumberAsync), cancellationToken);
+        return ReadAsync<OrderAdminDto>(query, result => result.Items, number, nameof(GetByNumberAsync), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -142,16 +148,32 @@ public sealed class OrderAppService(
         return orderRepository.GetQueryable().Where(new OrdersOfCustomerSpecification(customerId).ToExpression());
     }
 
-    private async Task<TDto> ReadAsync<TDto>(IQueryable<Order> query, string key, string useCase, CancellationToken cancellationToken)
+    /// <summary>One order, and one more query for the names of all its products.</summary>
+    private async Task<TDto> ReadAsync<TDto>(
+        IQueryable<Order> query,
+        Func<TDto, IReadOnlyList<OrderItemDto>> itemsOf,
+        string key,
+        string useCase,
+        CancellationToken cancellationToken)
         where TDto : class
     {
         logger.ReadingOrder(useCase, key);
 
         var order = await queryableExecuter.FirstOrDefaultAsync(query.ProjectToType<TDto>(mapper.Config), cancellationToken).ConfigureAwait(false)
             ?? throw new ErrorException(ErrorCode.NotFound, OrdersMessageKeys.OrderNotFound, key);
+        var items = itemsOf(order);
+        NameProducts(items, await orderLineReader.ReadNamesAsync([.. items.Select(item => item.ProductId)], cancellationToken).ConfigureAwait(false));
         logger.OrderRead(useCase, key);
 
         return order;
+    }
+
+    private static void NameProducts(IReadOnlyList<OrderItemDto> items, IReadOnlyDictionary<Guid, string> productNames)
+    {
+        foreach (var item in items)
+        {
+            item.ProductName = productNames.GetValueOrDefault(item.ProductId);
+        }
     }
 
     private async Task<PagedResultDto<TDto>> ListAsync<TDto>(IQueryable<Order> query, GetMyOrdersDto input, string useCase, CancellationToken cancellationToken)

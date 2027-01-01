@@ -13,6 +13,7 @@ namespace Shared.AspNetCore.OpenApi;
 /// <summary>Documents the errors of every action, once and here: all of them have the body <see cref="ErrorDto"/> (ADR-0021).</summary>
 internal sealed class ErrorResponsesTransformer : IOpenApiDocumentTransformer, IOpenApiOperationTransformer
 {
+    /// <summary>What every action can answer. 405 is not here: it is the answer to a method that has no action.</summary>
     private static readonly int[] StatusCodesOfErrors =
     [
         StatusCodes.Status400BadRequest,
@@ -22,6 +23,7 @@ internal sealed class ErrorResponsesTransformer : IOpenApiDocumentTransformer, I
         StatusCodes.Status422UnprocessableEntity,
         StatusCodes.Status429TooManyRequests,
         StatusCodes.Status500InternalServerError,
+        StatusCodes.Status503ServiceUnavailable,
     ];
 
     /// <summary>Adds the schemas of <see cref="ErrorDto"/> and <see cref="ErrorCode"/>. No action returns them, so ASP.NET Core does not.</summary>
@@ -47,7 +49,7 @@ internal sealed class ErrorResponsesTransformer : IOpenApiDocumentTransformer, I
     {
         operation.Responses ??= [];
 
-        foreach (var status in StatusCodesOfErrors)
+        foreach (var status in StatusCodesOf(operation, context.Description.HttpMethod))
         {
             operation.Responses[status.ToString(CultureInfo.InvariantCulture)] = new OpenApiResponse
             {
@@ -60,5 +62,14 @@ internal sealed class ErrorResponsesTransformer : IOpenApiDocumentTransformer, I
         }
 
         return Task.CompletedTask;
+    }
+
+    /// <summary>A change can meet another change of the same record, and a body can have the wrong format.</summary>
+    private static IEnumerable<int> StatusCodesOf(OpenApiOperation operation, string? method)
+    {
+        IEnumerable<int> ofAChange = method is null || HttpMethods.IsGet(method) ? [] : [StatusCodes.Status409Conflict];
+        IEnumerable<int> ofABody = operation.RequestBody is null ? [] : [StatusCodes.Status415UnsupportedMediaType];
+
+        return StatusCodesOfErrors.Concat(ofAChange).Concat(ofABody).Order();
     }
 }

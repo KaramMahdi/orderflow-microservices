@@ -50,6 +50,10 @@ internal class InMemoryRepository<TEntity>(List<TEntity> items) : IRepository<TE
     }
 }
 
+/// <summary>A product repository over a list.</summary>
+/// <param name="products">The stored products.</param>
+internal sealed class InMemoryProductRepository(List<Product> products) : InMemoryRepository<Product>(products), IProductRepository;
+
 /// <summary>A stock item repository over a list. The stock items hold their changes already, so it only answers.</summary>
 /// <param name="stockItems">The stored stock items.</param>
 internal sealed class InMemoryStockItemRepository(List<StockItem> stockItems) : InMemoryRepository<StockItem>(stockItems), IStockItemRepository

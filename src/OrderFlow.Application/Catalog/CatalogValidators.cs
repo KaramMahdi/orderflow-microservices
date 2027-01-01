@@ -1,5 +1,6 @@
 using Domain.Shared.Layer.DomainModel;
 using Domain.Shared.Layer.Dtos;
+using Domain.Shared.Layer.Localization;
 using OrderFlow.Application.Contracts.Catalog.Dtos;
 using OrderFlow.Application.Validation;
 using OrderFlow.Domain.Catalog;
@@ -14,23 +15,24 @@ public sealed class CreateCategoryValidator : IInputValidator<CreateCategoryDto>
     public void Validate(CreateCategoryDto input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        Check.Text(input.Name, nameof(input.Name), CatalogConstants.CategoryNameMaxLength, CatalogMessageKeys.FieldRequired, CatalogMessageKeys.FieldTooLong);
+        Check.Text(input.Name, CommonFieldKeys.Name, CatalogConstants.CategoryNameMaxLength, CatalogMessageKeys.FieldRequired, CatalogMessageKeys.FieldTooLong);
     }
 }
 
 /// <summary>Validates <see cref="CreateProductDto"/>.</summary>
-public sealed class CreateProductValidator : IInputValidator<CreateProductDto>
+/// <param name="supportedCurrencies">The currencies that a price can have.</param>
+public sealed class CreateProductValidator(SupportedCurrencies supportedCurrencies) : IInputValidator<CreateProductDto>
 {
     /// <inheritdoc />
     public void Validate(CreateProductDto input)
     {
         ArgumentNullException.ThrowIfNull(input);
         Sku.Create(input.Sku);
-        ProductNameCheck.Validate(input.Name, nameof(input.Name));
-        Check.NotEmpty(input.CategoryId, nameof(input.CategoryId), CatalogMessageKeys.FieldRequired);
+        ProductNameCheck.Validate(input.Name, CommonFieldKeys.Name);
+        Check.NotEmpty(input.CategoryId, CatalogFieldKeys.CategoryId, CatalogMessageKeys.FieldRequired);
 
-        var currencies = (input.Prices ?? []).Select(price => InputCheck.ToMoney(price, nameof(input.Prices)).Currency).ToList();
-        InputCheck.Valid(currencies.Distinct(StringComparer.Ordinal).Count() == currencies.Count, nameof(input.Prices));
+        var currencies = (input.Prices ?? []).Select(price => supportedCurrencies.Check(InputCheck.ToMoney(price, CatalogFieldKeys.Prices).Currency)).ToList();
+        InputCheck.Valid(currencies.Distinct(StringComparer.Ordinal).Count() == currencies.Count, CatalogFieldKeys.Prices);
     }
 }
 
@@ -41,7 +43,7 @@ public sealed class RenameProductValidator : IInputValidator<RenameProductDto>
     public void Validate(RenameProductDto input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        ProductNameCheck.Validate(input.Name, nameof(input.Name));
+        ProductNameCheck.Validate(input.Name, CommonFieldKeys.Name);
     }
 }
 
@@ -52,18 +54,19 @@ public sealed class SetProductImageValidator : IInputValidator<SetProductImageDt
     public void Validate(SetProductImageDto input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        Check.NotEmpty(input.FileId, nameof(input.FileId), CatalogMessageKeys.FieldRequired);
+        Check.NotEmpty(input.FileId, CatalogFieldKeys.FileId, CatalogMessageKeys.FieldRequired);
     }
 }
 
 /// <summary>Validates a price.</summary>
-public sealed class PriceValidator : IInputValidator<MoneyDto>
+/// <param name="supportedCurrencies">The currencies that a price can have.</param>
+public sealed class PriceValidator(SupportedCurrencies supportedCurrencies) : IInputValidator<MoneyDto>
 {
     /// <inheritdoc />
     public void Validate(MoneyDto input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        InputCheck.ToMoney(input, nameof(ProductPrice.Price));
+        supportedCurrencies.Check(InputCheck.ToMoney(input, CatalogFieldKeys.Price).Currency);
     }
 }
 
@@ -74,7 +77,7 @@ public sealed class GetProductsValidator : IInputValidator<GetProductsDto>
     public void Validate(GetProductsDto input)
     {
         PagedRequestValidator.ValidatePage(input);
-        Check.NotEmpty(input.CategoryId, nameof(input.CategoryId), CatalogMessageKeys.FieldRequired);
+        Check.NotEmpty(input.CategoryId, CatalogFieldKeys.CategoryId, CatalogMessageKeys.FieldRequired);
     }
 }
 
@@ -85,10 +88,10 @@ public sealed class SearchProductsValidator : IInputValidator<SearchProductsDto>
     public void Validate(SearchProductsDto input)
     {
         PagedRequestValidator.ValidatePage(input);
-        ProductNameCheck.Validate(input.Text, nameof(input.Text));
+        ProductNameCheck.Validate(input.Text, CatalogFieldKeys.Text);
 
         // A text of tashkeel or tatweel only is empty after the normalization, and an empty prefix matches everything.
-        InputCheck.Valid(!string.IsNullOrWhiteSpace(ProductNameNormalizer.Normalize(input.Text!)), nameof(input.Text));
+        InputCheck.Valid(!string.IsNullOrWhiteSpace(ProductNameNormalizer.Normalize(input.Text!)), CatalogFieldKeys.Text);
     }
 }
 
@@ -99,8 +102,8 @@ public sealed class CreateStockItemValidator : IInputValidator<CreateStockItemDt
     public void Validate(CreateStockItemDto input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        Check.NotEmpty(input.ProductId, nameof(input.ProductId), CatalogMessageKeys.FieldRequired);
-        InputCheck.Valid(input.OnHand >= 0, nameof(input.OnHand));
+        Check.NotEmpty(input.ProductId, CommonFieldKeys.ProductId, CatalogMessageKeys.FieldRequired);
+        InputCheck.Valid(input.OnHand >= 0, CatalogFieldKeys.OnHand);
     }
 }
 
@@ -111,7 +114,7 @@ public sealed class AdjustStockValidator : IInputValidator<AdjustStockDto>
     public void Validate(AdjustStockDto input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        InputCheck.Valid(input.OnHand >= 0, nameof(input.OnHand));
+        InputCheck.Valid(input.OnHand >= 0, CatalogFieldKeys.OnHand);
     }
 }
 
@@ -121,6 +124,6 @@ internal static class ProductNameCheck
     /// <summary>Throws when the name is empty or too long.</summary>
     /// <param name="name">The name.</param>
     /// <param name="field">The field name.</param>
-    public static void Validate(string? name, string field) =>
+    public static void Validate(string? name, MessageKey field) =>
         Check.Text(name, field, CatalogConstants.ProductNameMaxLength, CatalogMessageKeys.FieldRequired, CatalogMessageKeys.FieldTooLong);
 }

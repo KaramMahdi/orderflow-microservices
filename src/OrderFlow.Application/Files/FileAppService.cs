@@ -192,7 +192,7 @@ public sealed class FileAppService(
     {
         if (!await fileRecordRepository.TryLeavePendingAsync(file, cancellationToken).ConfigureAwait(false))
         {
-            throw new ErrorException(ErrorCode.Conflict, FilesMessageKeys.FileNotPending, file.Id, FileStatus.Failed);
+            throw new ErrorException(ErrorCode.Conflict, FilesMessageKeys.FileNotPending, file.Id, FileStatusKeys.Failed);
         }
     }
 

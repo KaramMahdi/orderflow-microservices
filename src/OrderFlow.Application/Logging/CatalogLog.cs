@@ -80,4 +80,16 @@ internal static partial class CatalogLog
 
     [LoggerMessage(EventId = LogEventRanges.Catalog + 25, Level = LogLevel.Error, Message = "Reservation of order {OrderId} cannot be released: the order is skipped until the next run")]
     public static partial void ReservationNotReleased(this ILogger logger, Exception exception, Guid orderId);
+
+    [LoggerMessage(EventId = LogEventRanges.Catalog + 26, Level = LogLevel.Information, Message = "{CurrencyCount} currencies listed")]
+    public static partial void CurrenciesListed(this ILogger logger, int currencyCount);
+
+    [LoggerMessage(EventId = LogEventRanges.Catalog + 27, Level = LogLevel.Information, Message = "Updating the exchange rates of {BaseCurrency} to {CurrencyCount} currencies")]
+    public static partial void UpdatingExchangeRates(this ILogger logger, string baseCurrency, int currencyCount);
+
+    [LoggerMessage(EventId = LogEventRanges.Catalog + 28, Level = LogLevel.Warning, Message = "The provider gave no usable exchange rate from {BaseCurrency} to {Currency}: the last one stays")]
+    public static partial void ExchangeRateNotUsable(this ILogger logger, string baseCurrency, string currency);
+
+    [LoggerMessage(EventId = LogEventRanges.Catalog + 29, Level = LogLevel.Information, Message = "{UpdatedCount} exchange rates of {BaseCurrency} updated")]
+    public static partial void ExchangeRatesUpdated(this ILogger logger, string baseCurrency, int updatedCount);
 }

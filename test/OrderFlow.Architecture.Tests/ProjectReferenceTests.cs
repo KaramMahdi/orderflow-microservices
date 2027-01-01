@@ -23,6 +23,7 @@ public sealed class ProjectReferenceTests
         [ProjectNames.HttpApi] = [ProjectNames.ApplicationContracts],
         [ProjectNames.HttpApiClient] = [ProjectNames.ApplicationContracts],
         [ProjectNames.DbMigrator] = [ProjectNames.EntityFrameworkCore],
+        [ProjectNames.CatalogInfrastructure] = [ProjectNames.Application, ProjectNames.Domain],
         [ProjectNames.IdentityInfrastructure] = [ProjectNames.Application, ProjectNames.Domain],
         [ProjectNames.PaymentsInfrastructure] = [ProjectNames.Application, ProjectNames.Domain],
         [ProjectNames.HttpApiHost] =
@@ -31,6 +32,7 @@ public sealed class ProjectReferenceTests
             ProjectNames.EntityFrameworkCore,
             ProjectNames.HttpApi,
             ProjectNames.IdentityInfrastructure,
+            ProjectNames.CatalogInfrastructure,
             ProjectNames.PaymentsInfrastructure,
             ProjectNames.SharedAspNetCore,
             ProjectNames.SharedInfrastructure,
@@ -89,6 +91,7 @@ public sealed class ProjectReferenceTests
     /// ADR-0020 and ADR-0025: the adapter of one context knows the Application and the Domain, and only the host knows the adapter.
     /// </summary>
     [Theory]
+    [InlineData(ProjectNames.CatalogInfrastructure)]
     [InlineData(ProjectNames.IdentityInfrastructure)]
     [InlineData(ProjectNames.PaymentsInfrastructure)]
     public void AnAdapterIsKnownOnlyByTheHost(string adapter)

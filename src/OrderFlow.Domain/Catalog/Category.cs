@@ -1,4 +1,5 @@
 using Domain.Shared.Layer.DomainModel;
+using Domain.Shared.Layer.Localization;
 using OrderFlow.Domain.Shared.Catalog;
 
 namespace OrderFlow.Domain.Catalog;
@@ -21,5 +22,5 @@ public sealed class Category : AggregateRoot
     /// <summary>Creates a category. Prefer <see cref="CategoryManager.CreateAsync"/>, which checks the name.</summary>
     /// <param name="name">The name.</param>
     public static Category Create(string? name) =>
-        new(Guid.CreateVersion7(), Check.Text(name, nameof(Name), CatalogConstants.CategoryNameMaxLength, CatalogMessageKeys.FieldRequired, CatalogMessageKeys.FieldTooLong));
+        new(Guid.CreateVersion7(), Check.Text(name, CommonFieldKeys.Name, CatalogConstants.CategoryNameMaxLength, CatalogMessageKeys.FieldRequired, CatalogMessageKeys.FieldTooLong));
 }

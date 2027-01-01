@@ -1,6 +1,7 @@
 using Domain.Shared.Layer.DomainModel;
 using Domain.Shared.Layer.Errors;
-using Domain.Shared.Layer.ValueObjects;
+using Domain.Shared.Layer.Localization;
+using OrderFlow.Application.Catalog;
 using OrderFlow.Application.Contracts.Orders.Dtos;
 using OrderFlow.Application.Validation;
 using OrderFlow.Domain.Shared.Orders;
@@ -11,14 +12,15 @@ namespace OrderFlow.Application.Orders;
 /// Validates <see cref="CreateOrderDto"/>. The Order checks the same rules again; here they stop a wrong
 /// order before the catalog is read and an order number is used.
 /// </summary>
-public sealed class CreateOrderValidator : IInputValidator<CreateOrderDto>
+/// <param name="supportedCurrencies">The currencies that an order can have.</param>
+public sealed class CreateOrderValidator(SupportedCurrencies supportedCurrencies) : IInputValidator<CreateOrderDto>
 {
     /// <inheritdoc />
     public void Validate(CreateOrderDto input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        Money.NormalizeCurrency(input.Currency);
-        InputCheck.ToAddress(input.DeliveryAddress, nameof(input.DeliveryAddress));
+        supportedCurrencies.Check(input.Currency);
+        InputCheck.ToAddress(input.DeliveryAddress, OrdersFieldKeys.DeliveryAddress);
 
         if (input.Items is null or { Count: 0 })
         {
@@ -29,8 +31,8 @@ public sealed class CreateOrderValidator : IInputValidator<CreateOrderDto>
 
         foreach (var item in input.Items)
         {
-            InputCheck.Required(item, nameof(input.Items));
-            Check.NotEmpty(item.ProductId, nameof(item.ProductId), OrdersMessageKeys.FieldRequired);
+            InputCheck.Required(item, OrdersFieldKeys.Items);
+            Check.NotEmpty(item.ProductId, CommonFieldKeys.ProductId, OrdersMessageKeys.FieldRequired);
 
             if (item.Quantity <= 0)
             {
@@ -56,7 +58,7 @@ public sealed class GetMyOrdersValidator : IInputValidator<GetMyOrdersDto>
     internal static void ValidateList(GetMyOrdersDto input)
     {
         PagedRequestValidator.ValidatePage(input);
-        InputCheck.Valid(Enum.IsDefined(input.SortBy), nameof(input.SortBy));
+        InputCheck.Valid(Enum.IsDefined(input.SortBy), OrdersFieldKeys.SortBy);
     }
 }
 
@@ -67,6 +69,6 @@ public sealed class GetOrdersValidator : IInputValidator<GetOrdersDto>
     public void Validate(GetOrdersDto input)
     {
         GetMyOrdersValidator.ValidateList(input);
-        InputCheck.Valid(input.Status is not { } status || Enum.IsDefined(status), nameof(input.Status));
+        InputCheck.Valid(input.Status is not { } status || Enum.IsDefined(status), OrdersFieldKeys.Status);
     }
 }

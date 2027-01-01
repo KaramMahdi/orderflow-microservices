@@ -1,4 +1,5 @@
 using Domain.Shared.Layer.DomainModel;
+using Domain.Shared.Layer.Localization;
 using OrderFlow.Application.Contracts.Payments.Dtos;
 using OrderFlow.Application.Validation;
 using OrderFlow.Domain.Shared.Payments;
@@ -12,7 +13,7 @@ public sealed class StartPaymentValidator : IInputValidator<StartPaymentDto>
     public void Validate(StartPaymentDto input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        Check.NotEmpty(input.OrderId, nameof(input.OrderId), PaymentsMessageKeys.FieldRequired);
+        Check.NotEmpty(input.OrderId, CommonFieldKeys.OrderId, PaymentsMessageKeys.FieldRequired);
     }
 }
 
@@ -23,6 +24,6 @@ public sealed class GetOrderPaymentsValidator : IInputValidator<GetOrderPayments
     public void Validate(GetOrderPaymentsDto input)
     {
         PagedRequestValidator.ValidatePage(input);
-        Check.NotEmpty(input.OrderId, nameof(input.OrderId), PaymentsMessageKeys.FieldRequired);
+        Check.NotEmpty(input.OrderId, CommonFieldKeys.OrderId, PaymentsMessageKeys.FieldRequired);
     }
 }

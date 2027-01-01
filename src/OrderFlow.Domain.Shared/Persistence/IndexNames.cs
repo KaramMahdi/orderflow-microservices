@@ -34,6 +34,13 @@ public static class IndexNames
         public const string UniqueProductCurrency = "UX_ProductPrices_ProductId_Currency";
     }
 
+    /// <summary>Indexes of the ExchangeRates table.</summary>
+    public static class ExchangeRates
+    {
+        /// <summary>The rates of a base currency; one per currency (ADR-0044).</summary>
+        public const string UniqueBaseCurrency = "UX_ExchangeRates_BaseCurrency_Currency";
+    }
+
     /// <summary>Indexes of the StockItems table.</summary>
     public static class StockItems
     {

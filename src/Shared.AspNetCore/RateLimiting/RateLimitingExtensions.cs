@@ -7,13 +7,14 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Shared.AspNetCore.Logging;
 
 namespace Shared.AspNetCore.RateLimiting;
 
-/// <summary>The rate limiting of every host, on the limiter of ASP.NET Core (ADR-0002). It counts per process.</summary>
+/// <summary>The rate limiting of every host, on the middleware of ASP.NET Core (ADR-0002). It counts per process.</summary>
 public static class RateLimitingExtensions
 {
     /// <summary>
@@ -27,6 +28,7 @@ public static class RateLimitingExtensions
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddOptions<RateLimitOptions>().Bind(configuration.GetSection(RateLimitOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
+        services.TryAddSingleton(TimeProvider.System);
 
         return services.AddRateLimiter(options =>
         {
@@ -42,12 +44,9 @@ public static class RateLimitingExtensions
     private static RateLimitPartition<string> PartitionOf(HttpContext httpContext, Func<RateLimitOptions, (int PermitLimit, TimeSpan Window)> read)
     {
         var (permitLimit, window) = read(httpContext.RequestServices.GetRequiredService<IOptions<RateLimitOptions>>().Value);
+        var timeProvider = httpContext.RequestServices.GetRequiredService<TimeProvider>();
 
-        return RateLimitPartition.GetFixedWindowLimiter(UserOrAddress(httpContext), _ => new FixedWindowRateLimiterOptions
-        {
-            PermitLimit = permitLimit,
-            Window = window,
-        });
+        return RateLimitPartition.Get(UserOrAddress(httpContext), _ => new UserWindowLimiter(permitLimit, window, timeProvider));
     }
 
     /// <summary>The user, or the IP address of an anonymous call.</summary>

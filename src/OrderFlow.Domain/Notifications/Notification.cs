@@ -67,16 +67,16 @@ public sealed class Notification : AggregateRoot
         TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(timeProvider);
-        Check.NotEmpty(recipientId, nameof(RecipientId), NotificationsMessageKeys.FieldRequired);
+        Check.NotEmpty(recipientId, NotificationsFieldKeys.RecipientId, NotificationsMessageKeys.FieldRequired);
 
         if (!Enum.IsDefined(channel))
         {
-            throw new ErrorException(ErrorCode.ValidationFailed, NotificationsMessageKeys.ChannelInvalid, channel);
+            throw new ErrorException(ErrorCode.ValidationFailed, NotificationsMessageKeys.ChannelInvalid, (byte)channel);
         }
 
-        var address = Check.Text(recipientAddress, nameof(RecipientAddress), NotificationConstants.RecipientAddressMaxLength, NotificationsMessageKeys.FieldRequired, NotificationsMessageKeys.FieldTooLong);
-        var validSubject = Check.OptionalText(subject, nameof(Subject), NotificationConstants.SubjectMaxLength, NotificationsMessageKeys.FieldTooLong);
-        var validBody = Check.Text(body, nameof(Body), NotificationConstants.BodyMaxLength, NotificationsMessageKeys.FieldRequired, NotificationsMessageKeys.FieldTooLong);
+        var address = Check.Text(recipientAddress, NotificationsFieldKeys.RecipientAddress, NotificationConstants.RecipientAddressMaxLength, NotificationsMessageKeys.FieldRequired, NotificationsMessageKeys.FieldTooLong);
+        var validSubject = Check.OptionalText(subject, NotificationsFieldKeys.Subject, NotificationConstants.SubjectMaxLength, NotificationsMessageKeys.FieldTooLong);
+        var validBody = Check.Text(body, NotificationsFieldKeys.Body, NotificationConstants.BodyMaxLength, NotificationsMessageKeys.FieldRequired, NotificationsMessageKeys.FieldTooLong);
 
         return new Notification(Guid.CreateVersion7(), recipientId, channel, address, validSubject, validBody, Now(timeProvider));
     }
@@ -130,7 +130,7 @@ public sealed class Notification : AggregateRoot
     {
         if (Status != NotificationStatus.Pending)
         {
-            throw new ErrorException(ErrorCode.Conflict, NotificationsMessageKeys.NotificationNotPending, Id, Status);
+            throw new ErrorException(ErrorCode.Conflict, NotificationsMessageKeys.NotificationNotPending, Id, NotificationStatusKeys.For(Status));
         }
     }
 }

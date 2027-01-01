@@ -12,6 +12,7 @@ namespace OrderFlow.HttpApi.Host.Tests;
 public sealed class ErrorMessageReaderTests
 {
     private static readonly MessageKey OrderNotFound = new(Modules.Orders, nameof(OrderNotFound));
+    private static readonly MessageKey Cancelled = new(Modules.Orders, nameof(Cancelled), "OrderStatus");
 
     private readonly FakeMessageProvider _provider = new();
 
@@ -128,8 +129,85 @@ public sealed class ErrorMessageReaderTests
         Assert.InRange(kept, 1, 2);
     }
 
-    private static Task<string> ReadAsync(ErrorMessageReader reader, string language) =>
-        reader.ReadAsync(ErrorCode.NotFound, OrderNotFound, [7], language, TestContext.Current.CancellationToken);
+    [Fact]
+    public async Task AWordInsideAMessageIsTranslatedToo()
+    {
+        _provider.Texts[(OrderNotFound, "ar")] = "ar {0} {1}";
+        _provider.Texts[(Cancelled, "ar")] = "ملغى";
+
+        Assert.Equal("ar 7 ملغى", await ReadAsync(CreateReader(), "ar", 7, Cancelled));
+    }
+
+    /// <summary>A message in one language with a word in another one would be the fault that this translation repairs.</summary>
+    [Fact]
+    public async Task AWordHasTheLanguageOfTheTextThatIsUsed()
+    {
+        _provider.Texts[(OrderNotFound, "en")] = "en {0}";
+        _provider.Texts[(Cancelled, "ar")] = "ملغى";
+        _provider.Texts[(Cancelled, "en")] = "cancelled";
+
+        Assert.Equal("en cancelled", await ReadAsync(CreateReader(), "ar", Cancelled));
+    }
+
+    [Fact]
+    public async Task AWordWithoutATranslationKeepsItsName()
+    {
+        _provider.Texts[(OrderNotFound, "ar")] = "ar {0}";
+
+        Assert.Equal("ar Cancelled", await ReadAsync(CreateReader(), "ar", Cancelled));
+    }
+
+    /// <summary>What a user typed is a text, never a key, also when it is the name of one.</summary>
+    [Fact]
+    public async Task AValueOfTheUserIsNeverTranslated()
+    {
+        _provider.Texts[(OrderNotFound, "ar")] = "ar {0}";
+        _provider.Texts[(Cancelled, "ar")] = "ملغى";
+
+        Assert.Equal("ar \u2068Cancelled\u2069", await ReadAsync(CreateReader(), "ar", Cancelled.Name));
+    }
+
+    /// <summary>Without the marks, a name in the other language changes the order of the words around it, and its own.</summary>
+    [Fact]
+    public async Task OnlyATextOfTheUserHasADirectionOfItsOwn()
+    {
+        _provider.Texts[(OrderNotFound, "en")] = "en {0} {1} {2}";
+        _provider.Texts[(Cancelled, "en")] = "cancelled";
+
+        Assert.Equal(
+            "en \u206850% خصم على Nescafé!\u2069 9999 cancelled",
+            await ReadAsync(CreateReader(), "en", "50% خصم على Nescafé!", 9999, Cancelled));
+    }
+
+    [Fact]
+    public async Task WhenTheTextsCannotBeReadTheWordInMemoryIsUsed()
+    {
+        using var reader = CreateReader();
+        _provider.Texts[(OrderNotFound, "ar")] = "ar {0}";
+        _provider.Texts[(Cancelled, "ar")] = "ملغى";
+        await ReadAsync(reader, "ar", Cancelled);
+        _provider.IsDown = true;
+
+        Assert.Equal("ar ملغى", await ReadAsync(reader, "ar", Cancelled));
+    }
+
+    /// <summary>The source can fail after the text was read, before its word is.</summary>
+    [Fact]
+    public async Task AWordThatCannotBeReadKeepsItsName()
+    {
+        _provider.Texts[(OrderNotFound, "ar")] = "ar {0} {1}";
+        _provider.Texts[(Cancelled, "ar")] = "ملغى";
+        _provider.IsDownAfter = 1;
+
+        Assert.Equal("ar Cancelled Cancelled", await ReadAsync(CreateReader(), "ar", Cancelled, Cancelled));
+        // The text, and one try for a word: the second word does not make the client wait again.
+        Assert.Equal(2, _provider.Reads.Count);
+    }
+
+    private static Task<string> ReadAsync(ErrorMessageReader reader, string language) => ReadAsync(reader, language, 7);
+
+    private static Task<string> ReadAsync(ErrorMessageReader reader, string language, params object?[] args) =>
+        reader.ReadAsync(ErrorCode.NotFound, OrderNotFound, args, language, TestContext.Current.CancellationToken);
 
     private ErrorMessageReader CreateReader(int cacheSize = 100)
     {
@@ -147,6 +225,9 @@ public sealed class ErrorMessageReaderTests
 
         public bool IsDown { get; set; }
 
+        /// <summary>The number of reads after which the source is down.</summary>
+        public int IsDownAfter { get; set; } = int.MaxValue;
+
         public TimeSpan Delay { get; set; }
 
         public async Task<string?> FindAsync(MessageKey key, string language, CancellationToken cancellationToken = default)
@@ -154,7 +235,7 @@ public sealed class ErrorMessageReaderTests
             Reads.Add((key, language));
             await Task.Delay(Delay, cancellationToken);
 
-            return IsDown ? throw new InvalidOperationException("The source is down.") : Texts.GetValueOrDefault((key, language));
+            return IsDown || Reads.Count > IsDownAfter ? throw new InvalidOperationException("The source is down.") : Texts.GetValueOrDefault((key, language));
         }
     }
 }

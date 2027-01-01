@@ -1,6 +1,7 @@
 using Domain.Shared.Layer.Context;
 using Domain.Shared.Layer.DomainModel;
 using Domain.Shared.Layer.Errors;
+using Domain.Shared.Layer.Localization;
 using Domain.Shared.Layer.ValueObjects;
 using OrderFlow.Domain.Orders.Events;
 using OrderFlow.Domain.Shared.Orders;
@@ -89,8 +90,8 @@ public sealed class Order : AggregateRoot
         ArgumentNullException.ThrowIfNull(deliveryAddress);
         ArgumentNullException.ThrowIfNull(lines);
 
-        var number = Check.Text(orderNumber, nameof(OrderNumber), OrderConstants.OrderNumberMaxLength, OrdersMessageKeys.FieldRequired, OrdersMessageKeys.FieldTooLong);
-        Check.NotEmpty(customerId, nameof(CustomerId), OrdersMessageKeys.FieldRequired);
+        var number = Check.Text(orderNumber, OrdersFieldKeys.OrderNumber, OrderConstants.OrderNumberMaxLength, OrdersMessageKeys.FieldRequired, OrdersMessageKeys.FieldTooLong);
+        Check.NotEmpty(customerId, OrdersFieldKeys.CustomerId, OrdersMessageKeys.FieldRequired);
         var code = Money.NormalizeCurrency(currency);
 
         if (lines.Count == 0)
@@ -141,7 +142,7 @@ public sealed class Order : AggregateRoot
     {
         if (!CanChangeTo(target))
         {
-            throw new ErrorException(ErrorCode.Conflict, OrdersMessageKeys.InvalidStatusTransition, Status, target);
+            throw new ErrorException(ErrorCode.Conflict, OrdersMessageKeys.InvalidStatusTransition, OrderStatusKeys.For(Status), OrderStatusKeys.For(target));
         }
 
         Status = target;
@@ -152,7 +153,7 @@ public sealed class Order : AggregateRoot
         ArgumentNullException.ThrowIfNull(line);
         ArgumentNullException.ThrowIfNull(line.UnitPrice);
 
-        Check.NotEmpty(line.ProductId, nameof(OrderItem.ProductId), OrdersMessageKeys.FieldRequired);
+        Check.NotEmpty(line.ProductId, CommonFieldKeys.ProductId, OrdersMessageKeys.FieldRequired);
 
         if (line.Quantity <= 0)
         {
@@ -169,7 +170,15 @@ public sealed class Order : AggregateRoot
             throw new ErrorException(ErrorCode.ValidationFailed, OrdersMessageKeys.DuplicateProduct, line.ProductId);
         }
 
-        var item = new OrderItem(Guid.CreateVersion7(), line.ProductId, line.Quantity, line.UnitPrice.Amount, line.UnitPrice.Currency);
+        var item = new OrderItem(
+            Guid.CreateVersion7(),
+            line.ProductId,
+            line.Quantity,
+            line.UnitPrice.Amount,
+            line.UnitPrice.Currency,
+            line.OriginalPrice?.Amount,
+            line.OriginalPrice?.Currency,
+            line.ExchangeRate);
         _items.Add(item);
         TotalAmount = Total.Add(item.LineTotal).Amount;
     }

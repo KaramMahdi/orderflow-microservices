@@ -1,5 +1,6 @@
 using Domain.Shared.Layer.DomainModel;
 using Domain.Shared.Layer.Errors;
+using Domain.Shared.Layer.Localization;
 using OrderFlow.Domain.Catalog.Events;
 using OrderFlow.Domain.Shared.Catalog;
 
@@ -39,12 +40,16 @@ public sealed class StockItem : AggregateRoot
     /// <summary>The movements of this stock.</summary>
     public IReadOnlyList<StockMovement> Movements => _movements.AsReadOnly();
 
+    /// <summary>True when the quantity is available. <see cref="Reserve"/> throws without it.</summary>
+    /// <param name="quantity">The quantity.</param>
+    public bool CanReserve(int quantity) => quantity <= Available;
+
     /// <summary>Creates the stock of a product. Prefer <see cref="StockManager.CreateAsync"/>, which checks there is no other.</summary>
     /// <param name="productId">The product.</param>
     /// <param name="onHand">The initial quantity, not negative.</param>
     public static StockItem Create(Guid productId, int onHand)
     {
-        Check.NotEmpty(productId, nameof(ProductId), CatalogMessageKeys.FieldRequired);
+        Check.NotEmpty(productId, CommonFieldKeys.ProductId, CatalogMessageKeys.FieldRequired);
         EnsureNotNegative(onHand);
 
         return new StockItem(Guid.CreateVersion7(), productId, onHand);
@@ -69,7 +74,7 @@ public sealed class StockItem : AggregateRoot
     /// <param name="quantity">The quantity, above zero and not above <see cref="Available"/>.</param>
     public StockMovement Reserve(Guid orderId, int quantity)
     {
-        Check.NotEmpty(orderId, nameof(StockMovement.OrderId), CatalogMessageKeys.FieldRequired);
+        Check.NotEmpty(orderId, CommonFieldKeys.OrderId, CatalogMessageKeys.FieldRequired);
 
         if (quantity <= 0)
         {
@@ -81,7 +86,7 @@ public sealed class StockItem : AggregateRoot
             throw new ErrorException(ErrorCode.Conflict, CatalogMessageKeys.ReservationAlreadyExists, ProductId, orderId);
         }
 
-        if (quantity > Available)
+        if (!CanReserve(quantity))
         {
             throw new ErrorException(ErrorCode.Conflict, CatalogMessageKeys.OutOfStock, ProductId, quantity);
         }

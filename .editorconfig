@@ -20,6 +20,11 @@ indent_size = 2
 [*.{csproj,props,targets,xml,config}]
 indent_size = 2
 
+# The website. Prettier reads these values too. The other rules of its layout are in web/.prettierrc.json.
+[web/**]
+indent_size = 2
+end_of_line = lf
+
 [*.cs]
 
 # ---------------------------------------------------------------

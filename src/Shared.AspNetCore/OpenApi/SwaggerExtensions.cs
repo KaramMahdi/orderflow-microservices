@@ -44,7 +44,8 @@ public static class SwaggerExtensions
             .AddOperationTransformer<ErrorResponsesTransformer>()
             .AddOperationTransformer<BearerSecurityTransformer>()
             .AddDocumentTransformer<ErrorResponsesTransformer>()
-            .AddDocumentTransformer<BearerSecurityTransformer>();
+            .AddDocumentTransformer<BearerSecurityTransformer>()
+            .AddDocumentTransformer<ServersTransformer>();
     }
 
     /// <summary>

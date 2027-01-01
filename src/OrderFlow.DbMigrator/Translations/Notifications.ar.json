@@ -3,5 +3,16 @@
   "FieldTooLong": "يجب ألا يزيد طول الحقل {0} عن {1} حرفًا.",
   "ChannelInvalid": "قناة الإشعار '{0}' غير معروفة.",
   "NotificationNotPending": "تمت معالجة الإشعار {0} مسبقًا. حالته: {1}.",
-  "NotificationNotFound": "الإشعار {0} غير موجود."
+  "NotificationNotFound": "الإشعار {0} غير موجود.",
+  "Fields": {
+    "RecipientId": "المستلم",
+    "RecipientAddress": "عنوان المستلم",
+    "Subject": "الموضوع",
+    "Body": "نص الإشعار"
+  },
+  "NotificationStatus": {
+    "Pending": "قيد الانتظار",
+    "Sent": "مُرسل",
+    "Failed": "فشل إرساله"
+  }
 }

@@ -47,6 +47,7 @@ public sealed class AggregateBoundaryTests
         { nameof(Order), () => Order.Place("ORD-1", Guid.CreateVersion7(), "USD", Address.Create("1 Main St", "Amman", null, "JO"), RequestSource.Web, [new OrderItemLine(Guid.CreateVersion7(), 1, Money.Create(1m, "USD"))]) },
         { nameof(Product), () => Product.Create(Sku.Create("P-1"), "Tea", Guid.CreateVersion7()) },
         { nameof(Category), () => Category.Create("Drinks") },
+        { nameof(ExchangeRate), () => ExchangeRate.Create("USD", "EUR", 0.9m, DateTime.Today) },
         { nameof(StockItem), () => StockItem.Create(Guid.CreateVersion7(), 1) },
         { nameof(Customer), () => Customer.Register(Guid.CreateVersion7(), "Karam", Email.Create("a@example.com"), Address.Create("1 Main St", "Amman", null, "JO")) },
         { nameof(Payment), () => Payment.Start(Guid.CreateVersion7(), Money.Create(1m, "USD")) },
@@ -58,7 +59,7 @@ public sealed class AggregateBoundaryTests
     public void EveryContextHasItsAggregateRoots()
     {
         Assert.Equal(
-            [nameof(Category), nameof(Customer), nameof(FileRecord), nameof(Notification), nameof(Order), nameof(Payment), nameof(Product), nameof(StockItem)],
+            [nameof(Category), nameof(Customer), nameof(ExchangeRate), nameof(FileRecord), nameof(Notification), nameof(Order), nameof(Payment), nameof(Product), nameof(StockItem)],
             AggregateRoots.Select(type => type.Name).Order());
     }
 

@@ -23,7 +23,7 @@ public sealed class Email : ValueObject
     /// <param name="value">The address.</param>
     public static Email Create(string? value)
     {
-        var address = Check.Text(value, nameof(Email), CustomerConstants.EmailMaxLength, CustomersMessageKeys.FieldRequired, CustomersMessageKeys.FieldTooLong)
+        var address = Check.Text(value, CustomersFieldKeys.Email, CustomerConstants.EmailMaxLength, CustomersMessageKeys.FieldRequired, CustomersMessageKeys.FieldTooLong)
             .ToLowerInvariant();
 
         if (!MailAddress.TryCreate(address, out var parsed)

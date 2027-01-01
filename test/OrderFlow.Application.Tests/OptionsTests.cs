@@ -42,6 +42,8 @@ public sealed class OptionsTests
         Assert.Equal(TimeSpan.FromMinutes(15), host.Services.GetRequiredService<IOptions<StockOptions>>().Value.ReservationLifetime);
         Assert.Equal("*/5 * * * *", host.Services.GetRequiredService<IOptions<PaymentOptions>>().Value.FinishSchedule);
         Assert.Equal(TimeSpan.FromMinutes(5), host.Services.GetRequiredService<IOptions<PaymentOptions>>().Value.AbandonedAfter);
+        Assert.Equal(TimeSpan.FromDays(1), host.Services.GetRequiredService<IOptions<ExchangeRateOptions>>().Value.MaxAge);
+        Assert.Equal("7 * * * *", host.Services.GetRequiredService<IOptions<ExchangeRateOptions>>().Value.UpdateSchedule);
         Assert.Equal(60, host.Services.GetRequiredService<IOptions<FileStorageOptions>>().Value.PendingTimeoutMinutes);
         Assert.Equal(1000, host.Services.GetRequiredService<IOptions<FileStorageOptions>>().Value.StaleBatchSize);
     }
@@ -51,6 +53,14 @@ public sealed class OptionsTests
     [InlineData("Paging:MaxPageSize", "-1")]
     [InlineData("Paging:DefaultPageSize", "1001")]
     [InlineData("Export:BatchSize", "0")]
+    [InlineData("Currencies:Supported:0", "usd")]
+    [InlineData("Currencies:Supported:0", "US")]
+    [InlineData("Currencies:Supported:1", "USD")]
+    [InlineData("Currencies:Default", "JOD")]
+    [InlineData("Currencies:Default", "")]
+    [InlineData("ExchangeRates:MaxAge", "00:59:59")]
+    [InlineData("ExchangeRates:UpdateSchedule", "")]
+    [InlineData("ExchangeRates:UpdateSchedule", "hourly")]
     [InlineData("Stock:ReservationLifetime", "00:00:00")]
     [InlineData("Stock:ReleaseBatchSize", "0")]
     [InlineData("Stock:ReleaseSchedule", "")]

@@ -12,11 +12,11 @@ public static class Check
 {
     /// <summary>Returns the trimmed text, or throws when it is empty or longer than the limit.</summary>
     /// <param name="value">The text.</param>
-    /// <param name="field">The field name, a message argument.</param>
+    /// <param name="field">The key of the field name, a message argument.</param>
     /// <param name="maxLength">The maximum length after trimming.</param>
     /// <param name="requiredKey">The key used when the text is empty.</param>
     /// <param name="tooLongKey">The key used when the text is too long.</param>
-    public static string Text(string? value, string field, int maxLength, MessageKey requiredKey, MessageKey tooLongKey)
+    public static string Text(string? value, MessageKey field, int maxLength, MessageKey requiredKey, MessageKey tooLongKey)
     {
         var trimmed = value?.Trim();
 
@@ -30,10 +30,10 @@ public static class Check
 
     /// <summary>Returns the trimmed text or null when it is empty; throws when it is longer than the limit.</summary>
     /// <param name="value">The text.</param>
-    /// <param name="field">The field name, a message argument.</param>
+    /// <param name="field">The key of the field name, a message argument.</param>
     /// <param name="maxLength">The maximum length after trimming.</param>
     /// <param name="tooLongKey">The key used when the text is too long.</param>
-    public static string? OptionalText(string? value, string field, int maxLength, MessageKey tooLongKey)
+    public static string? OptionalText(string? value, MessageKey field, int maxLength, MessageKey tooLongKey)
     {
         var trimmed = value?.Trim();
 
@@ -42,9 +42,9 @@ public static class Check
 
     /// <summary>Returns the id, or throws when it is <see cref="Guid.Empty"/>.</summary>
     /// <param name="value">The id.</param>
-    /// <param name="field">The field name, a message argument.</param>
+    /// <param name="field">The key of the field name, a message argument.</param>
     /// <param name="requiredKey">The key used when the id is empty.</param>
-    public static Guid NotEmpty(Guid value, string field, MessageKey requiredKey)
+    public static Guid NotEmpty(Guid value, MessageKey field, MessageKey requiredKey)
     {
         if (value == Guid.Empty)
         {
@@ -54,7 +54,7 @@ public static class Check
         return value;
     }
 
-    private static string MaxLength(string value, string field, int maxLength, MessageKey tooLongKey)
+    private static string MaxLength(string value, MessageKey field, int maxLength, MessageKey tooLongKey)
     {
         if (value.Length > maxLength)
         {

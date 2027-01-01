@@ -3,6 +3,7 @@ using Domain.Shared.Layer.Dtos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
 using OrderFlow.Application.Contracts.Identity;
 using OrderFlow.Application.Contracts.Identity.Dtos;
 using OrderFlow.HttpApi.Constants;
@@ -19,6 +20,7 @@ public sealed class UsersController(IUserAppService userAppService) : Controller
     /// <param name="input">The page.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     [HttpGet]
+    [EndpointName(OperationIds.GetUsers)]
     [Authorize(PolicyNames.UsersManage)]
     public async Task<ActionResult<PagedResultDto<UserListItemDto>>> GetListAsync([FromQuery] PagedRequestDto input, CancellationToken cancellationToken) =>
         await userAppService.GetListAsync(input, cancellationToken);
@@ -27,6 +29,7 @@ public sealed class UsersController(IUserAppService userAppService) : Controller
     /// <param name="id">The user id.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     [HttpGet(ApiRoutes.Users.Item)]
+    [EndpointName(OperationIds.GetUser)]
     [Authorize(PolicyNames.UsersManage)]
     public async Task<ActionResult<UserDto>> GetAsync(Guid id, CancellationToken cancellationToken) =>
         await userAppService.GetAsync(id, cancellationToken);
@@ -36,6 +39,7 @@ public sealed class UsersController(IUserAppService userAppService) : Controller
     /// <param name="role">The role.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     [HttpPut(ApiRoutes.Users.Role)]
+    [EndpointName(OperationIds.AssignUserRole)]
     [Authorize(PolicyNames.UsersManage)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> AssignRoleAsync(Guid id, string role, CancellationToken cancellationToken)
@@ -50,6 +54,7 @@ public sealed class UsersController(IUserAppService userAppService) : Controller
     /// <param name="role">The role.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     [HttpDelete(ApiRoutes.Users.Role)]
+    [EndpointName(OperationIds.RemoveUserRole)]
     [Authorize(PolicyNames.UsersManage)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> RemoveRoleAsync(Guid id, string role, CancellationToken cancellationToken)
@@ -63,6 +68,7 @@ public sealed class UsersController(IUserAppService userAppService) : Controller
     /// <param name="id">The user id.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     [HttpPost(ApiRoutes.Users.Disable)]
+    [EndpointName(OperationIds.DisableUser)]
     [Authorize(PolicyNames.UsersManage)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DisableAsync(Guid id, CancellationToken cancellationToken)

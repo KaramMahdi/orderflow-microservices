@@ -2,6 +2,7 @@ using Domain.Shared.Layer.DomainModel;
 using Domain.Shared.Layer.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using OrderFlow.Domain.Catalog;
 using OrderFlow.EntityFrameworkCore.Constants;
 
 namespace OrderFlow.EntityFrameworkCore.Extensions;
@@ -40,13 +41,18 @@ internal static class EntityTypeBuilderExtensions
 
     /// <summary>Maps an amount column: decimal(18,2) (ADR-0003).</summary>
     /// <param name="builder">The property builder.</param>
-    public static PropertyBuilder<decimal> IsMoneyAmount(this PropertyBuilder<decimal> builder) =>
+    public static PropertyBuilder<TAmount> IsMoneyAmount<TAmount>(this PropertyBuilder<TAmount> builder) =>
         builder.HasPrecision(Money.Precision, Money.MaxDecimalPlaces);
 
     /// <summary>Maps a currency column: three ASCII letters (ADR-0003).</summary>
     /// <param name="builder">The property builder.</param>
-    public static PropertyBuilder<string> IsCurrencyCode(this PropertyBuilder<string> builder) =>
+    public static PropertyBuilder<TCode> IsCurrencyCode<TCode>(this PropertyBuilder<TCode> builder) =>
         builder.HasMaxLength(Money.CurrencyCodeLength).IsFixedLength().IsUnicode(false);
+
+    /// <summary>Maps an exchange rate: decimal(18,8) (ADR-0044).</summary>
+    /// <param name="builder">The property builder.</param>
+    public static PropertyBuilder<TRate> IsExchangeRate<TRate>(this PropertyBuilder<TRate> builder) =>
+        builder.HasPrecision(ExchangeRate.Precision, ExchangeRate.DecimalPlaces);
 
     /// <summary>Maps the columns of an address.</summary>
     /// <param name="builder">The complex property builder.</param>

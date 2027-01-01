@@ -17,6 +17,7 @@ internal static class ProjectNames
     public const string HttpApiClient = "OrderFlow.HttpApi.Client";
     public const string HttpApiHost = "OrderFlow.HttpApi.Host";
     public const string DbMigrator = "OrderFlow.DbMigrator";
+    public const string CatalogInfrastructure = "Catalog.Infrastructure";
     public const string PaymentsInfrastructure = "Payments.Infrastructure";
     public const string IdentityInfrastructure = "Identity.Infrastructure";
 }

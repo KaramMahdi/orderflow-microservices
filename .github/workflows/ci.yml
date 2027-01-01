@@ -1,5 +1,5 @@
-# Continuous integration: restore, build (Release, warnings as errors) and run every test project.
-# Phase 1 keeps it to build and test. Phase 6 extends it (migrations, images, registry, secrets).
+# Continuous integration: restore, build (Release, warnings as errors) and run every test project, and every check of the website.
+# It is kept to build and test. Phase 6 extends it (migrations, images, registry, secrets).
 name: CI
 
 on:
@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - phase-1-modular-monolith
+      - phase-2-vue-frontend
   pull_request:
   workflow_dispatch:
 
@@ -52,3 +53,47 @@ jobs:
 
       - name: Test
         run: dotnet test --solution "$SOLUTION" --configuration "$CONFIGURATION" --no-build
+
+  website:
+    name: Website
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: web
+
+    steps:
+      # The whole repository: one test reads the ErrorCode of the backend.
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.x'
+
+      - name: Install the packages
+        run: npm ci
+
+      # The build needs the addresses. The ones of the example are enough, because nothing is called.
+      - name: Set the addresses
+        run: cp .env.example .env
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check the types
+        run: npm run type-check
+
+      - name: Test
+        run: npm test
+
+      - name: Check that the generated client is up to date
+        run: npm run check:client
+
+      - name: Build
+        run: npm run build
+
+      - name: Check the size
+        run: npm run size

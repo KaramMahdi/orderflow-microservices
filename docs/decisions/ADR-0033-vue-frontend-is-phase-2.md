@@ -35,7 +35,7 @@ Option chosen: **B.** Every other phase moves back by one:
 | 8 | Performance tests | `phase-8-performance-tests` | `v8-performance` | 7 |
 
 - **The scope of Phase 2 is closed:** five screens (sign-in, products, create an order, my orders, upload a file). A new screen is a
-  new decision.
+  new decision. [ADR-0040](ADR-0040-scope-of-the-website.md) added a sixth one, "My details" (Karam, 2026-12-29).
 - **From Phase 3 on, a phase lists the frontend changes that it needs and builds them itself,** so the website does not lag behind.
 - Both test phases run on the Compose stack and include the frontend.
 

@@ -12,6 +12,8 @@ public sealed partial class DockerFilesTests
     private const string ComposeFile = "docker-compose.yml";
     private const string ExampleFile = ".env.example";
     private const string IgnoreFile = ".dockerignore";
+    private const string WebDockerfile = "web/Dockerfile";
+    private const string WebServerFile = "web/nginx/nginx.conf.template";
 
     public static TheoryData<string> Services => [.. ReadServices().Keys];
 
@@ -62,22 +64,91 @@ public sealed partial class DockerFilesTests
         Assert.Matches(@"\nRUN mkdir --parents ""\$HOST_LOG_PATH"" ""\$FILES_ROOT_PATH"" \\\n    && chown \$APP_UID ""\$HOST_LOG_PATH"" ""\$FILES_ROOT_PATH""\n", dockerfile);
     }
 
-    /// <summary>The dashboard asks for no login (ADR-0009), and Keycloak has no TLS yet: only the API is open to other machines.</summary>
+    /// <summary>
+    /// The dashboard asks for no login (ADR-0009), and Keycloak and the website (ADR-0038) have no TLS yet: only the API is open to
+    /// other machines.
+    /// </summary>
     [Fact]
     public void OnlyTheApiIsPublishedOnEveryAddress()
     {
         var published = PublishedPort().Matches(SolutionProjects.ReadRepositoryFile(ComposeFile)).Select(match => match.Groups[1].Value).ToList();
 
-        Assert.Equal(3, published.Count);
+        Assert.Equal(4, published.Count);
         Assert.StartsWith("${HOST_HTTP_PORT}:", Assert.Single(published, port => !port.StartsWith("127.0.0.1:", StringComparison.Ordinal)), StringComparison.Ordinal);
         Assert.Contains(published, port => port.StartsWith("127.0.0.1:${HANGFIRE_DASHBOARD_PORT", StringComparison.Ordinal));
+        Assert.Contains(published, port => port.StartsWith("127.0.0.1:${WEB_HTTP_PORT", StringComparison.Ordinal));
     }
+
+    /// <summary>The website calls the API and Keycloak itself (ADR-0035): nginx knows no other container.</summary>
+    [Fact]
+    public void TheWebsiteServerOnlyServesFiles()
+    {
+        var settings = SolutionProjects.ReadRepositoryFile(WebServerFile);
+
+        Assert.DoesNotContain("proxy_pass", settings, StringComparison.Ordinal);
+        Assert.DoesNotContain("://", Comment().Replace(settings, string.Empty), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The policy keeps a foreign script out, which could ask Keycloak for a token (ADR-0034). The kit writes a style while the page
+    /// runs, and gets in with a number that is new for every answer (ADR-0042).
+    /// </summary>
+    [Fact]
+    public void ThePolicyOfTheWebsiteIsStrict()
+    {
+        var policy = Policy().Match(SolutionProjects.ReadRepositoryFile(WebServerFile)).Groups[1].Value;
+
+        Assert.StartsWith("default-src 'none'; script-src 'self'; style-src 'self' 'nonce-$request_id'; ", policy, StringComparison.Ordinal);
+        // The font is a file of the website. Without this, every text falls back to the font of the machine, and nothing else tells.
+        Assert.Contains("font-src 'self';", policy, StringComparison.Ordinal);
+        Assert.DoesNotContain("unsafe", policy, StringComparison.Ordinal);
+        Assert.DoesNotContain("*", policy, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Signing out sends a form to Keycloak, which leads back to the website. A policy that stops it leaves the session at Keycloak
+    /// open, and the next visit is signed in again.
+    /// </summary>
+    [Fact]
+    public void ThePolicyOfTheWebsiteLetsTheUserSignOut()
+    {
+        var policy = Policy().Match(SolutionProjects.ReadRepositoryFile(WebServerFile)).Groups[1].Value;
+
+        Assert.Contains("form-action 'self' ${VITE_KEYCLOAK_ORIGIN};", policy, StringComparison.Ordinal);
+    }
+
+    /// <summary>The page in the place of a missing script or image hides the mistake: the browser gets 200 and cannot read it.</summary>
+    [Fact]
+    public void AMissingFileIsNotAnsweredWithThePage()
+    {
+        var pattern = FileLocation().Match(SolutionProjects.ReadRepositoryFile(WebServerFile)).Groups[1].Value;
+
+        Assert.NotEmpty(pattern);
+        Assert.All(["/robots.txt", "/images/logo.png", "/assets/old-123.js", "/assets/old", "/.env"], path => Assert.Matches(pattern, path));
+        Assert.All(["/", "/orders/new", "/orders/01a2cdf8-d987-74e6-90a6-223f09f9cfb0", "/callback"], path => Assert.DoesNotMatch(pattern, path));
+    }
+
+    /// <summary>The build writes the word into the page, and nginx replaces it: with two different words the kit would lose its colours.</summary>
+    [Fact]
+    public void NginxReplacesTheWordOfTheBuild()
+    {
+        var word = NonceWord().Match(SolutionProjects.ReadRepositoryFile("web/vite.config.ts")).Groups[1].Value;
+
+        Assert.NotEmpty(word);
+        Assert.Contains($"sub_filter '{word}' $request_id;", SolutionProjects.ReadRepositoryFile(WebServerFile), StringComparison.Ordinal);
+    }
+
+    /// <summary>Without the folder Keycloak still works, with its own look: nobody would notice (ADR-0025).</summary>
+    [Fact]
+    public void KeycloakHasThePagesInTheLookOfTheWebsite() =>
+        Assert.Contains("\n      - ./docker/keycloak/themes:/opt/keycloak/themes:ro\n", ReadServices()["keycloak"], StringComparison.Ordinal);
 
     /// <summary>The image of ClamAV brings its own healthcheck, and the one-shot containers end.</summary>
     [Theory]
     [InlineData("sqlserver")]
     [InlineData("keycloak")]
     [InlineData("host")]
+    [InlineData("web")]
     public void TheContainerHasAHealthcheck(string service) => Assert.Contains("\n    healthcheck:\n", ReadServices()[service], StringComparison.Ordinal);
 
     /// <summary>The running jobs may finish (ADR-0008), and nothing starts before what it needs. Not ClamAV: only uploads need it (ADR-0012).</summary>
@@ -153,11 +224,20 @@ public sealed partial class DockerFilesTests
     public void TheContainerDoesNotRunAsRoot(string project) =>
         Assert.Equal("USER $APP_UID", User().Matches(ReadDockerfile(project)).Select(match => match.Value).LastOrDefault());
 
-    /// <summary>A secret that reaches the build context can end in a layer of the image.</summary>
     [Fact]
-    public void TheBuildContextHasNoSecretFile()
+    public void TheWebsiteDoesNotRunAsRoot() =>
+        Assert.Equal("USER nginx", User().Matches(SolutionProjects.ReadRepositoryFile(WebDockerfile)).Select(match => match.Value).LastOrDefault());
+
+    /// <summary>
+    /// A secret that reaches the build context can end in a layer of the image. The website also must not take the addresses of the
+    /// developer: they come from Compose.
+    /// </summary>
+    [Theory]
+    [InlineData(IgnoreFile)]
+    [InlineData("web/" + IgnoreFile)]
+    public void TheBuildContextHasNoSecretFile(string ignoreFile)
     {
-        var ignored = SolutionProjects.ReadRepositoryFile(IgnoreFile).Split('\n');
+        var ignored = SolutionProjects.ReadRepositoryFile(ignoreFile).Split('\n');
 
         Assert.Contains(".env", ignored);
         Assert.Contains(".env.*", ignored);
@@ -194,6 +274,15 @@ public sealed partial class DockerFilesTests
 
     [GeneratedRegex(@"^(\w+)=(.*)$", RegexOptions.Multiline)]
     private static partial Regex Setting();
+
+    [GeneratedRegex(@"add_header Content-Security-Policy ""([^""]+)"" always;")]
+    private static partial Regex Policy();
+
+    [GeneratedRegex(@"location ~ (\S+) \{\s+try_files \$uri =404;")]
+    private static partial Regex FileLocation();
+
+    [GeneratedRegex("cspNonce: '([^']+)'")]
+    private static partial Regex NonceWord();
 
     [GeneratedRegex("PASSWORD|SECRET")]
     private static partial Regex Secret();

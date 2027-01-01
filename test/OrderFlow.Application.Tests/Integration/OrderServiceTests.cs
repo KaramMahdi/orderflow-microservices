@@ -2,6 +2,7 @@ using Domain.Shared.Layer.Context;
 using Domain.Shared.Layer.Dtos;
 using Domain.Shared.Layer.Errors;
 using OrderFlow.Application.Contracts.Catalog;
+using OrderFlow.Application.Contracts.Catalog.Dtos;
 using OrderFlow.Application.Contracts.Orders;
 using OrderFlow.Application.Contracts.Orders.Dtos;
 using OrderFlow.Application.Tests.TestSupport;
@@ -42,6 +43,28 @@ public sealed class OrderServiceTests(SqlServerFixture sqlServer) : IAsyncDispos
         Assert.Equal((1, 1, 0), await StockAsync(second));
     }
 
+    /// <summary>ADR-0040: the order does not keep the names, so it shows the current ones.</summary>
+    [Fact]
+    public async Task EveryItemHasTheCurrentNameOfItsProduct()
+    {
+        await _host.RegisterCustomerAsync();
+        var (first, second) = (await _host.CreateProductForSaleAsync(onHand: 1), await _host.CreateProductForSaleAsync(onHand: 1));
+        var names = new Dictionary<Guid, string?> { [first] = await NameOfAsync(first), [second] = await NameOfAsync(second) };
+
+        var created = await _host.PlaceOrderAsync((first, 1), (second, 1));
+        Assert.Equal(names, Names(created.Items));
+
+        await _host.CallAsync((IProductAppService service) => service.RenameAsync(first, new RenameProductDto { Name = "شاي جديد" }, CancellationToken));
+        names[first] = "شاي جديد";
+
+        // Also a product that is no longer for sale.
+        await _host.CallAsync((IProductAppService service) => service.DeactivateAsync(second, CancellationToken));
+
+        Assert.Equal(names, Names((await Orders(service => service.GetMineAsync(created.Id, CancellationToken))).Items));
+        Assert.Equal(names, Names((await Orders(service => service.GetAsync(created.Id, CancellationToken))).Items));
+        Assert.Equal(names, Names((await Orders(service => service.GetByNumberAsync(created.OrderNumber, CancellationToken))).Items));
+    }
+
     /// <summary>The customer sees the date in the new order, in the order and in the list; it is the creation time.</summary>
     [Fact]
     public async Task TheCustomerSeesWhenTheOrderWasPlaced()
@@ -64,7 +87,9 @@ public sealed class OrderServiceTests(SqlServerFixture sqlServer) : IAsyncDispos
         await _host.RegisterCustomerAsync();
         var (enough, tooFew) = (await _host.CreateProductForSaleAsync(onHand: 5), await _host.CreateProductForSaleAsync(onHand: 1));
 
-        await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CatalogMessageKeys.OutOfStock, () => _host.PlaceOrderAsync((enough, 1), (tooFew, 2)));
+        var error = await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CatalogMessageKeys.OutOfStock, () => _host.PlaceOrderAsync((enough, 1), (tooFew, 2)));
+
+        Assert.Equal([await NameOfAsync(tooFew), 2], error.Args);
 
         Assert.Equal((5, 0, 5), await StockAsync(enough));
         Assert.Equal(0, (await MyListAsync(new GetMyOrdersDto())).TotalCount);
@@ -79,8 +104,12 @@ public sealed class OrderServiceTests(SqlServerFixture sqlServer) : IAsyncDispos
         var onlyDollars = await _host.CreateProductAsync(prices: Shop.Money(1m, "USD"));
 
         await ErrorAssert.ThrowsAsync(ErrorCode.NotFound, CatalogMessageKeys.ProductNotFound, () => _host.PlaceOrderAsync((Guid.CreateVersion7(), 1)));
-        await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, OrdersMessageKeys.ProductNotAvailable, () => _host.PlaceOrderAsync((inactive, 1)));
-        await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, OrdersMessageKeys.ProductHasNoPrice, () => _host.PlaceOrderAsync((onlyDollars.Id, 1)));
+        var notAvailable = await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, OrdersMessageKeys.ProductNotAvailable, () => _host.PlaceOrderAsync((inactive, 1)));
+        var noPrice = await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, OrdersMessageKeys.ProductHasNoPrice, () => _host.PlaceOrderAsync((onlyDollars.Id, 1)));
+
+        // The customer reads these messages, so they name the product and not its id.
+        Assert.Equal([await NameOfAsync(inactive)], notAvailable.Args);
+        Assert.Equal([onlyDollars.Name, Shop.Currency], noPrice.Args);
     }
 
     [Fact]
@@ -150,6 +179,11 @@ public sealed class OrderServiceTests(SqlServerFixture sqlServer) : IAsyncDispos
 
     private static IEnumerable<(Guid, int, decimal, decimal)> Lines(OrderDto order) =>
         order.Items.Select(item => (item.ProductId, item.Quantity, item.UnitPriceAmount, item.LineTotalAmount));
+
+    private static Dictionary<Guid, string?> Names(IEnumerable<OrderItemDto> items) => items.ToDictionary(item => item.ProductId, item => item.ProductName);
+
+    private async Task<string> NameOfAsync(Guid productId) =>
+        (await _host.CallAsync((IProductAppService service) => service.GetAsync(productId, CancellationToken))).Name;
 
     private async Task<string[]> PlaceOrdersAsync(int count)
     {

@@ -14,8 +14,8 @@ internal static class InputCheck
 {
     /// <summary>Throws when the value is missing.</summary>
     /// <param name="value">The value.</param>
-    /// <param name="field">The field name.</param>
-    public static void Required([NotNull] object? value, string field)
+    /// <param name="field">The key of the field name.</param>
+    public static void Required([NotNull] object? value, MessageKey field)
     {
         if (value is null)
         {
@@ -25,8 +25,8 @@ internal static class InputCheck
 
     /// <summary>Throws when the condition is false.</summary>
     /// <param name="isValid">The condition.</param>
-    /// <param name="field">The field name.</param>
-    public static void Valid(bool isValid, string field)
+    /// <param name="field">The key of the field name.</param>
+    public static void Valid(bool isValid, MessageKey field)
     {
         if (!isValid)
         {
@@ -36,8 +36,8 @@ internal static class InputCheck
 
     /// <summary>Creates the address, or throws when it is missing or not valid.</summary>
     /// <param name="input">The address.</param>
-    /// <param name="field">The field name.</param>
-    public static Address ToAddress(AddressDto? input, string field)
+    /// <param name="field">The key of the field name.</param>
+    public static Address ToAddress(AddressDto? input, MessageKey field)
     {
         Required(input, field);
 
@@ -46,8 +46,8 @@ internal static class InputCheck
 
     /// <summary>Creates the amount, or throws when it is missing or not valid.</summary>
     /// <param name="input">The amount.</param>
-    /// <param name="field">The field name.</param>
-    public static Money ToMoney(MoneyDto? input, string field)
+    /// <param name="field">The key of the field name.</param>
+    public static Money ToMoney(MoneyDto? input, MessageKey field)
     {
         Required(input, field);
 

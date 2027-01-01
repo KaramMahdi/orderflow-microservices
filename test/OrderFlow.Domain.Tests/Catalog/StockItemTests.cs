@@ -141,7 +141,7 @@ public sealed class StockItemTests
     {
         var enough = StockItem.Create(Guid.CreateVersion7(), 5);
         var tooLittle = StockItem.Create(Guid.CreateVersion7(), 1);
-        var manager = new StockManager(new InMemoryStockItemRepository([enough, tooLittle]), new InMemoryQueryableExecuter());
+        var manager = new StockManager(new InMemoryStockItemRepository([enough, tooLittle]), new InMemoryProductRepository([]), new InMemoryQueryableExecuter());
         var quantities = new Dictionary<Guid, int> { [enough.ProductId] = 2, [tooLittle.ProductId] = 2 };
 
         await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CatalogMessageKeys.OutOfStock, () => manager.ReserveForOrderAsync(Guid.CreateVersion7(), quantities, TestContext.Current.CancellationToken));
@@ -152,7 +152,7 @@ public sealed class StockItemTests
     {
         var first = StockItem.Create(Guid.CreateVersion7(), 5);
         var second = StockItem.Create(Guid.CreateVersion7(), 5);
-        var manager = new StockManager(new InMemoryStockItemRepository([first, second]), new InMemoryQueryableExecuter());
+        var manager = new StockManager(new InMemoryStockItemRepository([first, second]), new InMemoryProductRepository([]), new InMemoryQueryableExecuter());
         var orderId = Guid.CreateVersion7();
         var quantities = new Dictionary<Guid, int> { [first.ProductId] = 1, [second.ProductId] = 2 };
 
@@ -163,17 +163,47 @@ public sealed class StockItemTests
         Assert.Equal(3, second.OnHand);
     }
 
+    /// <summary>The customer reads the message, so it names the product and not its id: too little stock, none left at the last moment, and no stock record.</summary>
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(5, false)]
+    public async Task ManagerNamesTheProductThatIsOutOfStock(int onHand, bool acceptsChanges)
+    {
+        var product = Product.Create(Sku.Create("TEA-1"), "Green tea", Guid.CreateVersion7());
+        var manager = new StockManager(
+            new InMemoryStockItemRepository([StockItem.Create(product.Id, onHand)]) { AcceptsChanges = acceptsChanges },
+            new InMemoryProductRepository([product]),
+            new InMemoryQueryableExecuter());
+
+        var exception = await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CatalogMessageKeys.OutOfStock, () =>
+            manager.ReserveForOrderAsync(Guid.CreateVersion7(), new Dictionary<Guid, int> { [product.Id] = 2 }, TestContext.Current.CancellationToken));
+
+        Assert.Equal(["Green tea", 2], exception.Args);
+    }
+
+    [Fact]
+    public async Task ManagerNamesTheProductThatHasNoStockRecord()
+    {
+        var product = Product.Create(Sku.Create("TEA-1"), "Green tea", Guid.CreateVersion7());
+        var manager = new StockManager(new InMemoryStockItemRepository([]), new InMemoryProductRepository([product]), new InMemoryQueryableExecuter());
+
+        var exception = await ErrorAssert.ThrowsAsync(ErrorCode.NotFound, CatalogMessageKeys.StockItemNotFound, () =>
+            manager.ReserveForOrderAsync(Guid.CreateVersion7(), new Dictionary<Guid, int> { [product.Id] = 1 }, TestContext.Current.CancellationToken));
+
+        Assert.Equal(["Green tea"], exception.Args);
+    }
+
     /// <summary>The stock was enough when it was read, and another order took it before the conditional statement.</summary>
     [Fact]
     public async Task ManagerIsOutOfStockWhenTheStatementTouchesNoRow()
     {
         var stock = StockItem.Create(ProductId, 5);
-        var manager = new StockManager(new InMemoryStockItemRepository([stock]) { AcceptsChanges = false }, new InMemoryQueryableExecuter());
+        var manager = new StockManager(new InMemoryStockItemRepository([stock]) { AcceptsChanges = false }, new InMemoryProductRepository([]), new InMemoryQueryableExecuter());
 
         var exception = await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CatalogMessageKeys.OutOfStock, () =>
             manager.ReserveForOrderAsync(Guid.CreateVersion7(), new Dictionary<Guid, int> { [ProductId] = 2 }, TestContext.Current.CancellationToken));
 
-        Assert.Equal([ProductId, 2], exception.Args);
+        Assert.Equal([ProductId.ToString(), 2], exception.Args);
     }
 
     [Fact]
@@ -183,7 +213,7 @@ public sealed class StockItemTests
         var stock = StockItem.Create(ProductId, 5);
         stock.Reserve(paid, 1);
         stock.Reserve(expired, 1);
-        var manager = new StockManager(new InMemoryStockItemRepository([stock]) { AcceptsChanges = false }, new InMemoryQueryableExecuter());
+        var manager = new StockManager(new InMemoryStockItemRepository([stock]) { AcceptsChanges = false }, new InMemoryProductRepository([]), new InMemoryQueryableExecuter());
 
         await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CommonMessageKeys.Conflict, () => manager.CompleteForOrderAsync(paid, TestContext.Current.CancellationToken));
         await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CommonMessageKeys.Conflict, () => manager.ReleaseForOrderAsync(expired, TestContext.Current.CancellationToken));
@@ -197,7 +227,7 @@ public sealed class StockItemTests
         var (paid, expired) = (Guid.CreateVersion7(), Guid.CreateVersion7());
         stock.Reserve(paid, 1);
         stock.Reserve(expired, 1);
-        var manager = new StockManager(new InMemoryStockItemRepository([stock]), new InMemoryQueryableExecuter());
+        var manager = new StockManager(new InMemoryStockItemRepository([stock]), new InMemoryProductRepository([]), new InMemoryQueryableExecuter());
         var cancellationToken = TestContext.Current.CancellationToken;
 
         Assert.Single(await manager.CompleteForOrderAsync(paid, cancellationToken));
@@ -211,7 +241,7 @@ public sealed class StockItemTests
     public async Task ManagerRejectsASecondStockItemForAProduct()
     {
         var existing = StockItem.Create(ProductId, 1);
-        var manager = new StockManager(new InMemoryStockItemRepository([existing]), new InMemoryQueryableExecuter());
+        var manager = new StockManager(new InMemoryStockItemRepository([existing]), new InMemoryProductRepository([]), new InMemoryQueryableExecuter());
 
         await ErrorAssert.ThrowsAsync(ErrorCode.Conflict, CatalogMessageKeys.StockItemAlreadyExists, () => manager.CreateAsync(ProductId, 1, TestContext.Current.CancellationToken));
     }

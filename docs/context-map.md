@@ -29,6 +29,7 @@ does instead is in [the next section](#how-the-contexts-talk-in-phase-1).
 | Orders to Payments | Customer / Supplier | OrderCreated event. Payments answers with PaymentCompleted or PaymentFailed. |
 | Orders and Payments to Notifications | Published Language | Notifications consumes the events and conforms to them. |
 | Payments and the payment provider | Anti-Corruption Layer | An adapter in Payments.Infrastructure translates the provider's model into the Payments model. |
+| Catalog and the rate provider | Anti-Corruption Layer | An adapter in Catalog.Infrastructure translates the answer of Frankfurter into our exchange rates (ADR-0044). |
 | Identity and Keycloak | Anti-Corruption Layer | An adapter in Identity.Infrastructure translates the Keycloak users and roles into our model (ADR-0025). |
 | Every context to Files | Open Host Service | Other contexts call the Files API through its HttpApi.Client and keep at most a file Guid. The file record keeps ModuleName, EntityName and EntityId. |
 | All contexts and Domain.Shared.Layer | Shared Kernel | Kept very small: base types, contracts, constants. |
@@ -45,6 +46,7 @@ flowchart LR
     FIL[Files<br/>generic]
     PSP[(Payment provider)]
     KC[(Keycloak)]
+    FX[(Rate provider)]
 
     ID -- "ACL (Identity.Infrastructure)" --> KC
     ID -- "OHS + PL (JWT claims)" --> ORD
@@ -58,12 +60,49 @@ flowchart LR
     PAY -- "ACL (Payments.Infrastructure)" --> PSP
     ORD -- "OHS (HttpApi.Client)" --> FIL
     CAT -- "OHS (HttpApi.Client)" --> FIL
+    CAT -- "ACL (Catalog.Infrastructure)" --> FX
 ```
 
 The Customers to Orders relationship is not described in the plan. It is shown as a question
 (see [event-storming.md](event-storming.md)).
 
+## The website
+
+The website of Phase 2 is a client, not a context: it owns no model and no data, and it decides nothing.
+
+| Relationship | Pattern | How |
+|--------------|---------|-----|
+| Catalog, Orders, Customers, Payments and Files to the website | Open Host Service + Published Language | The OpenAPI document is the language. The website conforms to it: its client is generated, and the CI fails when the two differ (ADR-0036). |
+| Keycloak to the website | Open Host Service + Published Language | OpenID Connect. The website reads the user and the roles from the token, and only hides with them what the API would refuse (ADR-0037). |
+
+```mermaid
+flowchart LR
+    WEB[Website<br/>client]
+    API[[HTTP API<br/>OpenAPI document]]
+    KC[(Keycloak)]
+    CAT[Catalog]
+    ORD[Orders]
+    CUS[Customers]
+    PAY[Payments]
+    FIL[Files]
+
+    WEB -- "conforms (generated client)" --> API
+    WEB -- "conforms (OpenID Connect)" --> KC
+    API --- CAT
+    API --- ORD
+    API --- CUS
+    API --- PAY
+    API --- FIL
+```
+
+- It uses no endpoint of Identity: users and roles are managed in Swagger or in the console of Keycloak. Notifications has no endpoint yet.
+- One screen can use several contexts. "New order" reads products from Catalog and the address from Customers, and sends the order to Orders. The browser joins
+  them by id, never by a shared type.
+- In Phase 5 the website calls the gateway instead of the host. Its client stays the same as long as the document does.
+
 ## How the contexts talk in Phase 1
+
+Phase 2 added one thing to this table: Orders also reads the current names of the products.
 
 Everything is in one process and one database. A context keeps only the ids of another one, and there is no foreign key between the
 tables of two aggregates. Orders and Catalog still use the manager or the repository of each other directly (the rows in bold).
@@ -72,7 +111,7 @@ Phase 5 must replace those calls.
 | From | To | What for | Through |
 |------|----|----------|---------|
 | Orders | Customers | The customer of the signed-in user | `CurrentCustomerReader` |
-| **Orders** | **Catalog** | The price of each product, and whether it is active | `OrderLineReader`, which reads `IProductRepository` |
+| **Orders** | **Catalog** | The price and the current name of each product, and whether it is active | `OrderLineReader`, which reads `IProductRepository` |
 | **Orders** | **Catalog** | Reserve the stock, in the transaction of the order | `StockManager` |
 | Payments | Orders | Does the order belong to the user, and does it wait for payment? | `IOrderAppService` |
 | Payments | Orders | The total of the order | `IOrderTotalReader` |

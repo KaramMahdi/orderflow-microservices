@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Routing;
 using OrderFlow.Application.Contracts.Files;
 using OrderFlow.Application.Contracts.Files.Dtos;
 using OrderFlow.HttpApi.Constants;
@@ -23,6 +24,7 @@ public sealed class FilesController(IFileAppService fileAppService) : Controller
     /// <param name="input">The file and the record it belongs to.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     [HttpPost]
+    [EndpointName(OperationIds.UploadFile)]
     [Authorize(PolicyNames.FilesUpload)]
     [EnableRateLimiting(RateLimitPolicies.UploadFile)]
     [Consumes(MediaTypeNames.Multipart.FormData)]
@@ -38,9 +40,10 @@ public sealed class FilesController(IFileAppService fileAppService) : Controller
     /// <param name="id">The file id.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     [HttpGet(ApiRoutes.Files.Content)]
+    [EndpointName(OperationIds.DownloadFile)]
     [AllowAnonymous]
     [NoSniff]
-    [ProducesResponseType<FileStreamResult>(StatusCodes.Status200OK, MediaTypeNames.Application.Octet)]
+    [ProducesResponseType<Stream>(StatusCodes.Status200OK, MediaTypeNames.Application.Octet)]
     public async Task<FileStreamResult> DownloadAsync(Guid id, CancellationToken cancellationToken)
     {
         var result = await fileAppService.DownloadAsync(id, cancellationToken);
@@ -53,6 +56,7 @@ public sealed class FilesController(IFileAppService fileAppService) : Controller
     /// <param name="input">The record and the page.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     [HttpGet]
+    [EndpointName(OperationIds.GetFiles)]
     [Authorize(PolicyNames.FilesRead)]
     public async Task<ActionResult<PagedResultDto<FileRecordAdminDto>>> GetListAsync([FromQuery] GetFilesDto input, CancellationToken cancellationToken) =>
         await fileAppService.GetListAsync(input, cancellationToken);
@@ -61,6 +65,7 @@ public sealed class FilesController(IFileAppService fileAppService) : Controller
     /// <param name="id">The file id.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     [HttpGet(ApiRoutes.Files.Item)]
+    [EndpointName(OperationIds.GetFile)]
     [Authorize(PolicyNames.FilesRead)]
     public async Task<ActionResult<FileRecordAdminDto>> GetAsync(Guid id, CancellationToken cancellationToken) =>
         await fileAppService.GetAsync(id, cancellationToken);

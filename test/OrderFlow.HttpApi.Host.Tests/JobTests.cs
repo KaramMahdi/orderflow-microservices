@@ -10,6 +10,7 @@ using Hangfire.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using OrderFlow.Application.Catalog;
 using OrderFlow.Application.Contracts.Catalog;
 using OrderFlow.Domain.Shared.Jobs;
 using OrderFlow.EntityFrameworkCore.Tests.TestSupport;
@@ -269,7 +270,7 @@ public sealed class JobTests(SeededDatabase database) : IClassFixture<SeededData
     {
         await using var host = CreateHost();
         using var connection = Storage(host).GetConnection();
-        await WaitUntilAsync(() => connection.GetRecurringJobs().Count == 3);
+        await WaitUntilAsync(() => connection.GetRecurringJobs().Count == 4);
 
         var jobs = connection.GetRecurringJobs().OrderBy(job => job.Id).ToList();
         Assert.Equal(
@@ -277,6 +278,7 @@ public sealed class JobTests(SeededDatabase database) : IClassFixture<SeededData
                 (JobIds.FinishAbandonedPayments, "*/5 * * * *", TimeZoneInfo.Local.Id),
                 (JobIds.MarkStalePendingFiles, "0 * * * *", TimeZoneInfo.Local.Id),
                 (JobIds.ReleaseExpiredReservations, "*/5 * * * *", TimeZoneInfo.Local.Id),
+                (JobIds.UpdateExchangeRates, "7 * * * *", TimeZoneInfo.Local.Id),
             ],
             jobs.Select(job => (job.Id, job.Cron, job.TimeZoneId)));
         Assert.Equal(
@@ -300,6 +302,17 @@ public sealed class JobTests(SeededDatabase database) : IClassFixture<SeededData
             Assert.Equal(2, lines.Count);
             Assert.All(lines, line => Assert.Equal(pair.Second, line.Value("CorrelationId")));
         });
+    }
+
+    /// <summary>A host that was off for a day has no usable rates, and the schedule would come only within the hour (ADR-0044).</summary>
+    [Fact]
+    public async Task TheExchangeRatesAreUpdatedWhenTheHostStarts()
+    {
+        await using var host = CreateHost(
+            services => services.AddSingleton<IExchangeRateProvider, FixedExchangeRates>(), ("ExchangeRates:UpdateOnStart", "true"));
+        using var connection = Storage(host).GetConnection();
+
+        await WaitUntilAsync(() => connection.GetRecurringJobs().Exists(job => job.Id == JobIds.UpdateExchangeRates && job.LastJobState == SucceededState.StateName));
     }
 
     [Fact]

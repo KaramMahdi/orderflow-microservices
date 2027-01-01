@@ -1,0 +1,6 @@
+dist/
+test-results/
+package-lock.json
+# Generated files
+openapi.json
+src/shared/api/generated/

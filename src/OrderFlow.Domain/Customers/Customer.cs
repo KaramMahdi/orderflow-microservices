@@ -1,4 +1,5 @@
 using Domain.Shared.Layer.DomainModel;
+using Domain.Shared.Layer.Localization;
 using Domain.Shared.Layer.ValueObjects;
 using OrderFlow.Domain.Customers.Events;
 using OrderFlow.Domain.Shared.Customers;
@@ -50,12 +51,31 @@ public sealed class Customer : AggregateRoot
     {
         ArgumentNullException.ThrowIfNull(email);
         ArgumentNullException.ThrowIfNull(address);
-        Check.NotEmpty(userId, nameof(UserId), CustomersMessageKeys.FieldRequired);
-        var validName = Check.Text(name, nameof(Name), CustomerConstants.NameMaxLength, CustomersMessageKeys.FieldRequired, CustomersMessageKeys.FieldTooLong);
+        Check.NotEmpty(userId, CustomersFieldKeys.UserId, CustomersMessageKeys.FieldRequired);
 
-        var customer = new Customer(Guid.CreateVersion7(), userId, validName, email, address);
+        var customer = new Customer(Guid.CreateVersion7(), userId, ValidName(name), email, address);
         customer.AddDomainEvent(new CustomerRegistered(customer.Id, userId, email.Value));
 
         return customer;
     }
+
+    /// <summary>
+    /// Replaces the name, the email and the address. Prefer <see cref="CustomerManager.ChangeDetailsAsync"/>. Orders that
+    /// exist keep the address that they were placed with.
+    /// </summary>
+    /// <param name="name">The name.</param>
+    /// <param name="email">The email address.</param>
+    /// <param name="address">The address.</param>
+    public void ChangeDetails(string? name, Email email, Address address)
+    {
+        ArgumentNullException.ThrowIfNull(email);
+        ArgumentNullException.ThrowIfNull(address);
+
+        Name = ValidName(name);
+        Email = email;
+        Address = address;
+    }
+
+    private static string ValidName(string? name) =>
+        Check.Text(name, CommonFieldKeys.Name, CustomerConstants.NameMaxLength, CustomersMessageKeys.FieldRequired, CustomersMessageKeys.FieldTooLong);
 }

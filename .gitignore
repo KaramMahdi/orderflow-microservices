@@ -29,6 +29,14 @@ lcov.info
 BenchmarkDotNet.Artifacts/
 
 # ---------------------------------------------------------------
+# Website (web/)
+# ---------------------------------------------------------------
+node_modules/
+web/dist/
+# What is left of a failed end-to-end test
+web/test-results/
+
+# ---------------------------------------------------------------
 # Environment files and secrets (only .env.example is committed)
 # ---------------------------------------------------------------
 .env

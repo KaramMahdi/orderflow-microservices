@@ -25,7 +25,7 @@ public sealed class Sku : ValueObject
     /// <param name="value">The code, any case.</param>
     public static Sku Create(string? value)
     {
-        var code = Check.Text(value, nameof(Sku), CatalogConstants.SkuMaxLength, CatalogMessageKeys.FieldRequired, CatalogMessageKeys.FieldTooLong)
+        var code = Check.Text(value, CatalogFieldKeys.Sku, CatalogConstants.SkuMaxLength, CatalogMessageKeys.FieldRequired, CatalogMessageKeys.FieldTooLong)
             .ToUpperInvariant();
 
         if (!code.All(character => char.IsAsciiLetterOrDigit(character) || character is Hyphen or Underscore))

@@ -1,3 +1,4 @@
+using Catalog.Infrastructure;
 using Hangfire.Server;
 using Identity.Infrastructure;
 using OrderFlow.Application;
@@ -10,6 +11,7 @@ using Shared.AspNetCore.Authentication;
 using Shared.AspNetCore.BackgroundJobs;
 using Shared.AspNetCore.Constants;
 using Shared.AspNetCore.Context;
+using Shared.AspNetCore.Cors;
 using Shared.AspNetCore.ErrorHandling;
 using Shared.AspNetCore.Logging;
 using Shared.AspNetCore.OpenApi;
@@ -21,6 +23,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSharedLogging(builder.Configuration);
 builder.Services.AddRequestContext();
 builder.Services.AddSharedErrorHandling(builder.Configuration);
+builder.Services.AddSharedCors(builder.Configuration);
 builder.Services.AddOrderFlowAuthentication(builder.Configuration);
 builder.Services.AddSharedRateLimiting(builder.Configuration);
 builder.Services.AddSharedSwagger(builder.Configuration);
@@ -31,6 +34,7 @@ builder.Services.AddSingleton<IBackgroundProcess, RecurringJobSchedule>();
 builder.Services.AddOrderFlowApplicationOptions(builder.Configuration);
 builder.Services.AddOrderFlowApplicationServices();
 builder.Services.AddOrderFlowEntityFrameworkCore();
+builder.Services.AddCatalogInfrastructure(builder.Configuration);
 builder.Services.AddIdentityInfrastructure(builder.Configuration);
 builder.Services.AddPaymentsInfrastructure(builder.Configuration);
 builder.Services.AddSharedFileStorage(builder.Configuration);
@@ -46,9 +50,10 @@ var app = builder.Build();
 app.UseSharedJobDashboard();
 
 // The order matters: the context names the language and the correlation id of an error, the request log sees the status
-// after the error handling, and the limiter counts per user.
+// after the error handling, the website can read an error too, a preflight needs no token, and the limiter counts per user.
 app.UseRequestContext();
 app.UseSharedRequestLogging();
+app.UseSharedCors();
 app.UseSharedErrorHandling();
 app.UseSharedSwagger();
 app.UseAuthentication();

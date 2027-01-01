@@ -5,5 +5,10 @@
   "EmailAlreadyRegistered": "البريد الإلكتروني '{0}' مسجل مسبقًا.",
   "UserAlreadyRegistered": "المستخدم {0} مسجل كعميل مسبقًا.",
   "CustomerNotFound": "العميل {0} غير موجود.",
-  "UserNotRegistered": "لم يتم تسجيلك كعميل بعد."
+  "UserNotRegistered": "لم يتم تسجيلك كعميل بعد.",
+  "Fields": {
+    "UserId": "المستخدم",
+    "Email": "البريد الإلكتروني",
+    "Address": "العنوان"
+  }
 }

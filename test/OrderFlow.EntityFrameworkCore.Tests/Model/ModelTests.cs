@@ -66,7 +66,10 @@ public sealed class ModelTests
     {
         var properties = Model.GetEntityTypes().SelectMany(type => type.GetFlattenedProperties()).ToList();
 
-        Assert.All(properties.Where(property => property.ClrType == typeof(decimal)), property => Assert.Equal("decimal(18,2)", property.GetColumnType()));
+        var decimals = properties.Where(property => (Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType) == typeof(decimal)).ToLookup(IsExchangeRate);
+        Assert.All(decimals[false], property => Assert.Equal("decimal(18,2)", property.GetColumnType()));
+        Assert.Equal(2, decimals[true].Count());
+        Assert.All(decimals[true], property => Assert.Equal("decimal(18,8)", property.GetColumnType()));
         Assert.DoesNotContain(properties, property => property.GetColumnType().EndsWith("(max)", StringComparison.Ordinal));
     }
 
@@ -103,6 +106,9 @@ public sealed class ModelTests
 
         Assert.Equal([typeof(Order), typeof(Payment)], types.Select(type => type.ClrType).OrderBy(type => type.Name));
     }
+
+    private static bool IsExchangeRate(IProperty property) =>
+        property.Name is nameof(ExchangeRate.Rate) or nameof(OrderItem.ExchangeRate);
 
     [Fact]
     public void StockItemsHasTheCheckConstraintOfAdr0001()

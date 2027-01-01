@@ -62,6 +62,9 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>, IEntit
         builder.Property<Guid>(ColumnNames.OrderId);
         builder.Property(item => item.UnitPriceAmount).IsMoneyAmount();
         builder.Property(item => item.Currency).IsCurrencyCode();
+        builder.Property(item => item.OriginalPriceAmount).IsMoneyAmount();
+        builder.Property(item => item.OriginalPriceCurrency).IsCurrencyCode();
+        builder.Property(item => item.ExchangeRate).IsExchangeRate();
         builder.Ignore(item => item.UnitPrice);
         builder.Ignore(item => item.LineTotal);
 

@@ -28,9 +28,9 @@ public sealed class DbMigratorTests(SqlServerFixture sqlServer)
         Assert.Empty(await context.Database.GetPendingMigrationsAsync(CancellationToken));
 
         var expected = TranslationSeedFile.ReadAll(TranslationSeedFile.DefaultFolder)
-            .SelectMany(file => file.Texts.Select(text => $"{text.Key.Module}.{text.Key.Name}.{file.Language}={text.Value}"));
+            .SelectMany(file => file.Texts.Select(text => $"{text.Key.Module}.{text.Key.List}.{text.Key.Name}.{file.Language}={text.Value}"));
         var rows = await context.Set<Translation>().ToListAsync(CancellationToken);
-        Assert.Equal(expected.Order(), rows.Select(row => $"{row.ModuleName}.{row.Name}.{row.Language}={row.Value}").Order());
+        Assert.Equal(expected.Order(), rows.Select(row => $"{row.ModuleName}.{row.ListName}.{row.Name}.{row.Language}={row.Value}").Order());
         Assert.All(rows, row => Assert.True(row is { CreationTime: not null, CreatorId: null }));
     }
 
@@ -91,7 +91,7 @@ public sealed class DbMigratorTests(SqlServerFixture sqlServer)
         await using var context = sqlServer.CreateContextFor(_databaseName);
 
         return await context.Set<Translation>().IgnoreQueryFilters().OrderBy(row => row.Id)
-            .Select(row => $"{row.Id} {row.ModuleName}.{row.Name}.{row.Language}={row.Value} {row.CreationTime:O} {row.LastModificationTime:O} {row.DeletedAt:O}")
+            .Select(row => $"{row.Id} {row.ModuleName}.{row.ListName}.{row.Name}.{row.Language}={row.Value} {row.CreationTime:O} {row.LastModificationTime:O} {row.DeletedAt:O}")
             .ToListAsync(CancellationToken);
     }
 

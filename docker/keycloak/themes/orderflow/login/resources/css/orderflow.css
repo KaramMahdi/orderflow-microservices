@@ -1,0 +1,241 @@
+/*
+ * The look of the first visit of the website: these pages cannot know which colours the user has chosen there. The colours with a name of the website
+ * are those of web/src/shared/ui/defaultColors.ts; a test compares them.
+ */
+@font-face {
+  font-family: 'Readex Pro Variable';
+  font-display: swap;
+  font-weight: 160 700;
+  src: url(../fonts/readex-pro-arabic-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+60C, U+61B, U+61F, U+621-63A, U+640-656, U+660-671, U+6A1, U+6A4, U+6BA;
+}
+
+@font-face {
+  font-family: 'Readex Pro Variable';
+  font-display: swap;
+  font-weight: 160 700;
+  src: url(../fonts/readex-pro-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+20-7E, U+A0-FF, U+2013-2014, U+2018-201E, U+2026;
+}
+
+:root {
+  --orderflow-background: #F6F7F9;
+  --orderflow-surface: #FFFFFF;
+  --orderflow-text: #1A1D23;
+  --orderflow-primary: #1B54B4;
+  --orderflow-accent: #B4470F;
+  --orderflow-error: #B00020;
+  --orderflow-success: #276B2B;
+  --orderflow-warning: #A34000;
+  --orderflow-hero: #1B4FA8;
+  --orderflow-border: #85888F;
+  --orderflow-line: rgb(26 29 35 / 12%);
+
+  --pf-v5-global--primary-color--100: var(--orderflow-primary);
+  --pf-v5-global--link--Color: var(--orderflow-primary);
+  --pf-v5-global--link--Color--hover: var(--orderflow-primary);
+  --pf-v5-global--danger-color--100: var(--orderflow-error);
+  --pf-v5-global--danger-color--200: var(--orderflow-error);
+  --pf-v5-global--success-color--100: var(--orderflow-success);
+  --pf-v5-global--success-color--200: var(--orderflow-success);
+  --pf-v5-global--warning-color--100: var(--orderflow-warning);
+  --pf-v5-global--warning-color--200: var(--orderflow-warning);
+  --pf-v5-global--info-color--200: var(--orderflow-primary);
+  --pf-v5-global--Color--100: var(--orderflow-text);
+  --pf-v5-global--Color--200: var(--orderflow-text);
+  --pf-v5-global--BackgroundColor--100: var(--orderflow-surface);
+  --pf-v5-global--FontFamily--text: 'Readex Pro Variable', system-ui, sans-serif;
+  --pf-v5-global--FontFamily--heading: 'Readex Pro Variable', system-ui, sans-serif;
+
+  color-scheme: light;
+}
+
+.login-pf body {
+  min-height: 100dvh;
+  color: var(--orderflow-text);
+  background: linear-gradient(#E8EEF8, transparent 420px) no-repeat var(--orderflow-background);
+}
+
+.pf-v5-c-login {
+  align-items: center;
+  padding: 24px 16px;
+  background: none;
+}
+
+.pf-v5-c-login__container {
+  display: block;
+  width: 100%;
+  max-width: 30rem;
+  padding: 0;
+}
+
+/* The logo with the name, as in the header of the website. */
+#kc-header {
+  /* Keycloak writes the name in this colour, and lets no other one in. */
+  --pf-v5-global--Color--light-100: var(--orderflow-text);
+
+  margin: 0 0 20px;
+}
+
+#kc-header-wrapper {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+#kc-header-wrapper::before {
+  width: 38px;
+  height: 38px;
+  content: '';
+  background: url(../img/logo.svg) center / contain no-repeat;
+}
+
+/* The card, with the town of the website above it. */
+.pf-v5-c-login__main {
+  max-width: none;
+  margin: 0;
+  overflow: hidden;
+  background: var(--orderflow-surface);
+  border: 1px solid var(--orderflow-line);
+  border-radius: 18px;
+  box-shadow: 0 6px 20px -12px rgb(0 0 0 / 18%);
+}
+
+.pf-v5-c-login__main::before {
+  display: block;
+  height: 150px;
+  content: '';
+  background: url(../img/delivery.svg) center 14px / auto 130px no-repeat var(--orderflow-hero);
+}
+
+/* The way in the picture leads in the direction of reading. */
+[dir='rtl'] .pf-v5-c-login__main::before {
+  transform: scaleX(-1);
+}
+
+.pf-v5-c-login__main-header {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  border-top: 0;
+}
+
+/* The choice of the language stands above the title. */
+.pf-v5-c-login__main-header-utilities {
+  order: -1;
+  width: fit-content;
+  margin-block-end: 12px;
+  margin-inline-start: auto;
+}
+
+#kc-page-title {
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--orderflow-text);
+}
+
+/* Fields and buttons as on the website: one line around, and a thick one in the main colour with the focus. */
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after,
+.pf-v5-c-input-group .pf-v5-c-button::after {
+  border: 0;
+}
+
+.pf-v5-c-form-control,
+.pf-v5-c-input-group {
+  --pf-v5-c-form-control--Color: var(--orderflow-text);
+  --pf-v5-c-form-control__toggle-icon--Color: var(--orderflow-text);
+
+  color: var(--orderflow-text);
+  background: var(--orderflow-surface);
+  border: 1px solid var(--orderflow-border);
+  border-radius: 12px;
+}
+
+.pf-v5-c-input-group .pf-v5-c-form-control {
+  background: none;
+  border: 0;
+}
+
+.pf-v5-c-form-control:focus-within,
+.pf-v5-c-input-group:has(input:focus) {
+  outline: 2px solid var(--orderflow-primary);
+  outline-offset: -1px;
+}
+
+.pf-v5-c-button:focus-visible,
+.pf-v5-c-login__main a:focus-visible {
+  outline: 2px solid var(--orderflow-primary);
+  outline-offset: 2px;
+}
+
+.pf-v5-c-input-group .pf-v5-c-form-control:focus-within {
+  outline: 0;
+}
+
+.pf-v5-c-form-control > input,
+.pf-v5-c-form-control > select {
+  min-height: 48px;
+  padding-inline: 16px;
+  color: var(--orderflow-text);
+  background-color: transparent;
+  outline: 0;
+}
+
+/* The browser paints a field that it has filled in by itself in its own colour. */
+.pf-v5-c-form-control > input:autofill {
+  box-shadow: inset 0 0 0 48px var(--orderflow-surface);
+  -webkit-text-fill-color: var(--orderflow-text);
+}
+
+/* Room for the arrow, which stands over the end of the field. */
+.pf-v5-c-login__main-header-utilities select {
+  min-height: 40px;
+  padding-inline-end: 2.5rem;
+}
+
+.pf-v5-c-login__main-header-utilities option {
+  color: var(--orderflow-text);
+  background: var(--orderflow-surface);
+}
+
+.pf-v5-c-form-control.pf-m-error,
+.pf-v5-c-input-group:has([aria-invalid="true"]) {
+  border-color: var(--orderflow-error);
+}
+
+.pf-v5-c-button {
+  border-radius: 12px;
+}
+
+.pf-v5-c-button.pf-m-control {
+  color: var(--orderflow-text);
+  background: none;
+}
+
+.pf-v5-c-button.pf-m-primary {
+  min-height: 52px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--orderflow-surface);
+  background: var(--orderflow-primary);
+}
+
+.pf-v5-c-alert {
+  --pf-v5-c-alert--BackgroundColor: var(--orderflow-background);
+
+  border-radius: 14px;
+}
+
+.pf-v5-c-login__main-footer-band {
+  background: none;
+  border-top: 1px solid var(--orderflow-line);
+}

@@ -1,0 +1,186 @@
+/*
+ * The look of the website, over that of the kit: soft surfaces, one main colour and parcels of cardboard (ADR-0042). The styles of the kit are in cascade
+ * layers, so every rule here wins over it. A colour is always one of the theme, so it changes with the choice of the user.
+ */
+
+:root {
+  --v-font-body: 'Readex Pro Variable', system-ui, sans-serif;
+  --line: 1px solid rgba(var(--v-border-color), 0.12);
+  --shadow: 0 6px 20px -12px rgba(0, 0, 0, 0.18);
+  --shadow-raised: 0 14px 30px -12px rgba(0, 0, 0, 0.22);
+
+  /* A movement that comes by itself comes once: something arrives, and then it stays still. */
+  --arrival: 0.3s;
+
+  background: rgb(var(--v-theme-background, 246, 247, 249));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --arrival: 0s;
+  }
+}
+
+/* A little of the main colour behind the top of every page. */
+main {
+  background: linear-gradient(rgb(var(--v-theme-surface-light)), transparent 420px);
+}
+
+main h1 {
+  font-size: clamp(1.625rem, 1.4rem + 1vw, 2.125rem);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+main h2 {
+  font-weight: 600;
+}
+
+/* A box for what belongs together. */
+.panel {
+  background: rgb(var(--v-theme-surface));
+  border: var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+
+.v-overlay .panel {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+
+.v-btn {
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.v-btn:not(.v-btn--icon) {
+  border-radius: 12px;
+}
+
+.v-field {
+  border-radius: 12px;
+}
+
+.v-alert {
+  border-radius: 14px;
+}
+
+.v-btn:focus-visible,
+main a:focus-visible,
+header a:focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
+}
+
+.v-field--variant-outlined {
+  background: rgb(var(--v-theme-surface));
+}
+
+main a:not(.v-btn) {
+  color: rgb(var(--v-theme-primary));
+}
+
+main .v-alert a:not(.v-btn) {
+  color: inherit;
+}
+
+/* An address is a letter: the stripes of airmail at its upper edge. */
+.airmail::before {
+  display: block;
+  height: 6px;
+  margin: -24px -24px 20px;
+  content: '';
+  background: repeating-linear-gradient(
+    -55deg,
+    rgb(var(--v-theme-primary)) 0 14px,
+    transparent 14px 24px,
+    rgb(var(--v-theme-accent)) 24px 38px,
+    transparent 38px 48px
+  );
+}
+
+/* The total is the end of a receipt, torn off at its lower edge. */
+.receipt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 16px 24px 26px;
+  background: rgb(var(--v-theme-surface-light));
+  border-start-start-radius: 14px;
+  border-start-end-radius: 14px;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - 9px) no-repeat,
+    conic-gradient(from -45deg at 50% 100%, #0000, #000 1deg 89deg, #0000 90deg) bottom / 18px 9px
+      repeat-x;
+}
+
+/* The picture of a page that has nothing to show. */
+.empty-art {
+  width: 128px;
+  color: rgb(var(--v-theme-primary));
+}
+
+/* A table in a box. On a phone it is one box for each row, in which every value has its name. */
+.data-table {
+  border: var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+
+.data-table thead th {
+  font-weight: 500;
+  opacity: var(--v-medium-emphasis-opacity);
+}
+
+@media (max-width: 599.98px) {
+  .data-table {
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .data-table :is(table, tbody, tr) {
+    display: block;
+  }
+
+  /* Out of sight, but a screen reader still finds the names of the columns. */
+  .data-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .data-table tbody tr {
+    padding: 8px 16px;
+    margin-block-end: 12px;
+    background: rgb(var(--v-theme-surface));
+    border: var(--line);
+    border-radius: 16px;
+  }
+
+  .data-table tbody td {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    height: auto !important;
+    min-height: 40px;
+    padding: 4px 0 !important;
+    text-align: end;
+    border: 0 !important;
+  }
+
+  .data-table tbody td::before {
+    flex-shrink: 0;
+    max-width: 45%;
+    font-size: 0.8125rem;
+    text-align: start;
+    content: attr(data-label);
+    opacity: var(--v-medium-emphasis-opacity);
+  }
+}

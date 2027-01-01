@@ -57,6 +57,9 @@ public static class CommonMessageKeys
     /// <summary>A currency code is not three letters (ISO 4217). Arguments: the code.</summary>
     public static readonly MessageKey CurrencyCodeInvalid = new(Modules.Common, nameof(CurrencyCodeInvalid));
 
+    /// <summary>A currency is not one that the system supports. Arguments: the code, the supported codes.</summary>
+    public static readonly MessageKey CurrencyNotSupported = new(Modules.Common, nameof(CurrencyNotSupported));
+
     /// <summary>Two amounts in different currencies were combined. Arguments: the two currency codes.</summary>
     public static readonly MessageKey CurrencyMismatch = new(Modules.Common, nameof(CurrencyMismatch));
 

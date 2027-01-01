@@ -49,13 +49,13 @@ public sealed class Translation : AggregateRoot
 
         return new Translation(
             Guid.CreateVersion7(),
-            Text(key.Module, nameof(ModuleName), TranslationConstants.ModuleNameMaxLength),
-            Check.OptionalText(key.List, nameof(ListName), TranslationConstants.ListNameMaxLength, CommonMessageKeys.FieldTooLong),
-            Text(key.Name, nameof(Name), TranslationConstants.NameMaxLength),
+            Text(key.Module, CommonFieldKeys.ModuleName, TranslationConstants.ModuleNameMaxLength),
+            Check.OptionalText(key.List, CommonFieldKeys.ListName, TranslationConstants.ListNameMaxLength, CommonMessageKeys.FieldTooLong),
+            Text(key.Name, CommonFieldKeys.Name, TranslationConstants.NameMaxLength),
             language,
-            Text(value, nameof(Value), TranslationConstants.ValueMaxLength));
+            Text(value, CommonFieldKeys.Value, TranslationConstants.ValueMaxLength));
     }
 
-    private static string Text(string? value, string field, int maxLength) =>
+    private static string Text(string? value, MessageKey field, int maxLength) =>
         Check.Text(value, field, maxLength, CommonMessageKeys.FieldRequired, CommonMessageKeys.FieldTooLong);
 }

@@ -161,9 +161,7 @@ public sealed class ProductTests
     }
 
     private static ProductManager Manager(List<Product> products, List<Category> categories) =>
-        new(new ProductRepository(products), new CategoryRepository(categories), new InMemoryQueryableExecuter());
-
-    private sealed class ProductRepository(List<Product> products) : InMemoryRepository<Product>(products), IProductRepository;
+        new(new InMemoryProductRepository(products), new CategoryRepository(categories), new InMemoryQueryableExecuter());
 
     private sealed class CategoryRepository(List<Category> categories) : InMemoryRepository<Category>(categories), ICategoryRepository;
 }

@@ -71,3 +71,13 @@ public sealed class ExpiredReservationsSpecification(DateTime createdBefore) : S
     public override Expression<Func<StockMovement, bool>> ToExpression() =>
         movement => movement.Status == StockMovementStatus.Reserved && movement.CreationTime < createdBefore;
 }
+
+/// <summary>The rates of a base currency that are not too old to be used (ADR-0044).</summary>
+/// <param name="baseCurrency">The base currency.</param>
+/// <param name="retrievedAfter">The cut-off, server local time.</param>
+public sealed class UsableExchangeRatesSpecification(string baseCurrency, DateTime retrievedAfter) : Specification<ExchangeRate>
+{
+    /// <inheritdoc />
+    public override Expression<Func<ExchangeRate, bool>> ToExpression() =>
+        rate => rate.BaseCurrency == baseCurrency && rate.RetrievedAt > retrievedAfter;
+}

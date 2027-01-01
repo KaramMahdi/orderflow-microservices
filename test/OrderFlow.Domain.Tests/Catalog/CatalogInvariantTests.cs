@@ -167,7 +167,7 @@ public sealed class CatalogInvariantTests
     [Fact]
     public async Task ManagerRejectsAProductWithoutStock()
     {
-        var manager = new StockManager(new InMemoryStockItemRepository([]), new InMemoryQueryableExecuter());
+        var manager = new StockManager(new InMemoryStockItemRepository([]), new InMemoryProductRepository([]), new InMemoryQueryableExecuter());
         var quantities = new Dictionary<Guid, int> { [ProductId] = 1 };
 
         await ErrorAssert.ThrowsAsync(ErrorCode.NotFound, CatalogMessageKeys.StockItemNotFound, () => manager.ReserveForOrderAsync(Guid.CreateVersion7(), quantities, TestContext.Current.CancellationToken));
@@ -178,7 +178,7 @@ public sealed class CatalogInvariantTests
     {
         var first = StockItem.Create(Guid.CreateVersion7(), 5);
         var second = StockItem.Create(Guid.CreateVersion7(), 5);
-        var manager = new StockManager(new InMemoryStockItemRepository([second, first]), new InMemoryQueryableExecuter());
+        var manager = new StockManager(new InMemoryStockItemRepository([second, first]), new InMemoryProductRepository([]), new InMemoryQueryableExecuter());
         var quantities = new Dictionary<Guid, int> { [second.ProductId] = 1, [first.ProductId] = 1 };
 
         var reserved = await manager.ReserveForOrderAsync(Guid.CreateVersion7(), quantities, TestContext.Current.CancellationToken);
@@ -191,7 +191,7 @@ public sealed class CatalogInvariantTests
     {
         var first = StockItem.Create(Guid.CreateVersion7(), 5);
         var second = StockItem.Create(Guid.CreateVersion7(), 5);
-        var manager = new StockManager(new InMemoryStockItemRepository([first, second]), new InMemoryQueryableExecuter());
+        var manager = new StockManager(new InMemoryStockItemRepository([first, second]), new InMemoryProductRepository([]), new InMemoryQueryableExecuter());
         var orderId = Guid.CreateVersion7();
         var cancellationToken = TestContext.Current.CancellationToken;
         await manager.ReserveForOrderAsync(orderId, new Dictionary<Guid, int> { [first.ProductId] = 2, [second.ProductId] = 3 }, cancellationToken);
@@ -206,7 +206,7 @@ public sealed class CatalogInvariantTests
     [Fact]
     public async Task ManagerCreatesStockForANewProduct()
     {
-        var manager = new StockManager(new InMemoryStockItemRepository([]), new InMemoryQueryableExecuter());
+        var manager = new StockManager(new InMemoryStockItemRepository([]), new InMemoryProductRepository([]), new InMemoryQueryableExecuter());
 
         var stock = await manager.CreateAsync(ProductId, 4, TestContext.Current.CancellationToken);
 

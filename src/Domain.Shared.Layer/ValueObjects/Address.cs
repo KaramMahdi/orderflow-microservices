@@ -49,9 +49,9 @@ public sealed class Address : ValueObject
     /// <param name="countryCode">The country code (ISO 3166-1 alpha-2, any case).</param>
     public static Address Create(string? street, string? city, string? postalCode, string? countryCode)
     {
-        var validStreet = Check.Text(street, nameof(Street), StreetMaxLength, CommonMessageKeys.FieldRequired, CommonMessageKeys.FieldTooLong);
-        var validCity = Check.Text(city, nameof(City), CityMaxLength, CommonMessageKeys.FieldRequired, CommonMessageKeys.FieldTooLong);
-        var validPostalCode = Check.OptionalText(postalCode, nameof(PostalCode), PostalCodeMaxLength, CommonMessageKeys.FieldTooLong);
+        var validStreet = Check.Text(street, CommonFieldKeys.Street, StreetMaxLength, CommonMessageKeys.FieldRequired, CommonMessageKeys.FieldTooLong);
+        var validCity = Check.Text(city, CommonFieldKeys.City, CityMaxLength, CommonMessageKeys.FieldRequired, CommonMessageKeys.FieldTooLong);
+        var validPostalCode = Check.OptionalText(postalCode, CommonFieldKeys.PostalCode, PostalCodeMaxLength, CommonMessageKeys.FieldTooLong);
         var country = countryCode?.Trim().ToUpperInvariant();
 
         if (country is null || country.Length != CountryCodeLength || !country.All(char.IsAsciiLetterUpper))

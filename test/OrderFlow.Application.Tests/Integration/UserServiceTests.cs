@@ -142,7 +142,7 @@ public sealed class UserServiceTests(SqlServerFixture sqlServer) : IAsyncDisposa
 
     private Task<bool> CallAsync(Func<IUserAppService, Task> call) => CallAsync(_admin, call);
 
-    private Task ThrowsAsync(ErrorCode code, MessageKey key, Func<IUserAppService, Task> call) =>
+    private Task<ErrorException> ThrowsAsync(ErrorCode code, MessageKey key, Func<IUserAppService, Task> call) =>
         ErrorAssert.ThrowsAsync(code, key, () => CallAsync(call));
 
     private void AddUsers(int count)

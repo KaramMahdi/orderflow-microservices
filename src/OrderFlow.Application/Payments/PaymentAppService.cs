@@ -55,7 +55,7 @@ public sealed class PaymentAppService(
         // Only a Confirmed order waits for payment (ADR-0001).
         if (order.Status != OrderStatus.Confirmed)
         {
-            throw new ErrorException(ErrorCode.Conflict, PaymentsMessageKeys.OrderNotAwaitingPayment, order.Id, order.Status);
+            throw new ErrorException(ErrorCode.Conflict, PaymentsMessageKeys.OrderNotAwaitingPayment, order.Id, OrderStatusKeys.For(order.Status));
         }
 
         var payment = await paymentManager.StartAsync(order.Id, cancellationToken).ConfigureAwait(false);
@@ -84,7 +84,7 @@ public sealed class PaymentAppService(
 
         if (orderStatus != OrderStatus.Confirmed)
         {
-            throw new ErrorException(ErrorCode.Conflict, PaymentsMessageKeys.OrderNotAwaitingPayment, payment.OrderId, orderStatus);
+            throw new ErrorException(ErrorCode.Conflict, PaymentsMessageKeys.OrderNotAwaitingPayment, payment.OrderId, OrderStatusKeys.For(orderStatus));
         }
 
         // Saved before the call: of two requests at the same moment only one goes on, and the job can find the attempt.

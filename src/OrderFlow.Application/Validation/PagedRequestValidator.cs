@@ -1,4 +1,5 @@
 using Domain.Shared.Layer.Dtos;
+using Domain.Shared.Layer.Localization;
 
 namespace OrderFlow.Application.Validation;
 
@@ -13,7 +14,7 @@ public sealed class PagedRequestValidator : IInputValidator<PagedRequestDto>
     internal static void ValidatePage(PagedRequestDto input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        InputCheck.Valid(input.PageNumber >= PagedRequestDto.FirstPageNumber, nameof(input.PageNumber));
-        InputCheck.Valid(input.PageSize is null or > 0, nameof(input.PageSize));
+        InputCheck.Valid(input.PageNumber >= PagedRequestDto.FirstPageNumber, CommonFieldKeys.PageNumber);
+        InputCheck.Valid(input.PageSize is null or > 0, CommonFieldKeys.PageSize);
     }
 }

@@ -5,7 +5,7 @@ namespace OrderFlow.DbMigrator.Seeding;
 
 /// <summary>
 /// The texts of one module in one language, read from <c>{Module}.{language}.json</c>: an object whose
-/// properties are the message names and the texts. No message key uses a list yet, so the format has none.
+/// properties are the message names and the texts. A property with an object is a list, with the names and the texts of its own.
 /// </summary>
 /// <param name="Module">The module.</param>
 /// <param name="Language">The language.</param>
@@ -39,9 +39,16 @@ internal sealed record TranslationSeedFile(string Module, string Language, IRead
         }
 
         using var stream = File.OpenRead(path);
-        var texts = JsonSerializer.Deserialize<Dictionary<string, string>>(stream, JsonOptions)
+        var properties = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(stream, JsonOptions)
             ?? throw new InvalidDataException($"{path} has no content.");
 
-        return new TranslationSeedFile(module, language, texts.ToDictionary(text => new MessageKey(module, text.Key), text => text.Value));
+        var texts = properties.SelectMany(property => property.Value.ValueKind == JsonValueKind.Object
+            ? property.Value.EnumerateObject().Select(text => (Key: new MessageKey(module, text.Name, property.Key), Text: text.Value))
+            : [(Key: new MessageKey(module, property.Key), Text: property.Value)]);
+
+        return new TranslationSeedFile(module, language, texts.ToDictionary(text => text.Key, text => ReadText(path, text.Key, text.Text)));
     }
+
+    private static string ReadText(string path, MessageKey key, JsonElement value) =>
+        value.ValueKind == JsonValueKind.String ? value.GetString()! : throw new InvalidDataException($"{path}: {key} is not a text.");
 }

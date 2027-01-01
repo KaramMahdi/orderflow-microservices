@@ -1,0 +1,8 @@
+# Keep the build context small and free of secrets. The addresses come from docker-compose.yml, not from the .env of the developer.
+.env
+.env.*
+.husky/
+dist/
+e2e/
+node_modules/
+test-results/

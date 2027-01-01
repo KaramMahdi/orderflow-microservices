@@ -1,0 +1,84 @@
+# The website (ADR-0038): nginx serves files and passes nothing on. The browser calls the API and Keycloak itself (ADR-0035).
+# The Dockerfile puts in the names in ${...} while it builds the image.
+
+# Small files for one machine: more workers would only use memory.
+worker_processes 1;
+error_log /dev/stderr warn;
+# The nginx user may write here, and not to the default folders.
+pid /tmp/nginx.pid;
+
+events {
+    worker_connections 1024;
+}
+
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+    server_tokens off;
+    sendfile on;
+
+    client_body_temp_path /tmp/client_temp;
+    proxy_temp_path /tmp/proxy_temp;
+    fastcgi_temp_path /tmp/fastcgi_temp;
+    uwsgi_temp_path /tmp/uwsgi_temp;
+    scgi_temp_path /tmp/scgi_temp;
+
+    # Without what follows the "?", which can be what a user searched for.
+    map $request_uri $path_without_query {
+        ~^(?<path>[^?]*) $path;
+    }
+    log_format without_query '$time_iso8601 $remote_addr $request_method $path_without_query $status $body_bytes_sent';
+    access_log /dev/stdout without_query;
+
+    # The name of a file in /assets has the hash of its content: a changed file has another name. The page names these files,
+    # so it is asked for again every time.
+    map $uri $cache_control {
+        ~^/assets/ "public, max-age=31536000, immutable";
+        default no-cache;
+    }
+
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    # HTML is always compressed.
+    gzip_types text/css text/javascript application/javascript application/json image/svg+xml;
+
+    server {
+        listen ${WEB_CONTAINER_PORT};
+        root /srv/web;
+
+        # All headers stay together here: a location with an add_header of its own would lose them.
+        add_header Cache-Control $cache_control;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy same-origin always;
+        # The products show images of the API. The silent sign-in opens Keycloak in a frame, which comes back to our own callback
+        # address: so the website may frame itself, and nobody else may. Signing out sends a form to Keycloak.
+        add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'nonce-$request_id'; img-src 'self' ${VITE_API_ORIGIN}; font-src 'self'; connect-src ${VITE_API_ORIGIN} ${VITE_KEYCLOAK_ORIGIN}; frame-src 'self' ${VITE_KEYCLOAK_ORIGIN}; base-uri 'none'; form-action 'self' ${VITE_KEYCLOAK_ORIGIN}; frame-ancestors 'self'" always;
+
+        # The number in the policy is random and new for every answer. The page gets the same one, and with it the kit may write its
+        # colours (ADR-0042). So the page is never answered with "not modified": the kept one has an old number.
+        sub_filter 'CSP_NONCE' $request_id;
+        sub_filter_once off;
+
+        # An address of the website is no file, so it gets the page: the website knows its own addresses.
+        location / {
+            try_files $uri /index.html;
+        }
+
+        location = /index.html {
+            etag off;
+            if_modified_since off;
+        }
+
+        # A name with an ending is a file, and so is all of /assets. A missing file is an error: the page in its place would be read as a script.
+        location ~ ^/assets/|\.[^/]+$ {
+            try_files $uri =404;
+        }
+
+        # For the healthcheck of the container: the page itself, without a line in the log.
+        location = /health {
+            access_log off;
+            try_files /index.html =503;
+        }
+    }
+}

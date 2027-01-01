@@ -45,8 +45,8 @@ public sealed class CatalogServiceTests(SqlServerFixture sqlServer) : IAsyncDisp
 
         Assert.Equivalent(created, forAdmin, strict: true);
         Assert.Equal((created.Sku, created.Name, created.CategoryId, true), (forCustomer.Sku, forCustomer.Name, forCustomer.CategoryId, forCustomer.IsActive));
-        Assert.Equal([(7.12m, "JOD"), (10m, "USD")], forCustomer.Prices.Select(price => (price.Amount, price.Currency!)));
-        Assert.Equal([(7.12m, "JOD"), (10m, "USD")], created.Prices.Select(price => (price.Amount, price.Currency!)));
+        Assert.Equal([(7.12m, "EUR"), (10m, "USD")], forCustomer.Prices.Select(price => (price.Amount, price.Currency!)));
+        Assert.Equal([(7.12m, "EUR"), (10m, "USD")], created.Prices.Select(price => (price.Amount, price.Currency!)));
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public sealed class CatalogServiceTests(SqlServerFixture sqlServer) : IAsyncDisp
         var activated = await Products(service => service.ActivateAsync(product.Id, CancellationToken));
 
         Assert.Equal(("New name", false), (changed.Name, changed.IsActive));
-        Assert.Equal([(2m, "JOD"), (3m, "USD")], changed.Prices.Select(price => (price.Amount, price.Currency!)));
+        Assert.Equal([(2m, "EUR"), (3m, "USD")], changed.Prices.Select(price => (price.Amount, price.Currency!)));
         Assert.Equal(_host.UserId, changed.LastModifierId);
         Assert.True(activated.IsActive);
         await ErrorAssert.ThrowsAsync(ErrorCode.NotFound, CatalogMessageKeys.ProductNotFound, () => Products(service => service.ActivateAsync(Guid.CreateVersion7(), CancellationToken)));
@@ -99,6 +99,37 @@ public sealed class CatalogServiceTests(SqlServerFixture sqlServer) : IAsyncDisp
         Assert.Equal([arabic.Id], await SearchAsync($"احمد {unique}"));
         Assert.Empty(await SearchAsync(unique));
         Assert.Empty(await SearchAsync($"Tea_{unique}"));
+    }
+
+    /// <summary>The list and the search say how many can be ordered: on hand minus reserved, and 0 without a stock record.</summary>
+    [Fact]
+    public async Task TheListAndTheSearchHaveTheAvailableStock()
+    {
+        var unique = Shop.Unique();
+        var categoryId = await _host.CreateCategoryAsync();
+        var reserved = await _host.CreateProductAsync($"{unique} A", categoryId, Shop.Money(1m));
+        var untouched = await _host.CreateProductAsync($"{unique} B", categoryId);
+        await _host.CreateProductAsync($"{unique} C", categoryId);
+        await Stock(service => service.CreateAsync(new CreateStockItemDto { ProductId = reserved.Id, OnHand = 5 }, CancellationToken));
+        await Stock(service => service.CreateAsync(new CreateStockItemDto { ProductId = untouched.Id, OnHand = 7 }, CancellationToken));
+        await _host.RegisterCustomerAsync();
+        await _host.PlaceOrderAsync((reserved.Id, 2));
+
+        var list = await Products(service => service.GetListAsync(new GetProductsDto { CategoryId = categoryId }, CancellationToken));
+        var found = await Products(service => service.SearchAsync(new SearchProductsDto { Text = unique }, CancellationToken));
+
+        Assert.Equal([3, 7, 0], list.Items.Select(product => product.Available));
+        Assert.Equal([3, 7, 0], found.Items.Select(product => product.Available));
+    }
+
+    /// <summary>The currencies come from the settings, in their order (Karam, 2026-12-30).</summary>
+    [Fact]
+    public async Task TheCurrenciesAreTheOnesOfTheSettings()
+    {
+        var currencies = await _host.CallAsync((ICurrencyAppService service) => service.GetAsync(CancellationToken));
+
+        Assert.Equal(["USD", "EUR", "SAR", "AED"], currencies.Supported);
+        Assert.Equal("USD", currencies.Default);
     }
 
     [Fact]

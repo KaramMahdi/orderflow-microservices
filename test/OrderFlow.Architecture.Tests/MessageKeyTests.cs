@@ -1,5 +1,7 @@
+using Domain.Shared.Layer.Errors;
 using Domain.Shared.Layer.Localization;
 using Mono.Cecil;
+using Mono.Cecil.Cil;
 using OrderFlow.Architecture.Tests.Infrastructure;
 
 namespace OrderFlow.Architecture.Tests;
@@ -24,6 +26,32 @@ public sealed class MessageKeyTests
         Assert.Equal(ProjectsWithKeys.Order(), creators.Select(creator => creator.Name).Distinct().Order());
         Assert.Empty(creators.Where(creator => !creator.Method.IsStatic || !creator.Method.IsConstructor).Select(creator => creator.Method.FullName));
     }
+
+    /// <summary>
+    /// The value of an enum in a message would be its English name in every language: a message takes the key of the word.
+    /// The values are in the array of the arguments, so only what is put into an array counts.
+    /// </summary>
+    [Fact]
+    public void NoErrorHasAnEnumAsAValue()
+    {
+        var methods = SolutionProjects.Instance.All.SelectMany(project => IntermediateLanguage.MethodsOf(IntermediateLanguage.Open(project.Name))).ToList();
+
+        Assert.True(PutsAnEnumIntoAnArray(FindExample()));
+        Assert.Empty(methods.Where(method => ThrowsAnError(method) && PutsAnEnumIntoAnArray(method)).Select(method => method.FullName));
+    }
+
+    private static ErrorException Example() => new(ErrorCode.Conflict, CommonMessageKeys.Conflict, ErrorCode.Conflict);
+
+    private static MethodDefinition FindExample() =>
+        IntermediateLanguage.MethodsOf(IntermediateLanguage.Open(typeof(MessageKeyTests).Assembly)).Single(method => method.Name == nameof(Example));
+
+    private static bool ThrowsAnError(MethodDefinition method) =>
+        IntermediateLanguage.CallsOf(method.Body).Any(call => call.Name == ".ctor" && call.DeclaringType.FullName == typeof(ErrorException).FullName);
+
+    private static bool PutsAnEnumIntoAnArray(MethodDefinition method) =>
+        method.Body.Instructions.Any(instruction => instruction.OpCode == OpCodes.Box
+            && instruction.Next?.OpCode == OpCodes.Stelem_Ref
+            && ((TypeReference)instruction.Operand).Resolve() is { IsEnum: true });
 
     private static IEnumerable<MethodDefinition> FindCreators(string project) =>
         IntermediateLanguage.Open(project).GetTypes()

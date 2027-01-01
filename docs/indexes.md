@@ -47,7 +47,7 @@ constants class is in `OrderFlow.Domain.Shared`. The words of the last column:
 | 6 | Products | CategoryId, Name | Filtered: active and not deleted | ImageFileId, DeletedAt | Category listing sorted by name | `IndexNames.Products.ActiveByCategoryName` | Confirmed, see notes A and B |
 | 7 | Products | NormalizedName | Nonclustered | - | Prefix search `LIKE 'abc%'` on the normalized name (ADR-0014) | `IndexNames.Products.ByNormalizedName` | Confirmed |
 | 8 | ProductPrices | ProductId, Currency | Unique, filtered: not deleted | Amount, DeletedAt | The price of a product in a currency | `IndexNames.ProductPrices.UniqueProductCurrency` | Confirmed |
-| 9 | StockItems | ProductId | Unique (one row per product) | - | Stock changes, and the read before the conditional reservation update, which finds its row by the primary key (ADR-0001) | `IndexNames.StockItems.UniqueProduct` | Confirmed, see note C |
+| 9 | StockItems | ProductId | Unique (one row per product) | - | The stock of the products of a page (`ProductAppService`), stock changes, and the read before the conditional reservation update, which finds its row by the primary key (ADR-0001) | `IndexNames.StockItems.UniqueProduct` | Confirmed, see note C |
 | 10 | StockMovements | ProductId, Status | Nonclustered | Quantity, DeletedAt | Sum of reserved quantity per product | - | Conditional: dropped, see note M |
 | 11 | StockMovements | Status, CreationTime | Filtered: Status = Reserved | OrderId, StockItemId, DeletedAt | The 5-minute job finds the orders with reservations older than 15 minutes | `IndexNames.StockMovements.ReservedByCreationTime` | Confirmed, see note K |
 | 12 | StockMovements | OrderId | Foreign key | Status, Quantity, DeletedAt | Movements of an order | `IndexNames.StockMovements.ByOrder` | Confirmed |
@@ -76,6 +76,7 @@ constants class is in `OrderFlow.Domain.Shared`. The words of the last column:
 | 35 | OrderNumberCounters | Year | Unique | - | The next order number of a year (ADR-0024) | `IndexNames.OrderNumberCounters.UniqueYear` | Confirmed, uniqueness, see note G |
 | 36 | Payments | OrderId | Unique, filtered: not refunded and not deleted | - | One payment per order (`PaymentManager`) | `IndexNames.Payments.UniqueOrder` | Confirmed, uniqueness, see note H |
 | 37 | Payments | ProviderAskedAt | Filtered: not null | - | The job finds the payments whose provider did not answer (ADR-0001) | `IndexNames.Payments.ByProviderAskedAt` | Confirmed, see note J |
+| 38 | ExchangeRates | BaseCurrency, Currency | Unique, filtered: not deleted | Rate, RetrievedAt, DeletedAt | The rates of the base currency for the converted prices (`PriceConverterReader`), and their update by the job; one per pair (ADR-0044) | `IndexNames.ExchangeRates.UniqueBaseCurrency` | Confirmed, uniqueness, see note N |
 
 The "Name" column is the constant that holds the `IX_` or `UX_` name. A row that still says a phase has
 no index yet: its table does not exist (Identity, OutboxMessages), or it is conditional.
@@ -124,3 +125,18 @@ uniqueness, filter and INCLUDE. Change the row and the configuration class toget
 - **M. Rows without a reader (decided by Karam, 2026-12-28, ADR-0032).** Rows 10 and 18 were dropped with the migration
   `DropUnusedIndexes`: no query read them, every order wrote both, and with the data of note L they took 25.5 MB and 20.4 MB. The
   query that needs one brings it back. Rows 21 and 22 stay: they belong to Notifications, which nothing fills before Phase 4.
+- **N. Row 38** came with the converted prices (decided by Karam, 2026-12-30, ADR-0044). The table has one row for each currency except the
+  base, three today, so the index is there for the rule and not for the speed. No plan was read for it.
+- **O. The website of Phase 2** needed no other index. Row 38 is the only new one of the phase, and it belongs to the prices, not to a screen. The rows behind
+  each screen:
+
+  | Screen | Reads | Rows |
+  |--------|-------|------|
+  | Products | The categories; the products of a category, or those of a search; their prices, stock and exchange rates | 33; 6 or 7; 8, 9, 38 |
+  | New order | The customer of the user; the search of products | 30; 7, 8, 9, 38 |
+  | My orders | The orders of the customer, their items, and the payment of one order | 30, 13, 17, 19 |
+  | Product image | The search of products; the files of one product | 7, 8, 9, 38; 24 |
+  | My details | The customer of the user; is a new email free? | 30; 29 |
+
+  The names of the products in an order are read by the primary key. While an order can still change, "My orders" asks again every 10 seconds, so row 13 is read
+  more often than before. The plans of note L were not read again for it: the load is measured in Phase 8.

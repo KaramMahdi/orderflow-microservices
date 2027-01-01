@@ -26,4 +26,10 @@ internal static partial class CustomersLog
 
     [LoggerMessage(EventId = LogEventRanges.Customers + 7, Level = LogLevel.Information, Message = "{ItemCount} of {TotalCount} customers listed")]
     public static partial void CustomersListed(this ILogger logger, int itemCount, int totalCount);
+
+    [LoggerMessage(EventId = LogEventRanges.Customers + 8, Level = LogLevel.Information, Message = "Changing the details of customer {CustomerId}")]
+    public static partial void ChangingCustomer(this ILogger logger, Guid customerId);
+
+    [LoggerMessage(EventId = LogEventRanges.Customers + 9, Level = LogLevel.Information, Message = "The details of customer {CustomerId} changed")]
+    public static partial void CustomerChanged(this ILogger logger, Guid customerId);
 }

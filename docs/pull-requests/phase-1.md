@@ -62,7 +62,7 @@ shape the phase:
 The proof from a clean clone, 2026-12-28, on Windows with Docker Desktop:
 
 - The clone was made from the local repository, because the last commits were not pushed. It had its own Compose project and image
-  names, so that the containers and images of Karam stayed as they were. Everything else was done as the README says.
+  names, so that the containers and the data of Karam stayed as they were. Everything else was done as the README says.
 - **The first two starts failed:** the connection broke while the images downloaded their packages, and each try began from nothing. The
   packages now live in a build cache that survives a failed build. The next start ended with 0 after 444 seconds, with nothing in the
   cache: four containers healthy, two ended with 0. A second clone, with the final files, started at the first try after 157 seconds.

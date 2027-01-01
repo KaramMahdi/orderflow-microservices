@@ -36,6 +36,10 @@ Option chosen: **C, Keycloak, from Milestone 7 (Phase 1).**
 - **Login: Authorization Code with PKCE.** Users type the password on the Keycloak page only. There is no
   `POST /api/auth/login`, and the password grant stays off for every client. The Keycloak documentation repeats
   RFC 9700: that flow must not be used.
+- **The pages of Keycloak look like the website and speak its language (decided by Karam, 2026-12-30).** The question was a login form of our
+  own. It needs the password grant, which is closed above, and it could not keep the user signed in after a refresh (ADR-0034). So the page stays the
+  one of Keycloak, with a theme in `docker/keycloak/themes/orderflow`: the bar, the colours and the font of the website, in Arabic and in English.
+  The website sends its language along.
 - **Storage: the existing SQL Server container**, with a separate database and a separate login. Keycloak supports
   SQL Server 2022 and ships its driver.
 - **Registration: the Keycloak page.** After the first login the user completes the customer profile through our
@@ -92,6 +96,10 @@ Option chosen: **C, Keycloak, from Milestone 7 (Phase 1).**
   reach an existing volume.
 - The test users are `test-admin`, `test-manager` and `test-customer`, one for each role. Their passwords come from
   `.env`. They exist wherever the realm file is imported, so a production realm must not have them.
+- The theme only adds styles and four texts to `keycloak.v2`, the theme of Keycloak, and copies none of its pages. An update of Keycloak can
+  rename the classes that the styles use: look at the pages after an update. The two colours are written in the theme and in
+  `web/src/shared/ui/defaultColors.ts`, and a test compares them.
+- The theme is for signing in and registering. The console and the account page keep the look of Keycloak.
 - Passwords are hashed by Keycloak (Argon2id). The secret of a client is not: Keycloak keeps it as plain text in its
   database, so the database and its backups are as sensitive as `.env`.
 - The login page gives the same answer to a wrong password, an unknown user and a disabled user with a wrong

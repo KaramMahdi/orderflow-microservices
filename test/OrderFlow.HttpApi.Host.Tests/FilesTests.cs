@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text;
 using Domain.Shared.Layer.Constants;
 using Domain.Shared.Layer.Storage;
 using Microsoft.Extensions.DependencyInjection;
@@ -43,6 +44,22 @@ public sealed class FilesTests(SeededDatabase database) : IClassFixture<SeededDa
         Assert.Equal([.. HostActions.PngSignature, 1, 2, 3], await download.Content.ReadAsByteArrayAsync(CancellationToken));
     }
 
+    /// <summary>GIF came later than the other types (ADR-0012). Both versions of the format are used.</summary>
+    [Theory]
+    [InlineData("GIF87a")]
+    [InlineData("GIF89a")]
+    public async Task AGifCanBeTheImageOfAProduct(string signature)
+    {
+        var productId = await _host.CreateProductAsync();
+        using var form = HostActions.NewFile(Modules.Catalog, "Product", productId, "image/gif", Encoding.ASCII.GetBytes(signature), "photo.gif");
+        var fileId = await _host.UploadAsync(form);
+
+        using var changed = await _host.SendAsync(HttpMethod.Put, $"/api/products/{productId}/image", TestTokens.CreateAdmin(), new { fileId });
+
+        Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
+        Assert.Equal(fileId, (await HostActions.ReadAsync(changed)).GetProperty("imageFileId").GetGuid());
+    }
+
     [Fact]
     public async Task TheFileOfAnOrderIsForItsCustomer()
     {
@@ -58,6 +75,7 @@ public sealed class FilesTests(SeededDatabase database) : IClassFixture<SeededDa
         using var anonymous = await _host.SendAsync(HttpMethod.Get, path);
 
         Assert.Equal(HttpStatusCode.OK, ofOwner.StatusCode);
+        Assert.Equal(("application/pdf", "invoice.pdf"), (ofOwner.Content.Headers.ContentType!.MediaType, ofOwner.Content.Headers.ContentDisposition!.FileNameStar));
         await ErrorAssert.IsErrorAsync(403, ofOther);
         await ErrorAssert.IsErrorAsync(401, anonymous);
     }
@@ -100,7 +118,7 @@ public sealed class FilesTests(SeededDatabase database) : IClassFixture<SeededDa
         Assert.Contains("text/html", await RefusalOfAsync(html, "en"), StringComparison.Ordinal);
         Assert.Contains("image/png", await RefusalOfAsync(falseImage, "ar"), StringComparison.Ordinal);
         Assert.Contains("5242880", await RefusalOfAsync(tooLarge, "en"), StringComparison.Ordinal);
-        Assert.Contains("Content", await RefusalOfAsync(withoutFile, "en"), StringComparison.Ordinal);
+        Assert.Equal("The field File is required.", await RefusalOfAsync(withoutFile, "en"));
     }
 
     /// <summary>Kestrel itself stops a body far above the limit, so this one needs a real port. The answer is still our error.</summary>

@@ -1,6 +1,7 @@
 using System.Globalization;
 using Domain.Shared.Layer.DomainModel;
 using Domain.Shared.Layer.Errors;
+using Domain.Shared.Layer.Localization;
 using Domain.Shared.Layer.ValueObjects;
 using OrderFlow.Domain.Payments.Events;
 using OrderFlow.Domain.Shared.Payments;
@@ -60,7 +61,7 @@ public sealed class Payment : AggregateRoot
     internal static Payment Start(Guid orderId, Money amount)
     {
         ArgumentNullException.ThrowIfNull(amount);
-        Check.NotEmpty(orderId, nameof(OrderId), PaymentsMessageKeys.FieldRequired);
+        Check.NotEmpty(orderId, CommonFieldKeys.OrderId, PaymentsMessageKeys.FieldRequired);
 
         if (amount.Amount <= 0)
         {
@@ -92,7 +93,7 @@ public sealed class Payment : AggregateRoot
     {
         ArgumentNullException.ThrowIfNull(collectedAmount);
         EnsureOpen();
-        var reference = Check.Text(providerReference, nameof(ProviderReference), PaymentConstants.ProviderReferenceMaxLength, PaymentsMessageKeys.FieldRequired, PaymentsMessageKeys.FieldTooLong);
+        var reference = Check.Text(providerReference, PaymentsFieldKeys.ProviderReference, PaymentConstants.ProviderReferenceMaxLength, PaymentsMessageKeys.FieldRequired, PaymentsMessageKeys.FieldTooLong);
 
         if (collectedAmount != Amount)
         {
@@ -112,7 +113,7 @@ public sealed class Payment : AggregateRoot
     public void RecordFailedAttempt(string? providerReference, string? failureReason)
     {
         EnsureOpen();
-        var reference = Check.OptionalText(providerReference, nameof(ProviderReference), PaymentConstants.ProviderReferenceMaxLength, PaymentsMessageKeys.FieldTooLong);
+        var reference = Check.OptionalText(providerReference, PaymentsFieldKeys.ProviderReference, PaymentConstants.ProviderReferenceMaxLength, PaymentsMessageKeys.FieldTooLong);
         var reason = failureReason?.Trim() is { Length: > 0 } trimmed
             ? trimmed[..Math.Min(trimmed.Length, PaymentConstants.FailureReasonMaxLength)]
             : null;
@@ -159,7 +160,7 @@ public sealed class Payment : AggregateRoot
     {
         if (Status != PaymentStatus.Completed)
         {
-            throw new ErrorException(ErrorCode.Conflict, PaymentsMessageKeys.PaymentNotCompleted, Id, Status);
+            throw new ErrorException(ErrorCode.Conflict, PaymentsMessageKeys.PaymentNotCompleted, Id, PaymentStatusKeys.For(Status));
         }
     }
 
@@ -167,7 +168,7 @@ public sealed class Payment : AggregateRoot
     {
         if (Status is not (PaymentStatus.Pending or PaymentStatus.Failed))
         {
-            throw new ErrorException(ErrorCode.Conflict, PaymentsMessageKeys.PaymentNotOpen, Id, Status);
+            throw new ErrorException(ErrorCode.Conflict, PaymentsMessageKeys.PaymentNotOpen, Id, PaymentStatusKeys.For(Status));
         }
     }
 }
