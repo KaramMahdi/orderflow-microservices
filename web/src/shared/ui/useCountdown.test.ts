@@ -48,6 +48,17 @@ describe('the countdown', () => {
     expect(secondsLeft.value).toBe(19)
   })
 
+  it('does not stay a second longer when a timer comes a moment too early', () => {
+    const { secondsLeft, start } = countdown()
+    start(2)
+
+    vi.setSystemTime(Date.now() - 1)
+    vi.advanceTimersByTime(2_001)
+
+    expect(secondsLeft.value).toBe(0)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
   it('starts again with a new number', () => {
     const { secondsLeft, start } = countdown()
     start(60)

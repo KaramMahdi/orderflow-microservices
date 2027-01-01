@@ -12,15 +12,15 @@ Last updated: 2027-01-01
 |---|---|
 | Phase | 2, Vue.js frontend. Started by Karam on 2026-12-29. Phase 1 is merged into `main` and tagged `v1-monolith` |
 | Last finished milestone | Phase 2, Milestone 12: the end-to-end tests with Playwright (2027-01-01) |
-| Current milestone | Phase 2, Milestone 13: the README of the phase and the pull request. Parts A and B are finished and committed; the pull request, the merge and the tag are left |
-| In progress | Nothing. Karam does the push, the merge and the tag |
-| Next step | Karam: push the branch, open the pull request to `main` with the text of [pull-requests/phase-2.md](pull-requests/phase-2.md), wait for the CI ("Website" runs for the first time), add the check "Website" to the ruleset "Require CI", squash, and tag `v2-frontend`. Then decide what [phase-3-preparation.md](phase-3-preparation.md) lists |
+| Current milestone | Phase 2, Milestone 13: parts A and B are finished, and the pull request is open: [number 19](https://github.com/KaramMahdi/orderflow-microservices/pull/19). The merge and the tag are left |
+| In progress | The CI of the pull request, after the fix of the countdown: its first run failed once in "Website" and passed once, on the same commit |
+| Next step | Karam: when the CI is green, add the check "Website" to the ruleset "Require CI", squash, and tag `v2-frontend`. Then decide what [phase-3-preparation.md](phase-3-preparation.md) lists |
 
 ## Branches
 
 | Role | Branch | State |
 |------|--------|-------|
-| Working branch | `phase-2-vue-frontend` | Created from `main` (`3da8b08`) on 2026-12-29. Only on this machine, not pushed |
+| Working branch | `phase-2-vue-frontend` | Created from `main` (`3da8b08`) on 2026-12-29. Pushed to GitHub on 2027-01-01 |
 | Base branch | `phase-2-vue-frontend` | The same branch: Phase 2 has no milestone branches and one pull request, to `main` (Karam, 2026-12-30, ADR-0019) |
 | Default branch (GitHub HEAD) | `main` | `3da8b08`, Phase 1 (pull request 18), tag `v1-monolith` |
 | Finished branches | `phase-1-modular-monolith`, `phase-1-modular-monolith-Milestone17` | Merged. Kept on GitHub (Karam, 2026-12-28) |
@@ -176,8 +176,7 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 - A sign-in fails once with "Please try again" when the check of the cookies by `keycloak-js` takes longer than five seconds, for example with a Keycloak that has
   just started. It happened once in the trial of Milestone 7; the next try worked.
 - The message of a failed change stays in its old language when the user switches the language. It is readable: it has its own direction.
-- The job "Website" of the CI never ran on GitHub: the branch is not pushed. A pull request can be merged without it until Karam adds it to the
-  ruleset "Require CI".
+- A pull request can be merged without the job "Website" of the CI, until Karam adds it to the ruleset "Require CI".
 - The screen for the image of a product finds only products that are for sale: the search of the API returns no others.
 - An upload has 60 seconds in all, the virus scan included: a very slow connection does not get 5 MB through. If the user leaves the screen, the upload goes on.
 - After an upload while ClamAV is down, the file is "Being checked" until the job marks it as Failed, for up to two hours.
@@ -268,6 +267,9 @@ The full text of each milestone is in `orderflow-phases-plan.pdf`, Phase 2. The 
 - Orders and Catalog use the manager or the repository of each other directly ([context-map.md](context-map.md), until R-016).
 
 ## Last verified
+
+2027-01-01, the fix of the countdown: for `web/` lint, type check, 617 unit tests, on Windows and in a Linux container, the build and its size (211.4 kB of 250 kB) passed, and the end-to-end tests of the orders, with the real limit of the API. The new
+test failed before the change. Step 1 of the README, the clone from GitHub, works. Not checked: the .NET tests on this machine, because nothing in `src` changed.
 
 2027-01-01, Phase 2, Milestone 13, part B, in a clean clone with exactly the files of the commit: the Release build had 0 warnings; 1456 .NET tests passed and 2 were skipped, the two that run only on demand; 616 unit tests and the 12 end-to-end tests of
 the website passed. `docker compose up --build --detach --wait` ended with 0 after 189 seconds, with the caches of this machine, and every step of "Try the website", the dev server, the generation of the client, the Docker commands and the job that survives a stop worked as
@@ -591,7 +593,9 @@ added nothing (Milestone 6). With a wrong connection string the migrator exited 
 
 Newest first, one line per event. Keep the last 15; older history is in Git.
 
-- 2027-01-01: Phase 2, Milestone 13, part B finished and committed with part A: the website is reviewed against every rule, a clean clone works by the README alone, and the text of the pull request is written. Not pushed.
+- 2027-01-01: The first CI of the pull request failed once: the countdown of a 429 could show its last second twice. Fixed with a test, and pushed with the approval of Karam.
+- 2027-01-01: Karam had the branch pushed and the pull request 19 to `main` opened.
+- 2027-01-01: Phase 2, Milestone 13, part B finished and committed with part A: the website is reviewed against every rule, a clean clone works by the README alone, and the text of the pull request is written.
 - 2027-01-01: Phase 2, Milestone 13, part A written: the README describes Phase 2, and the glossary, the context map and the indexes know the website.
 - 2027-01-01: Phase 2, Milestone 12 finished and committed: every end-to-end test failed against a fault put in on purpose, and the suite passed three times in a row.
 - 2027-01-01: Karam had part B of Milestone 12 done after part A.
@@ -604,5 +608,3 @@ Newest first, one line per event. Keep the last 15; older history is in Git.
 - 2026-12-31: Phase 2, Milestone 11, part A built, not committed: nginx serves the website in Compose, with a strict policy, and signing in and out works through it.
 - 2026-12-31: Karam decided: no proxy in nginx, a nonce made by nginx for every answer, and the public addresses at build time.
 - 2026-12-31: Karam approved Milestone 10, part A.
-- 2026-12-31: Karam had the API translate the statuses and the names of the fields inside its messages. Built, not committed.
-- 2026-12-31: Karam decided that the page says "server time" next to its times. Built, not committed.
